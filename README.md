@@ -7,6 +7,7 @@
 *Fizik Mühendisliği — Specification-Driven Development (SDD) Projesi*
 
 ![Platform](https://img.shields.io/badge/Platform-HTML5%20%7C%20WebGL1%20GLSL%20%7C%20Canvas%202D-0f172a?style=flat-square&logo=webgl&logoColor=38bdf8)
+[![Canlı Demo](https://img.shields.io/badge/Canl%C4%B1%20Demo-tilkiii.github.io%2Fbalistik--cad--3d-0284c7?style=flat-square&logo=githubpages&logoColor=white)](https://tilkiii.github.io/balistik-cad-3d/)
 ![Bağımlılık](https://img.shields.io/badge/Harici%20Ba%C4%9F%C4%B1ml%C4%B1l%C4%B1k-S%C4%B1f%C4%B1r%20(Offline)-14532d?style=flat-square)
 ![Çözücü](https://img.shields.io/badge/Say%C4%B1sal%20%C3%87%C3%B6z%C3%BCc%C3%BC-RK4%20(4.%20Mertebe)-78350f?style=flat-square)
 ![Kabul Testleri](https://img.shields.io/badge/Kabul%20Testleri%20(T1--T6)-6%2F6%20PASS%20(%E2%9C%93)-14532d?style=flat-square)
