@@ -87,9 +87,9 @@ Tüm profillerde iş–enerji tutarlılığı bağıl hatası $< \%0.05$ ve tüm
 
 | Hazır Profil | Mod & Fren | $v_0$ | $E_k$ | RPM | Closed $F_{\text{peak}}$ | Open $F_{\text{peak}}$ (API) | 300 m Düşüş | Süpersonik Menzil |
 |---|---|---:|---:|---:|---:|---:|---:|---:|
-| **1. Kompakt Hafif (9mm)** | 3'lü · %15 Fren | 477 m/s | 912 J | 1153 | 1481 N | 939 N (**−%36.6**) | −222.4 cm | 168 m |
+| **1. Kompakt Hafif (9mm)** | 3'lü · %15 Fren | 477 m/s | 912 J | 1084 | 1481 N | 939 N (**−%36.6**) | −222.4 cm | 168 m |
 | **2. Standart Piyade (5.56mm)** | Tekli · %35 Fren | 753 m/s | 1133 J | 645 | 872 N | 420 N (**−%51.8**) | −72.5 cm | 616 m |
-| **3. Ağır Destek (7.62mm)** | 6'lı Seri · %40 Fren | 819 m/s | 3250 J | 921 | 2003 N | 1428 N (**−%28.7**) | −54.3 cm | > 800 m |
+| **3. Ağır Destek (7.62mm)** | 6'lı Seri · %40 Fren | 819 m/s | 3250 J | 1000 | 2003 N | 1428 N (**−%28.7**) | −54.3 cm | > 800 m |
 | **4. Hassas Uzun Namlu (7.62mm)** | Tekli · %50 Fren | 845 m/s | 4034 J | 593 | 6189 N | 5122 N (**−%17.3**) | −48.7 cm | > 800 m |
 
 *Termal Cook-Off Doğrulaması (5.56mm, $N_{\text{pre}} = 110$ ön atış + 6'lı seri):* **Closed-Bolt** yatak sıcaklığı **259.1 °C** ile Cook-Off eşiği ($185^\circ\text{C}$) üstünde alarm verirken, **Open-Bolt** açık yatak baca soğutmasıyla **160.9 °C** seviyesinde güvenli kalır.
@@ -110,12 +110,14 @@ Kurulum, derleme veya internet bağlantısı gerektirmez:
 ## Depo Yapısı
 
 ```text
-balistik-cad/
+balistik-cad-3d/
 ├── README.md                     # Proje dokümantasyonu, ekran görüntüleri ve doğrulama tablosu
+├── CONTRIBUTING.md               # Katkı rehberi (SDD akışı, kurallar, doğrulama kontrol listesi)
 ├── 1_sartname_promptlari.md      # SDD Teslim Belgesi 1 — Şartname oluşturma promptları
 ├── 2_teknik_sartname.md          # SDD Teslim Belgesi 2 — v2.0 detaylı teknik şartname
 ├── index.html                    # Tek dosya 3D WebGL CAD & İç/Dış Balistik Simülatörü (v2.0)
 └── docs/
+    ├── sozlu_sinav_soru_cevap.md # Sözlü sınav hazırlık soru-cevapları (kod referanslı)
     ├── hero_cutaway.jpg          # Konsept 3D kesit kapak görseli
     ├── live_combustion.png       # v2.0 canlı ekran görüntüsü — İç balistik & 3D kesit
     ├── live_muzzle_blast.png     # v2.0 canlı ekran görüntüsü — Namlu freni & şok dalgası
