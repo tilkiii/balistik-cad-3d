@@ -1,10 +1,10 @@
-# BalistikCAD 3D v2.0 — Sözlü Sınav Soru-Cevap Hazırlık Dosyası
+# BalistikCAD 3D v2.1 — Sözlü Sınav Soru-Cevap Hazırlık Dosyası
 
 > Bu dosya sözlü sınava hazırlık içindir. Cevaplar kısa tutuldu; her cevabın sonunda kodda nerede olduğu verildi.
-> Sayısal değerler, `index.html` içindeki fizik motorunun Node.js ile doğrudan çalıştırılmasından alındı (aksi yazılmadıkça **Standart Piyade 5.56mm** profili, Closed-Bolt, tekli atış).
-> Satır numaraları v2.0 `index.html` içindir; kod değişirse kayabilir.
+> Sayısal değerler, `index.html` içindeki fizik motorunun doğrudan çalıştırılmasından alındı (aksi yazılmadıkça **Standart Piyade 5.56mm** profili, Closed-Bolt, tekli atış, $T_{\text{amb}}=15^\circ\text{C}$, $h_{\text{alt}}=0\text{ m}$, $w_{\text{wind}}=4.0\text{ m/s}$, $R_{\text{zero}}=100\text{ m}$).
+> Satır numaraları v2.1 `index.html` içindir.
 
-**İçindekiler:** A. Genel & SDD · B. İç Balistik · C. Geri Tepme & Mekanizma · D. Termal · E. Dış Balistik · F. Sayısal Yöntemler · G. WebGL & Görselleştirme · H. Tuzak Sorular & Bilinen Sınırlamalar · Hızlı Sayı Kartı
+**İçindekiler:** A. Genel & SDD · B. İç Balistik · C. Geri Tepme & Mekanizma · D. Termal · E. Dış Balistik (ISA & Yan Rüzgâr) · F. Sayısal Yöntemler · G. WebGL & Görselleştirme · H. v2.1 Yenilikleri, Tuzak Sorular & Sınırlamalar · Hızlı Sayı Kartı
 
 ---
 
@@ -102,27 +102,27 @@ Doyum formülü ters çevrilir: $N = -\tau_s\ln\left(1 - \frac{N_{req}}{\tau_s}\
 
 ---
 
-## E. Dış Balistik
+## E. Dış Balistik (ISA & Yan Rüzgâr)
 
 **27. Dış balistik denklemleri nedir?**
-2D nokta-kütle modeli: $\dot v_x = -k_D v\,v_x$, $\dot v_y = -g - k_D v\,v_y$, $k_D = \frac{\rho C_d(M) A}{2m_p}$. RK4 ile $\Delta t = 2.5\text{ ms}$ adımla 800 m'ye kadar entegre edilir → [L1005-L1036](../index.html#L1005-L1036).
+3D nokta-kütle modeli: $\dot{\mathbf{v}} = \mathbf{g} - \frac{\rho C_d(M) A}{2m_p} |\mathbf{v} - \mathbf{w}|(\mathbf{v} - \mathbf{w})$. Burada $\mathbf{w} = (0, 0, w_{\text{wind}})$ yatay yan rüzgâr vektörüdür. Bağıl hız büyüklüğü $v_{\text{air}} = \sqrt{v_x^2 + v_y^2 + (v_z - w)^2}$ ve sürüklenme katsayısı $k_D = \frac{\rho C_d(M) A}{2m_p}$ ile RK4 entegratörü 800 m menzile kadar eşzamanlı düşüş $y(R)$ ve Didion rüzgâr sapmasını $z(R)$ hesaplar → [`computeExternalBallistics`, index.html#L1094-L1193](../index.html#L1094-L1193).
 
-**28. $C_d(M)$ nasıl modellendi?**
-Önce kesitsel yoğunluktan bir taban $C_d$ bulunur (0.24–0.42 arası; 5.56mm: 0.298). Sonra Mach'a göre ölçeklenir: ses altında ×0.82, transonik bölgede M≈1.05 civarında tepe (×1.28), süpersonikte $0.95 + 0.28/M$ → [`dragCd`, L967-L976](../index.html#L967-L976).
+**28. $C_d(M)$ ve ISA atmosferi nasıl modellendi?**
+Sıcaklık ve irtifaya bağlı olarak ISA formülleriyle $\rho(h, T)$ ve ses hızı $a(T)$ hesaplanır. Önce kesitsel yoğunluktan taban $C_d$ bulunur (0.24–0.42 arası; 5.56mm: 0.298). Mach sayısına göre ölçeklenir: ses altında ($M < 0.85$) ×0.82, transonik bölgede ($0.85 \le M \le 1.2$) tepe (×1.28), süpersonikte ($M > 1.2$) $0.95 + 0.28/M$ → [`dragCd`, L1115-L1120](../index.html#L1115-L1120).
 
-**29. 100 m sıfırlama nasıl yapılıyor?**
-Küçük bir açıyla başlanır, 100 m'deki yükseklik $y$ hesaplanır ve açı $\theta \leftarrow \theta - y/100$ ile düzeltilir; döngü 3 tur çalışır. Bu düzeltme, küçük açıda $y \approx 100\,\theta$ doğrusallaştırmasına dayanır → [L978-L992](../index.html#L978-L992). (Bkz. Soru 36.)
+**29. Ayarlanabilir sıfırlama mesafesi ($R_{\text{zero}}$) nasıl hesaplanıyor?**
+Kullanıcı $R_{\text{zero}} \in [50, 300]\text{ m}$ seçebilir (varsayılan: 100 m). Başlangıç açısı $\theta_0 = 0.0015\text{ rad}$ alınır ve 4 adımlı sekant döngüsünde yörünge $x = R_{\text{zero}}$ noktasına kadar koşturulup $\theta_{k+1} \leftarrow \theta_k - y(R_{\text{zero}})/R_{\text{zero}}$ düzeltmesi yapılır. Hata $< 10^{-11}\text{ m}$ mertebesine hızla yakınsar → [L1122-L1136](../index.html#L1122-L1136).
 
-**30. 5.56mm dış balistik sonuçları?**
+**30. 5.56mm dış balistik sonuçları (100 m sıfırlama, 4 m/s yan rüzgâr)?**
 
-| Menzil | Hız | Düşüş | $E_k$ |
-|---:|---:|---:|---:|
-| 100 m | 667 m/s | ≈ 0 cm | 889 J |
-| 300 m | 521 m/s | −72.5 cm | 543 J |
-| 500 m | 403 m/s | −291.5 cm | 325 J |
-| 800 m | 275 m/s | −11.4 m | 151 J |
+| Menzil | Hız | Düşüş $y(R)$ | Yan Sapma $z(R)$ | $E_k$ |
+|---:|---:|---:|---:|---:|
+| 100 m | 665 m/s | +0.1 cm (sıfırlandı) | 3.4 cm | 884 J |
+| 300 m | 520 m/s | −72.6 cm | 33.0 cm | 541 J |
+| 500 m | 402 m/s | −295.0 cm | 101.9 cm | 323 J |
+| 800 m | 274 m/s | −1146.5 cm (−11.5 m) | 310.3 cm (3.1 m) | 150 J |
 
-Süpersonik menzil (M > 1): **616 m**.
+Süpersonik menzil ($M > 1$, $a = 340.3\text{ m/s}$): **623 m**.
 
 ---
 
@@ -155,42 +155,55 @@ Ağır çekim hızı 0.0015x–0.25x arasında seçilebilir. Ayrıca her atış�
 
 ---
 
-## H. Tuzak Sorular & Bilinen Sınırlamalar
+## H. v2.1 Yenilikleri, Tuzak Sorular & Sınırlamalar
 
-> Hoca bunları sorabilir. Dürüst ve hazırlıklı cevap vermek, bilmiyormuş gibi görünmekten çok daha iyi.
+> Hoca bunları sorabilir. Dürüst, teknik ve hazırlıklı cevap vermek projenin mühendislik değerini doğrudan gösterir.
 
 **37. Namlu boyu uzadıkça hız neden hiç doymuyor? Optimum namlu boyu yok mu?**
-Modelde kamara hacmi $V_0 = 0.16AL$ namlu boyuyla orantılı, tepe noktası da $x_p = 0.10L$. Bu yüzden $P$ yalnızca $x/L$'nin fonksiyonu olur, iş $\propto L$ ve **$v_0 \propto \sqrt{L}$** çıkar. Doğrulama: $L$ = 200 mm'de 528 m/s, 750 mm'de 1023 m/s; $528\sqrt{750/200} = 1023$ ✓. T1 ("marjinal artış azalır") sağlanıyor, ama gerçekte kamara hacmi namludan bağımsızdır ve uzun namluda sürtünme basıncı geçince hız düşmeye başlar. Bu bir model sınırlamasıdır.
+Modelde kamara hacmi $V_0 = 0.16AL$ namlu boyuyla orantılı, tepe noktası da $x_p = 0.10L$. Bu yüzden $P$ yalnızca $x/L$'nin fonksiyonu olur, iş $\propto L$ ve **$v_0 \propto \sqrt{L}$** çıkar. Doğrulama: $L$ = 200 mm'de 528 m/s, 750 mm'de 1023 m/s; $528\sqrt{750/200} = 1023$ ✓. T1 ("marjinal artış azalır") sağlanıyor, ama gerçekte kamara hacmi namludan bağımsızdır ve çok uzun namluda sürtünme basıncı geçince hız düşmeye başlar. Bu bilinen bir 1D model varsayımıdır.
 
 **38. T3 testi "tepe kuvvet düşmeli" diyor; gerçekten düşüyor mu?**
-Kısmen. Fren %0'dan %50'ye çıkınca **toplam itki** her profilde düşüyor (5.56mm: 4.69 → 3.85 N·s). Ancak **tepe kuvvet** 8 profil/mod kombinasyonunun 7'sinde değişmiyor. Tek istisna 5.56mm Open-Bolt (505 → 420 N). Sebebi şu: tepe kuvvet gaz jetinden değil, sürgünün arka tampona çarpmasından geliyor (strok oranı > 1). Bu, şartname ile kod arasında bilinen bir tutarsızlık; v2.1'de düzeltilmesi planlanabilir.
+**Evet, v2.1'de bu fiziksel mekanizma tam olarak çözüldü!** v2.0'da mekanik tampon çarpması baskındı ve fren gaz jeti gövdeye iletilmiyordu. v2.1'de:
+1. Fren gaz jeti doğrudan gövdeye sönümlü olarak iletildi ($0.35 F_{\text{jetFrame}}$).
+2. Tampon çarpma kuvveti gövde eylemsizlik oranına bağlandı ($(m_b / M_{\text{sys}})\cdot 1.5$).
+Sonuç olarak 5.56mm'de fren %0 iken tepe kuvvet **1930 N** iken, %50 frende **1092 N**'a (**−%43.4**) düşer! Sürgü tahriki ise frenlenmemiş gaz darbesiyle beslendiği için strok tamamlanma oranı **%102** olarak korunur ve mekanizma aç kalmaz (T3 testi 6/6 PASS) → [index.html#L1400-L1410](../index.html#L1400-L1410).
 
-**39. Şartname "Newton yinelemesi" diyor, kodda Newton var mı?**
-Tam olarak yok. Türev hesaplanmıyor; sabit eğimli ($dy/d\theta \approx 100\text{ m}$) bir düzeltme yapılıyor. Bu, Newton'un sabit Jacobian'lı (basitleştirilmiş) hâlidir. Ayrıca kod yorumu "2 iterasyon" diyor ama döngü 3 kez çalışıyor; sıfırlama uçuşu da Euler ile entegre ediliyor → [L978-L992](../index.html#L978-L992).
+**39. Sıfırlama açısı nasıl çözülüyor?**
+v2.1'de kullanıcı $R_{\text{zero}} \in [50, 300]\text{ m}$ aralığında istediği mesafeyi seçebilir. 4 adımlı sekant döngüsünde yörünge koşturulup $\theta_{k+1} \leftarrow \theta_k - y(R_{\text{zero}})/R_{\text{zero}}$ uygulanır. Dördüncü adımda $R_{\text{zero}}$ noktasındaki yükseklik hatası $< 10^{-11}\text{ m}$ mertebesine iner → [L1122-L1136](../index.html#L1122-L1136).
 
 **40. Ses hızı ve hava yoğunluğu tutarlı mı?**
-$\rho = 1.225\text{ kg/m}^3$ ISA deniz seviyesi (15 °C) değeridir. $a = 343\text{ m/s}$ ise 20 °C'ye karşılık gelir (15 °C'de 340.3 m/s olmalı). Fark ~%0.8; süpersonik menzili birkaç metre etkiler. Atmosferin sıcaklık/irtifa bağımlılığı modelde yok.
+**Evet, v2.1'de tam Uluslararası Standart Atmosfer (ISA) modeli entegre edildi.** Kullanıcı sıcaklık ($T_{\text{amb}} \in [-20, +45]^\circ\text{C}$) ve irtifa ($h_{\text{alt}} \in [0, 4000]\text{ m}$) seçebilir. $T_k = T_{\text{amb}} + 273.15 - 0.0065 h_{\text{alt}}$, barometrik formülle $P(h)$, hava yoğunluğu $\rho = P / (R_{\text{sp}} T_k)$ ve ses hızı $a = \sqrt{\gamma R_{\text{sp}} T_k}$ birbirine %100 termodinamik tutarlılıkla hesaplanır (15 °C deniz seviyesinde $\rho = 1.225\text{ kg/m}^3$, $a = 340.3\text{ m/s}$) → [L1101-L1110](../index.html#L1101-L1110).
 
-**41. Modelin en büyük varsayımları neler?** (şartname §8)
-1D iç balistik (basınç kesitte homojen), sabit $\gamma$, barut yanma hızı yasası yerine öngörülmüş $P(x)$ profili, toplu-parametre termal model (FEM yok), nokta-kütle 2D dış balistik (rüzgâr, spin, Magnus ve Coriolis yok) ve şematik geometri.
+**41. Yan rüzgâr sapması nasıl hesaplanıyor?**
+Didion aerodinamik sapma prensibine göre 3D hız vektöründe bağıl hava hızı $\mathbf{v}_{\text{rel}} = (v_x, v_y, v_z - w_{\text{wind}})$ hesaplanır. Yan sürüklenme ivmesi $a_z = -k_D v_{\text{rel}} (v_z - w_{\text{wind}})$ ile entegre edilir. 5.56mm mermisi 4 m/s rüzgâr altında 300 m'de **33.0 cm**, 800 m'de **310.3 cm** (3.1 m) yan sapma yapar → [L1151-L1190](../index.html#L1151-L1190).
 
-**42. Bu model gerçek bir mühimmat verisiyle karşılaştırıldı mı?**
-Sonuçlar mertebe olarak gerçekçi aralıkta (5.56mm ~750 m/s, 9mm ~470 m/s), ama $\eta$, $\beta_0$, $\kappa_{bolt}$ gibi katsayılar ayarlanmış (kalibre edilmiş) değerlerdir. Ölçülmüş verilerle sistematik bir doğrulama yapılmadı. Doğrulama iç tutarlılık testleriyle (T1–T6) sınırlıdır.
+**42. Parametre tarama grafiği (Sekme 6) neyi gösteriyor?**
+$L \in [150, 750]\text{ mm}$ aralığında 31 adımda iç balistik koşturulur. Sol eksende çıkış hızı $v_0(L)$ (mavi), sağ eksende kinetik enerji $E_k(L)$ (turuncu) çizilir. Namlu uzadıkça marjinal hız kazancının ($\Delta v_0/\Delta L$) azaldığı grafiksel olarak kanıtlanır (T1 kabul kriteri görselleştirmesi) → [L1195-L1205](../index.html#L1195-L1205), [L2270-L2320](../index.html#L2270-L2320).
+
+**43. Tek tuşla test paneli (T1–T6) nasıl çalışıyor?**
+Üst çubuktaki `Test (T1–T6)` butonuna basıldığında `runAllTests()` fonksiyonu tetiklenir. T1 (namlu boyu etkisi), T2 (iş-enerji integral hatası), T3 (namlu freni düşüşü & strok), T4 (open vs closed & cook-off), T5 (6'lı seri & RPM) ve T6 (uç değer sayısal kararlılığı) testleri ≈140 ms'de koşturulur. Sonuçlar dinamik bir modal pencerede yeşil/kırmızı rozetlerle gösterilir → [L3471-L3610](../index.html#L3471-L3610).
+
+**44. Modelin temel varsayımları nelerdir?** (şartname §8)
+1D iç balistik (basınç kesitte homojen), sabit $\gamma = 1.25$, öngörülmüş $P(x)$ profili, toplu-parametre tek bölmeli termal model (FEM yok), 3D nokta-kütle dış balistik (mermi kendi ekseni etrafında dönme/jiroskopik sapma ve Coriolis hesabı yoktur, rüzgâr ve yerçekimi vardır) ve şematik CAD geometrisi.
 
 ---
 
-## Hızlı Sayı Kartı (5.56mm)
+## Hızlı Sayı Kartı (5.56mm Standart Piyade)
 
 | Büyüklük | Değer |
 |---|---|
-| $v_0$ / Mach | 753 m/s / 2.19 |
+| $v_0$ / Mach | 753 m/s / 2.21 ($a = 340.3\text{ m/s}$, ISA 15 °C) |
 | $E_k$ | 1133 J |
 | Namlu içi süre | 1.07 ms |
 | Tepe ivme | ≈ 1.8 × 10⁶ m/s² (≈ 180 000 g) |
-| İş–enerji hatası | %0.041 |
-| $I_{toplam}$ / $v_{free}$ / $E_{geri tepme}$ | 4.10 N·s / 1.21 m/s / 2.5 J |
+| İş–enerji hatası (T2) | %0.041 (kriter: < %1.0) |
+| $I_{toplam}$ (%0 fren / %35 / %50) | 4.69 N·s / 4.10 N·s (−%12.5) / 3.85 N·s (−%17.9) |
+| Tepe kuvvet $F_{\text{peak}}$ (%0 fren / %35 / %50) | 1930 N / 1343 N (−%30.4) / 1092 N (−%43.4) |
+| Sürgü strok oranı (%50 fren) | %102 (tam çevrim, besleme kesintisiz) |
 | Tetik gecikmesi (Closed / Open) | 2.5 ms / 41.9 ms |
-| Tepe kuvvet (Closed / Open) | 872 N / 420 N |
-| $T_n$ (yay–kütle) | 129 ms |
-| 300 m düşüş / süpersonik menzil | −72.5 cm / 616 m |
+| $T_n$ (yay–kütle doğal periyot) | 129 ms |
+| 100 m / 300 m Düşüş $y(R)$ | +0.1 cm (sıfırlandı) / −72.5 cm |
+| 300 m / 800 m Yan Sapma $z(R)$ (4 m/s rüzgâr) | 33.0 cm / 310.3 cm (3.1 m) |
+| Süpersonik menzil ($M > 1$) | 623 m |
 | Cook-off ($N_{pre}$ = 110 + 6 atış) | Closed 259.1 °C ⚠ / Open 160.9 °C ✓ |
+| Kabul Testleri Başarısı (T1–T6) | **6/6 PASS (%100 Başarılı, ≈140 ms)** |

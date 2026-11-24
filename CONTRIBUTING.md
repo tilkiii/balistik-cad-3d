@@ -70,10 +70,11 @@ flowchart LR
 PR açmadan önce aşağıdakileri kontrol et:
 
 - [ ] `index.html` dosyası Chrome **ve** Firefox'ta doğrudan (`file://`) açılıyor, konsolda hata yok.
+- [ ] **Otomatik Doğrulama:** Üst menüdeki `Test (T1–T6)` butonuna basıldığında tüm testler yeşil (**✓ TÜM KABUL TESTLERİ BAŞARILI (6/6 PASS)**) veriyor (veya DevTools konsolunda `runAllTests().allPass === true`).
 - [ ] 4 hazır profilin hepsi `Ateşle` ile çalışıyor; Tekli / 3'lü / Seri (6) ve Closed / Open modlarının hepsi deneniyor.
-- [ ] **T1:** $L$ arttıkça $v_0$ artıyor.
+- [ ] **T1:** $L$ arttıkça $v_0$ artıyor ve Parametre Tarama grafiğinde azalan marjinal getiri görünüyor.
 - [ ] **T2:** KPI panelindeki iş–enerji hatası %1'in altında.
-- [ ] **T3:** Fren verimi arttıkça toplam geri tepme itkisi düşüyor, sürgü strokunu tamamlıyor.
+- [ ] **T3:** Fren verimi arttıkça toplam geri tepme itkisi ve tepe gövde kuvveti düşüyor, sürgü strokunu tamamlıyor.
 - [ ] **T4:** Open-Bolt tepe kuvveti Closed-Bolt'tan düşük; 5.56mm, $N_{pre}=110$ için Closed-Bolt cook-off uyarısı veriyor, Open-Bolt vermiyor.
 - [ ] **T5:** Çoklu atışta her atış ayrı kovan fırlatıyor, RPM görünüyor.
 - [ ] **T6:** Tüm kaydırıcılar uç değerlerdeyken (min/max) `NaN`/`Infinity` yok, grafikler bozulmuyor.

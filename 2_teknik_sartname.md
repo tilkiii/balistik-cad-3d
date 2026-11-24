@@ -1,8 +1,8 @@
-# Teknik Şartname (SDD): BalistikCAD 3D v2.0 — Parametrik 3D İç/Dış Balistik ve Mekanizma Kinematik Simülatörü
+# Teknik Şartname (SDD): BalistikCAD 3D v2.1 — Parametrik 3D İç/Dış Balistik, Atmosfer/Yan Rüzgâr ve Mekanizma Kinematik Simülatörü
 
-**Belge Sürümü:** 2.0  
+**Belge Sürümü:** 2.1  
 **Yöntem:** Specification-Driven Development (SDD)  
-**Disiplin:** Fizik Mühendisliği — İç/Dış Balistik, Mekanik Dinamik, Isı Transferi ve Parametrik 3D CAD Görselleştirme  
+**Disiplin:** Fizik Mühendisliği — İç/Dış Balistik, Mekanik Dinamik, Isı Transferi, Atmosfer Fiziği ve Parametrik 3D CAD Görselleştirme  
 **Hedef Platform:** Tek Dosya Web Uygulaması (HTML5, Vanilla JavaScript, Native WebGL1 GLSL, HTML5 2D Canvas — Sıfır Harici Bağımlılık)
 
 ---
@@ -10,11 +10,11 @@
 ## 1. Proje Amacı ve Akademik Kapsam
 
 ### 1.1 Amaç
-**BalistikCAD 3D v2.0**, farklı geometrik, balistik ve ısıl konfigürasyonlara sahip mekanik ateşleme sistemlerinin **iç balistik gaz basıncı dinamiğini**, **mermi çekirdeği ivmelenmesini**, **geri tepme ve namlu ağız freni mekaniğini**, **Open-Bolt / Closed-Bolt çoklu atış çevrim kinematiğini**, **namlu/fişek yatağı ısıl cook-off analizini** ve **0–800 m dış balistik yörüngesini** SolidWorks/ANSYS düzeyinde etkileşimli 3 boyutlu (3D) parametrik kesit modeli üzerinde eşzamanlı görselleştiren akademik bir CAD/simülasyon aracıdır.
+**BalistikCAD 3D v2.1**, farklı geometrik, balistik ve ısıl konfigürasyonlara sahip mekanik ateşleme sistemlerinin **iç balistik gaz basıncı dinamiğini**, **mermi çekirdeği ivmelenmesini**, **namlu ağız frenli geri tepme mekaniğini**, **Open-Bolt / Closed-Bolt çoklu atış çevrim kinematiğini**, **namlu/fişek yatağı ısıl cook-off analizini**, **ISA atmosfer ve yan rüzgâr sapmalı 3D dış balistik yörüngesini**, **namlu boyu/fren parametre taramasını** ve **otomatik test (T1–T6) doğrulamasını** SolidWorks/ANSYS düzeyinde etkileşimli 3 boyutlu (3D) parametrik kesit modeli üzerinde eşzamanlı görselleştiren akademik bir CAD/simülasyon aracıdır.
 
 ### 1.2 Kapsam ve Sınırlar
 - Uygulama, üretim odaklı hassas mekanik parça/kalıp tasarımı (STL/STEP ihracı veya gerçek imalat tolerans çizimi) yapmayı **amaçlamaz**.
-- Fizik Mühendisliği perspektifiyle **parametrik şematik 3D CAD geometrisi** oluşturur; namlu boyu, kalibre, duvar kalınlığı, namlu ağız freni verimi, sürgü kütlesi, yay sabiti, sönümleme ve seri atış yükünün tüm fiziksel çıktılar üzerindeki etkisini gerçek zamanlı ve ağır çekimde inceler.
+- Fizik Mühendisliği perspektifiyle **parametrik şematik 3D CAD geometrisi** oluşturur; namlu boyu, kalibre, duvar kalınlığı, namlu ağız freni verimi, sürgü kütlesi, yay sabiti, sönümleme, seri atış yükü, irtifa, ortam sıcaklığı ve yan rüzgârın tüm fiziksel çıktılar üzerindeki etkisini gerçek zamanlı ve ağır çekimde inceler.
 - Harici CDN veya internet bağlantısına ihtiyaç duymadan tek bir `.html` dosyası olarak herhangi bir modern web tarayıcısında çalışır.
 
 ---
@@ -26,10 +26,10 @@ Uygulama istemci tarafında (client-side) çalışan 5 ana modülden oluşur:
 | Modül | Görev | Teknoloji |
 |---|---|---|
 | **1. Parametrik 3D CAD Kernel** | Kullanıcı parametrelerine göre kademeli namlu, helisel yiv-set, gaz bloğu/piston, namlu ağız freni, Picatinny raylı gövde, sürgü, sarmal yay, tampon, şarjör, tetik/horoz/tırnak, pirinç kovan ve ogiv çekirdek mesh'lerini pürüzsüz normallerle üretir. | Vanilla JS (Prosedürel Smooth/Hard-Edge Mesh Üretimi) |
-| **2. Çoklu Atış RK4 Fizik & Termal Motor** | Tekli / 3'lü Burst / 6'lı Seri atışta iç balistik basınç profilini, gaz portu tetiklemesini, namlu ağız frenli geri tepmeyi, sürgü yay-sönümleyici ODE'sini, namlu ısınmasını (cook-off) ve 0–800 m dış balistik yörüngeyi çözer. | Vanilla JS (SI Birimleri, 4. Mertebe RK4) |
+| **2. Çoklu Atış RK4 Fizik, Termal & 3D Dış Balistik Motoru** | Tekli / 3'lü Burst / 6'lı Seri atışta iç balistik basınç profilini, gaz portu tetiklemesini, namlu ağız frenli geri tepmeyi, sürgü yay-sönümleyici ODE'sini, namlu ısınmasını (cook-off), ISA atmosfer/yan rüzgâr sapmalı 3D yörüngeyi ($y(R), z(R)$), parametre taramasını (sweep) ve T1–T6 otomatik doğrulamasını çözer. | Vanilla JS (SI Birimleri, 4. Mertebe RK4) |
 | **3. Native WebGL1 Studio / CFD / Termal Motor** | PBR-benzeri metalik stüdyo yansıma shader'ı, 45° CAD kesit taraması, FLIR Ironbow termal kamera modu, eksenel Lagrange gaz gradyanı, Mach şok halkaları, Fresnel basınç dalgası ve kıvılcım parçacıklarını çizer. | Native WebGL1 (3 Özel GLSL Programı) |
 | **4. 3D→2D CAD Projeksiyon Katmanı** | 3D sahneye hizalanmış canlı ölçü çizgileri ($L$, Strok) ve mühendislik parça etiketlerini (callout) çizer. | HTML5 2D Overlay Canvas |
-| **5. Telemetri, 5 Sekmeli Grafik ve İhraç Katmanı** | Ağır çekim zaman kontrolü, KPI kartları, 3D sahneyle senkronize 5 grafik sekmesi ve CSV dışa aktarımı sunar. | HTML5, CSS3, HTML5 2D Canvas |
+| **5. Telemetri, 6 Sekmeli Grafik, Sweep ve Doğrulama Katmanı** | Ağır çekim zaman kontrolü, KPI kartları, 3D sahneyle senkronize 6 grafik sekmesi (Parametre Tarama dâhil), tek tuşla T1–T6 doğrulama paneli ve CSV dışa aktarımı sunar. | HTML5, CSS3, HTML5 2D Canvas |
 
 ---
 
@@ -49,6 +49,7 @@ Uygulama istemci tarafında (client-side) çalışan 5 ana modülden oluşur:
 - **İç Balistik & Fren:** $P_{\max} \in [120, 500]\text{ MPa}$, $m_p \in [2.5, 20.0]\text{ g}$, $m_c \in [0.25, 5.0]\text{ g}$, $\eta_{\text{brake}} \in [0\%, 60\%]$.
 - **Mekanizma & Geri Tepme:** `Closed-Bolt` / `Open-Bolt`, `Tekli (1)` / `3'lü Burst` / `Seri (6)`, $m_b \in [0.20, 1.50]\text{ kg}$, $k \in [300, 2500]\text{ N/m}$, $c \in [5, 100]\text{ N}\cdot\text{s/m}$, $M_{\text{sys}} \in [1.5, 12.0]\text{ kg}$.
 - **Isıl Yük:** Ön seri atış sayısı $N_{\text{pre}} \in [0, 150]\text{ atış}$.
+- **Atmosfer & Dış Balistik (v2.1):** Ortam Sıcaklığı $T_{\text{amb}} \in [-20, 50]^\circ\text{C}$ (varsayılan $15^\circ\text{C}$), İrtifa $h_{\text{alt}} \in [0, 4000]\text{ m}$ (varsayılan $0\text{ m}$), Yan Rüzgâr Hızı $w_{\text{wind}} \in [0, 20]\text{ m/s}$ (varsayılan $4.0\text{ m/s}$), Sıfırlama Mesafesi $R_{\text{zero}} \in [50, 300]\text{ m}$ (varsayılan $100\text{ m}$).
 
 ---
 
@@ -75,6 +76,7 @@ Sürgü hareketi RK4 ile entegre edilir:
 $$m_b \ddot{x}_b = F_{\text{drive}}(t) - k x_b - F_{\text{pre}} - c \dot{x}_b - F_{\text{stop}}(x_b, \dot{x}_b)$$
 - **Çevrimsel Atış Hızı (RPM):** Çoklu atışta ardışık ateşlemeler arasındaki gerçek mekanik çevrim süresi $\Delta t_{\text{cycle}}$ ölçülerek $\text{RPM} = 60 / \Delta t_{\text{cycle}}$ hesaplanır.
 - **Open-Bolt API Karşı-Geri Tepmesi:** İlk ve seri atışlarda sürgünün ileri momentumu $p_{\text{fwd}} = m_b |v_{b,\text{fwd}}|$, ateşleme anındaki ilk geri tepme itkisini kısmen sönümleyerek tepe kuvveti ($F_{\text{peak}}$) düşürür.
+- **T3 Tepe Geri Tepme Kuvveti Modellemesi (v2.1):** Omuza/kaideye iletilen toplam kuvvet $F_{\text{mount}}(t)$; namlu içi kovan taban darbesi, namlu ağzı gaz jeti darbesi ($F_{\text{jet,braked}} = \frac{\beta_{\text{eff}} m_c v_0}{\tau_{\text{jet}}} e^{-t/\tau_{\text{jet}}}$) ve gövde ataletiyle sönümlenen tampon temas kuvvetinin ($F_{\text{buf}} \cdot \frac{m_b}{M_{\text{sys}}}$) süperpozisyonu ile hesaplanır. Böylece $\eta_{\text{brake}}$ arttıkça gaz jeti darbesi ve tepe kuvvet $F_{\text{peak}}$ doğrudan düşer; sürgü gaz beslemesi akış yukarısında kaldığı için mekanik strok ve çevrim bozulmaz.
 
 ### 4.3 Namlu Isınması ve Cook-Off Termal Modeli
 4140 namlu çeliği ($\rho = 7850\text{ kg/m}^3, \; c_p = 490\text{ J/(kg}\cdot\text{K)}$) için her atışta barut kimyasal enerjisinin ($\approx 4.05\text{ MJ/kg}$) $\%13.5$'i namlu ve fişek yatağı kütlesine ısı olarak aktarılır. Fişek yatağı/boğaz bölgesi eksenel yoğunlaşma faktörü $1.65\times$ alır.
@@ -84,10 +86,20 @@ $$T_{\text{ch}}(N_{\text{pre}}) = T_{\text{amb}} + \tau_s \left(1 - e^{-N_{\text
 - **Closed-Bolt ($\tau_s = 195$, $\kappa_{\text{cool}} = 1.00$):** Kapalı yatakta bekleyen fişek, $T_{\text{ch}} \ge 185^\circ\text{C}$ eşiğinde kendiliğinden ateşlenme (**Cook-Off**) riskine girer.
 - **Open-Bolt ($\tau_s = 95$, $\kappa_{\text{cool}} = 0.72$):** Açık yataktan geçen hava akışı (baca etkisi) soğutmayı hızlandırır ve atış aralarında sıcak yatakta fişek bulunmadığı için cook-off riski ortadan kalkar.
 
-### 4.4 Dış Balistik Yörünge Modeli (0–800 m)
-Namlu çıkış hızı $v_0$ ile atılan çekirdek için 100 m sıfırlama açısı Newton yinelemesiyle çözülür ve Mach sayısına bağlı sürüklenme katsayısı $C_d(M)$ ile 2D nokta-kütle denklemleri RK4 ile 800 m'ye kadar entegre edilir:
-$$\frac{dv_x}{dt} = -\frac{\rho_{\text{air}} C_d(M) A}{2 m_p} v \, v_x, \qquad \frac{dv_y}{dt} = -g - \frac{\rho_{\text{air}} C_d(M) A}{2 m_p} v \, v_y$$
-Çıktılar: 100 m / 300 m / 500 m / 800 m hız $v(R)$, düşüş $y(R)$, kinetik enerji $E_k(R)$ ve **Süpersonik Menzil ($M > 1$)**.
+### 4.4 ISA Atmosfer, Yan Rüzgâr Sapması ve 3D Dış Balistik (0–800 m) (v2.1)
+Çevre koşullarına göre standart atmosfer (ISA) ve aerodinamik sürüklenme parametreleri hesaplanır:
+1. **İrtifa ve Sıcaklık Bağımlı Hava Yoğunluğu & Ses Hızı:**
+   $$T_K = (T_{\text{amb}} + 273.15) - 0.0065 \, h_{\text{alt}}, \qquad P_{\text{baro}} = P_0 \left(1 - \frac{0.0065 \, h_{\text{alt}}}{288.15}\right)^{5.2561}$$
+   $$\rho_{\text{air}} = \frac{P_{\text{baro}}}{R_{\text{spec}} T_K} \quad (R_{\text{spec}} = 287.058\text{ J/(kg}\cdot\text{K)}), \qquad a(T) = \sqrt{\gamma_{\text{air}} R_{\text{spec}} T_K} \quad (\gamma_{\text{air}} = 1.40)$$
+2. **Ayarlanabilir Sıfırlama Açısı ($R_{\text{zero}}$):** $R_{\text{zero}} \in [50, 300]\text{ m}$ mesafesinde yörünge düşüşünü sıfırlayan namlu açısı $\theta_{\text{zero}}$, 4 adımlı Newton/kiriş düzeltmesiyle $|y(R_{\text{zero}})| < 0.5\text{ mm}$ hassasiyetinde çözülür.
+3. **3D Nokta-Kütle ve Yan Rüzgâr Sapması ($+Z$ Ekseni):**
+   $$\mathbf{v}_{\text{rel}} = \begin{bmatrix} v_x \\ v_y \\ v_z - w_{\text{wind}} \end{bmatrix}, \qquad v_{\text{air}} = |\mathbf{v}_{\text{rel}}|, \qquad M = \frac{v_{\text{air}}}{a(T)}$$
+   $$\frac{d\mathbf{v}}{dt} = \begin{bmatrix} 0 \\ -g \\ 0 \end{bmatrix} - \frac{\rho_{\text{air}} C_d(M) A}{2 m_p} v_{\text{air}} \mathbf{v}_{\text{rel}}$$
+   Çıktılar: 0–800 m boyunca hız $v(R)$, düşüş $y(R)$, **yan rüzgâr sapması $z(R)$**, kinetik enerji $E_k(R)$, uçuş süresi $t(R)$ ve yerel ses hızına göre **Süpersonik Menzil ($M > 1$)**.
+
+### 4.5 Parametre Tarama (Sweep) ve Otomatik Doğrulama Modeli (v2.1)
+- **Namlu Boyu Parametre Taraması:** $L \in [150, 750]\text{ mm}$ aralığında 30 eşit adımla iç balistik RK4 çözülür; $v_0(L)$ ve $E_k(L)$ eğrileri çıkarılarak kullanıcının seçtiği çalışma noktası üzerinde canlı gösterilir.
+- **Otomatik Test Motoru (T1–T6):** Şartnamede tanımlı 6 kabul kriterini tek tıkla istemci tarafında koşturarak sayısal değerleri, bağıl hataları ve kabul eşiklerini raporlar.
 
 ---
 
@@ -101,15 +113,17 @@ $$\frac{dv_x}{dt} = -\frac{\rho_{\text{air}} C_d(M) A}{2 m_p} v \, v_x, \qquad \
 
 ---
 
-## 6. Kullanıcı Arayüzü ve 5 Sekmeli Grafikler
+## 6. Kullanıcı Arayüzü, 6 Sekmeli Grafikler ve Doğrulama Paneli (v2.1)
 
 - **Atış ve Oynatma Kontrolleri:** `Tekli` / `3'lü` / `Seri (6)`, `Ateşle`, `Oynat/Duraklat`, 5 kademeli ağır çekim (`0.0015x`–`0.25x`, yanma anında otomatik adaptif yavaşlatma) ve zaman çubuğu.
-- **Grafik Sekmeleri:**
+- **Otomatik Test Butonu:** Üst barda tek tuşla T1–T6 testlerini koşturan ve modal pencerede detaylı raporlayan `Otomatik Test (T1–T6)` butonu.
+- **Grafik Sekmeleri (6 Sekme):**
   1. `Basınç & Hız (t)` — 1. atış iç balistik zaman profili
   2. `Basınç & Hız (x)` — Namlu boyu basınç ve hız dağılımı
   3. `Geri Tepme & Sürgü (t)` — Tüm seri atış boyunca $F(t)$ ve $x_b(t)$
   4. `Open vs Closed` — Üst üste çakıştırılmış kuvvet eğrileri + Tetik Gecikmesi, API Kuvvet Farkı, Yatak Sıcaklığı ve Cook-Off Eşiği tablosu
-  5. `Dış Balistik (0–800m)` — Yörünge düşüşü $y(R)$, kalan hız $v(R)$ grafiği ve menzil tablosu
+  5. `Dış Balistik (3D/Yan Sapma)` — Yörünge düşüşü $y(R)$, yan rüzgâr sapması $z(R)$, hız $v(R)$ grafiği, menzil tablosu ve çevre koşulları özeti
+  6. `Parametre Tarama (Sweep)` — $L \in [150, 750]\text{ mm}$ boyunca $v_0(L)$ ve $E_k(L)$ eğrisi + güncel çalışma noktası işareti
 - **CSV İhracı:** `t_ms, shot, phase, pressure_MPa, proj_pos_mm, proj_vel_ms, bolt_pos_mm, recoil_force_N, chamber_temp_C`.
 
 ---
@@ -118,12 +132,14 @@ $$\frac{dv_x}{dt} = -\frac{\rho_{\text{air}} C_d(M) A}{2 m_p} v \, v_x, \qquad \
 
 | Test No | Test Senaryosu | Kabul Kriteri / Doğrulanan Sonuç |
 |---|---|---|
-| **T1** | **Namlu Boyu Etkisi** | $L$ arttıkça $v_0$ ve $E_k$ monoton artmalı, marjinal artış azalmalıdır. |
-| **T2** | **İş–Enerji Tutarlılığı** | $\eta \int_0^L P(x)A\,dx$ ile $\frac{1}{2}m_{\text{eff}}v_0^2$ arası bağıl hata $< \%1$ (ölçülen: $\%0.01\text{--}\%0.04$). |
-| **T3** | **Namlu Ağız Freni Etkisi** | $\eta_{\text{brake}}$ %0'dan %50'ye çıktığında toplam geri tepme itkisi $I_{\text{toplam}}$ ve tepe kuvvet düşmeli; ancak gaz portu akış yukarısında kaldığı için sürgü çevrimi bozulmamalıdır. |
+| **T1** | **Namlu Boyu Etkisi** | $L$ arttıkça $v_0$ ve $E_k$ monoton artmalı, marjinal artış $\Delta v_0/\Delta L$ azalmalıdır. |
+| **T2** | **İş–Enerji Tutarlılığı** | $\eta \int_0^L P(x)A\,dx$ ile $\frac{1}{2}m_{\text{eff}}v_0^2$ arası bağıl hata $< \%1.0$ (ölçülen: $\approx \%0.04$). |
+| **T3** | **Namlu Ağız Freni Etkisi (v2.1 Düzeltildi)** | $\eta_{\text{brake}}$ %0'dan %50'ye çıktığında toplam geri tepme itkisi $I_{\text{toplam}}$ ve tepe kuvvet $F_{\text{peak}}$ en az %15–%45 düşmeli; gaz portu akış yukarısında kaldığı için sürgü stroku tamamlanmalıdır ($x_b \ge 0.95 x_{\text{stroke}}$). |
 | **T4** | **Open-Bolt vs Closed-Bolt & Cook-Off** | Open-Bolt'ta tetik gecikmesi yüksek, tepe geri tepme kuvveti %17–%51 daha düşük olmalı; 5.56mm'de $N_{\text{pre}}=110$ atışta Closed-Bolt cook-off uyarısı verirken ($>185^\circ\text{C}$) Open-Bolt güvenli bölgede kalmalıdır. |
-| **T5** | **Çoklu Atış & Kovan Fırlatma** | 3'lü Burst ve 6'lı Seri modlarında tüm atışlar kesintisiz çevrim yapmalı, RPM hesaplanmalı ve her atışta ayrı kovan fırlatılmalıdır. |
-| **T6** | **Dış Balistik & Uç Değer Kararlılığı** | 0–800 m aralığında hız/enerji hava direnciyle monoton azalmalı; tüm uç parametrelerde `NaN`/`Infinity` oluşmamalıdır. |
+| **T5** | **Çoklu Atış & Kovan Fırlatma** | 3'lü Burst ve 6'lı Seri modlarında tüm atışlar kesintisiz çevrim yapmalı, her atışta ayrı kovan fırlatılmalı ve geçerli RPM hesaplanmalıdır. |
+| **T6** | **Dış Balistik & Uç Değer Kararlılığı** | Min/max tüm uç parametre aralıklarında sıfır `NaN`/`Infinity` oluşmalı, simülasyon kararlı çalışmalıdır. |
+| **T7** | **Atmosfer & Yan Rüzgâr Sapması (v2.1)** | İrtifa arttıkça hava yoğunluğu $\rho$ düşmeli ve süpersonik menzil uzamalı; yan rüzgâr arttıkça yan sapma $z(R)$ Didion formülüyle uyumlu biçimde monoton artmalıdır. |
+| **T8** | **Ayarlanabilir Sıfırlama Doğruluğu (v2.1)** | Seçilen $R_{\text{zero}}$ mesafesinde yörünge düşüş hatası $|y(R_{\text{zero}})| < 0.5\text{ mm}$ olmalıdır. |
 
 ---
 
@@ -131,5 +147,5 @@ $$\frac{dv_x}{dt} = -\frac{\rho_{\text{air}} C_d(M) A}{2 m_p} v \, v_x, \qquad \
 
 1. **1D İç Balistik:** Basınç namlu kesitinde homojen kabul edilir; eksenel basınç gradyanı 3D görselleştirmede Lagrange profiliyle temsil edilir.
 2. **Toplu-Parametre + Eksenel Termal Profil:** Namlu ısınması 3D sonlu elemanlar (FEM) yerine çelik ısı kapasitesi, boğaz yoğunlaşma faktörü ve taşınımlı/ışınımlı doyum modeliyle hesaplanır.
-3. **Nokta-Kütle Dış Balistik:** 2D sürüklenme ($C_d(M)$) ve yerçekimi dâhildir; yan rüzgâr, Magnus/spin sapması ve Coriolis etkisi kapsam dışıdır.
+3. **3D Nokta-Kütle Dış Balistik (v2.1):** 3D sürüklenme ($C_d(M)$), yerçekimi, yan rüzgâr ve ISA atmosfer modeli dâhildir; spin sapması (spin drift), mermi hücum açısı (yaw of repose), Magnus etkisi ve Coriolis kuvveti kapsam dışıdır.
 4. **Şematik 3D CAD Geometri:** Parçalar gerçek üretim tolerans çizimi değil, fiziksel parametrelerle dinamik ölçeklenen akademik görselleştirme modelleridir.

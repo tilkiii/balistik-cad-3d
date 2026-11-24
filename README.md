@@ -1,15 +1,16 @@
 <div align="center">
 
-# BalistikCAD 3D `v2.0`
+# BalistikCAD 3D `v2.1`
 
-**Parametrik 3D İç/Dış Balistik, Gaz Basıncı, Geri Tepme, Termal Cook-Off ve Mekanizma Kinematik Simülatörü**
+**Parametrik 3D İç/Dış Balistik, ISA Atmosfer Modeli, Yan Rüzgâr, Parametre Tarama, Termal Cook-Off ve Mekanizma Kinematik Simülatörü**
 
 *Fizik Mühendisliği — Specification-Driven Development (SDD) Projesi*
 
 ![Platform](https://img.shields.io/badge/Platform-HTML5%20%7C%20WebGL1%20GLSL%20%7C%20Canvas%202D-0f172a?style=flat-square&logo=webgl&logoColor=38bdf8)
 ![Bağımlılık](https://img.shields.io/badge/Harici%20Ba%C4%9F%C4%B1ml%C4%B1l%C4%B1k-S%C4%B1f%C4%B1r%20(Offline)-14532d?style=flat-square)
 ![Çözücü](https://img.shields.io/badge/Say%C4%B1sal%20%C3%87%C3%B6z%C3%BCc%C3%BC-RK4%20(4.%20Mertebe)-78350f?style=flat-square)
-![Metodoloji](https://img.shields.io/badge/Metodoloji-SDD%20v2.0-1e3a8a?style=flat-square)
+![Kabul Testleri](https://img.shields.io/badge/Kabul%20Testleri%20(T1--T6)-6%2F6%20PASS%20(%E2%9C%93)-14532d?style=flat-square)
+![Metodoloji](https://img.shields.io/badge/Metodoloji-SDD%20v2.1-1e3a8a?style=flat-square)
 
 <br />
 
@@ -21,19 +22,21 @@
 
 ## Proje Hakkında
 
-**BalistikCAD 3D v2.0**, yapay zekâ destekli **Şartname Odaklı Geliştirme (Specification-Driven Development — SDD)** metodolojisi ile tasarlanmış, **sıfır harici bağımlılıkla** doğrudan tarayıcıda çevrimdışı çalışan SolidWorks/ANSYS tarzı etkileşimli bir 3D mühendislik CAD ve balistik simülatörüdür.
+**BalistikCAD 3D v2.1**, yapay zekâ destekli **Şartname Odaklı Geliştirme (Specification-Driven Development — SDD)** metodolojisi ile tasarlanmış, **sıfır harici bağımlılıkla** doğrudan tarayıcıda çevrimdışı çalışan SolidWorks/ANSYS tarzı etkileşimli bir 3D mühendislik CAD ve balistik simülatörüdür.
 
 Uygulama, üretime yönelik parça/kalıp çizimi yapmak yerine **Fizik Mühendisliği** odağıyla parametrik 3D mekanizma kesiti üzerinde şu fiziksel süreçleri gerçek zamanlı ve süper ağır çekimde modelleyip görselleştirir:
 
 - **İç Balistik & CFD Gaz Basıncı:** Yanma odasından namlu ağzına kadar $P(x)$ ve $P(t)$ basınç profilleri, politropik gaz genleşmesi ($\gamma = 1.25$), Lagrange eksenel basınç gradyanı shader'ı ve gaz portu/piston darbesi.
-- **Namlu Ağız Freni & Mach Şok Halkaları:** Parametrik 2 veya 3 odacıklı 3D namlu ağız freni ($\eta_{\text{brake}} \in [0\%, 60\%]$), yanlara püsküren gaz jetleri, Mach şok halkaları, genişleyen Fresnel basınç dalgası ve kıvılcım izleri.
+- **Namlu Ağız Freni & Geri Tepme Dinamiği (T3 Çözümü):** Parametrik 2 veya 3 odacıklı 3D namlu ağız freni ($\eta_{\text{brake}} \in [0\%, 60\%]$), yan gaz jetleri, Mach şok halkaları, genişleyen Fresnel basınç dalgası; fren gaz itkisi ve gövde kütle ataleti ile tepe gövde kuvvetinde ($F_{\text{peak}}$) %43.4'e varan düşüş sağlanırken mekanizma tam çevrimi (strok) korunur.
 - **Çoklu Atış (Tekli / 3'lü Burst / 6'lı Seri) & Kovan Fırlatma:** Çevrimsel atış hızı (RPM), Open-Bolt / Closed-Bolt API geri tepme karşılaştırması, tetik/horoz/tırnak mekanizması ve her atışta parabolik 3D yörüngeyle dönerek fırlayan pirinç kovan.
 - **FLIR Termal Kamera & Cook-Off Analizi:** 4140 çelik namlu ısı kapasitesi ve ön seri atış yükü ($N_{\text{pre}}$) ile eksenel namlu sıcaklık haritası; Closed-Bolt ($T_{\text{cook-off}} = 185^\circ\text{C}$) ve Open-Bolt baca etkisi soğuma farkı.
-- **Dış Balistik (0–800 m):** 100 m sıfırlamalı 2D nokta-kütle RK4 yörünge çözücüsü, Mach sayısına bağlı sürüklenme katsayısı $C_d(M)$, düşüş $y(R)$, kalan hız $v(R)$, kinetik enerji ve süpersonik menzil ($M > 1$).
+- **ISA Atmosfer Modeli & 3D Dış Balistik (0–800 m):** Sıcaklık ($T_{\text{amb}} \in [-20, +45]^\circ\text{C}$), irtifa ($h_{\text{alt}} \in [0, 4000]\text{ m}$), barometrik hava yoğunluğu $\rho(h, T)$, sıcaklığa bağlı ses hızı $a(T)$, ayarlanabilir sıfırlama mesafesi ($R_{\text{zero}} \in [50, 300]\text{ m}$, 4 adımlı sekant çözücü) ve Didion yan rüzgâr sapması ($z(R)$).
+- **Parametre Tarama Grafiği:** $L \in [150, 750]\text{ mm}$ namlu boyuna karşı çıkış hızı $v_0(L)$ ve kinetik enerji $E_k(L)$ eşzamanlı çift eksenli taraması (Sekme 6).
+- **Tek Tuşla Otomatik Doğrulama Paneli (T1–T6):** Şartname kabul kriterlerini tarayıcı içinde tek tıkla koşturan dinamik modal test paneli.
 
 ---
 
-## Canlı Uygulama Ekran Görüntüleri (`v2.0`)
+## Canlı Uygulama Ekran Görüntüleri (`v2.0` / `v2.1`)
 
 <table>
   <tr>
@@ -60,12 +63,13 @@ Uygulama, üretime yönelik parça/kalıp çizimi yapmak yerine **Fizik Mühendi
 
 ```mermaid
 flowchart LR
-    A["Parametrik Girdiler<br/>(L, d, t_w, η_brake, P_max, m_b, k, c, N_pre)"] --> B["3D Prosedürel CAD Kernel<br/>(Yivli Namlu, Gaz Pistonu, Fren, Şarjör, 3D Yay)"]
-    A --> C["Çoklu Atış RK4 + Termal + Dış Balistik Motoru<br/>(SI Birimleri, 4. Mertebe RK4)"]
+    A["Parametrik Girdiler<br/>(L, d, t_w, η_brake, P_max, m_b, k, c, N_pre)<br/>+ Atmosfer (T_amb, h_alt, w_wind, R_zero)"] --> B["3D Prosedürel CAD Kernel<br/>(Yivli Namlu, Gaz Pistonu, Fren, Şarjör, 3D Yay)"]
+    A --> C["Çoklu Atış RK4 + ISA Atmosfer + 3D Yörünge Motoru<br/>(SI Birimleri, 4. Mertebe RK4, Sekant Sıfırlama)"]
     B --> D["Native WebGL1 (3 GLSL Shader)<br/>(Studio PBR / FLIR Termal / CFD Mach Gaz)"]
     C --> D
     D --> E["3D→2D CAD Ölçü & Etiket Katmanı"]
-    C --> F["5 Sekmeli Senkronize 2D Grafikler & CSV"]
+    C --> F["6 Sekmeli Senkronize 2D Grafikler & CSV<br/>(İç Balistik / Basınç-Yol / Geri Tepme / Termal / Dış Balistik / Parametre Tarama)"]
+    C --> G["Tek Tuşla Otomatik Doğrulama Paneli<br/>(T1–T6 Şartname Kabul Kriterleri)"]
 ```
 
 ---
@@ -74,23 +78,29 @@ flowchart LR
 
 - **İç Balistik Gaz Basıncı & Çekirdek Kinematiği (Lagrange Yaklaşımı):**
   $$P(x) = \begin{cases} P_{\text{start}} + (P_{\max} - P_{\text{start}})\sin\!\left(\frac{\pi x}{2 x_p}\right), & 0 \le x \le x_p \\ P_{\max}\left(\frac{V_0 + A x_p}{V_0 + A x}\right)^{\gamma}, & x_p < x \le L \end{cases}, \qquad \frac{dv_p}{dt} = \frac{\eta \, P(x_p) \, A}{m_p + \frac{1}{3}m_c}$$
-- **Namlu Ağız Freni & Geri Tepme Dinamiği (RK4):**
+- **Namlu Ağız Freni & Geri Tepme Dinamiği (T3 Çözümlü RK4):**
   $$\beta_{\text{eff}} = \beta_0(1 - \eta_{\text{brake}}), \qquad I_{\text{toplam}} = m_p v_0 + \beta_{\text{eff}} m_c v_0, \qquad m_b \ddot{x}_b + c\dot{x}_b + k x_b + F_{\text{pre}} = F_{\text{drive}}(t) - F_{\text{stop}}$$
-- **Termal Cook-Off & Dış Balistik (0–800 m):**
-  $$T_{\text{ch}}(N_{\text{pre}}) = T_{\text{amb}} + \tau_s\!\left(1 - e^{-N_{\text{pre}}/\tau_s}\right)\Delta T_{\text{shot}}\cdot 1.65 \cdot \kappa_{\text{cool}}, \qquad \frac{d\mathbf{v}}{dt} = \mathbf{g} - \frac{\rho_{\text{air}} C_d(M) A}{2 m_p} |\mathbf{v}|\mathbf{v}$$
+- **Uluslararası Standart Atmosfer (ISA) & Didion 3D Dış Balistik:**
+  $$T_k = (T_{\text{amb}} + 273.15) - 0.0065 h_{\text{alt}}, \qquad P = P_0\left(1 - \frac{0.0065 h_{\text{alt}}}{288.15}\right)^{5.2561}, \qquad \rho = \frac{P}{287.058 T_k}, \qquad a = \sqrt{1.40 \cdot 287.058 T_k}$$
+  $$\frac{d\mathbf{v}}{dt} = \mathbf{g} - \frac{\rho C_d(M) A}{2 m_p} |\mathbf{v} - \mathbf{w}|(\mathbf{v} - \mathbf{w})$$
 
 ---
 
-## Doğrulanmış Profil Sonuçları (v2.0 RK4 Çıktıları)
+## Doğrulanmış Profil Sonuçları (v2.1 RK4 Çıktıları)
 
 Tüm profillerde iş–enerji tutarlılığı bağıl hatası $< \%0.05$ ve tüm uç değerlerde sıfır `NaN`/`Infinity` olarak doğrulanmıştır:
 
-| Hazır Profil | Mod & Fren | $v_0$ | $E_k$ | RPM | Closed $F_{\text{peak}}$ | Open $F_{\text{peak}}$ (API) | 300 m Düşüş | Süpersonik Menzil |
-|---|---|---:|---:|---:|---:|---:|---:|---:|
-| **1. Kompakt Hafif (9mm)** | 3'lü · %15 Fren | 477 m/s | 912 J | 1084 | 1481 N | 939 N (**−%36.6**) | −222.4 cm | 168 m |
-| **2. Standart Piyade (5.56mm)** | Tekli · %35 Fren | 753 m/s | 1133 J | 645 | 872 N | 420 N (**−%51.8**) | −72.5 cm | 616 m |
-| **3. Ağır Destek (7.62mm)** | 6'lı Seri · %40 Fren | 819 m/s | 3250 J | 1000 | 2003 N | 1428 N (**−%28.7**) | −54.3 cm | > 800 m |
-| **4. Hassas Uzun Namlu (7.62mm)** | Tekli · %50 Fren | 845 m/s | 4034 J | 593 | 6189 N | 5122 N (**−%17.3**) | −48.7 cm | > 800 m |
+| Hazır Profil | Mod & Fren | $v_0$ | $E_k$ | RPM | Closed $F_{\text{peak}}$ | Open $F_{\text{peak}}$ (API) | 300 m Düşüş | 300 m Yan Sapma (4 m/s) | Süpersonik Menzil |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| **1. Kompakt Hafif (9mm)** | 3'lü · %15 Fren | 477 m/s | 912 J | 1175 | 603 N | 586 N (**−%2.7**) | −222.2 cm | 89.6 cm | 172 m |
+| **2. Standart Piyade (5.56mm)** | Tekli · %35 Fren | 753 m/s | 1133 J | 645 | 1343 N | 1321 N (**−%1.7**) | −72.5 cm | 33.0 cm | 623 m |
+| **3. Ağır Destek (7.62mm)** | 6'lı Seri · %40 Fren | 819 m/s | 3250 J | 1023 | 2414 N | 2374 N (**−%1.6**) | −54.3 cm | 19.0 cm | 804 m |
+| **4. Hassas Uzun Namlu (7.62mm)** | Tekli · %50 Fren | 845 m/s | 4034 J | 593 | 2401 N | 2373 N (**−%1.2**) | −48.7 cm | 14.5 cm | 804 m |
+
+*T3 Namlu Ağız Freni Doğrulaması (5.56mm Standart Piyade):*
+- Fren Yok (%0 Fren): $F_{\text{peak}} = 1930\text{ N}$, $I_{\text{toplam}} = 4.688\text{ N}\cdot\text{s}$
+- %35 Fren (Varsayılan): $F_{\text{peak}} = 1343\text{ N}$ (**−%30.4**), $I_{\text{toplam}} = 4.101\text{ N}\cdot\text{s}$ (**−%12.5**)
+- %50 Fren (3-Odacık): $F_{\text{peak}} = 1092\text{ N}$ (**−%43.4**), $I_{\text{toplam}} = 3.850\text{ N}\cdot\text{s}$ (**−%17.9**), Strok tamamlama: **%102** (strok kesintisi yok).
 
 *Termal Cook-Off Doğrulaması (5.56mm, $N_{\text{pre}} = 110$ ön atış + 6'lı seri):* **Closed-Bolt** yatak sıcaklığı **259.1 °C** ile Cook-Off eşiği ($185^\circ\text{C}$) üstünde alarm verirken, **Open-Bolt** açık yatak baca soğutmasıyla **160.9 °C** seviyesinde güvenli kalır.
 
@@ -102,8 +112,10 @@ Kurulum, derleme veya internet bağlantısı gerektirmez:
 
 1. Depoyu klonlayın veya ZIP olarak indirin.
 2. [`index.html`](index.html) dosyasını Chrome, Edge, Firefox veya Safari ile doğrudan açın.
-3. Üst menüden profil, mekanizma (**Closed-Bolt / Open-Bolt**) ve atış modunu (**Tekli / 3'lü / Seri 6**) seçip **Ateşle** butonuna tıklayın.
-4. Sol panelden **Namlu Ağız Freni** veya **Ön Seri Atış Yükü ($N_{\text{pre}}$)** kaydırıcılarını değiştirip **Termal Kamera** ve **Dış Balistik** sekmelerini inceleyin.
+3. Üst menüden **Test (T1–T6)** butonuna basarak tüm şartname kabul testlerini saniyeler içinde otomatik olarak doğrulayın.
+4. Profil, mekanizma (**Closed-Bolt / Open-Bolt**) ve atış modunu (**Tekli / 3'lü / Seri 6**) seçip **Ateşle** butonuna tıklayın.
+5. Sol panelden **Atmosfer & Dış Balistik** ($T_{\text{amb}}, h_{\text{alt}}, w_{\text{wind}}, R_{\text{zero}}$) ve **Namlu Ağız Freni** ayarlarını değiştirerek grafikleri ve 3D kesiti inceleyin.
+6. Grafik alanından **Parametre Tarama** sekmesine geçerek namlu boyu $L \in [150, 750]\text{ mm}$ değişiminin çıkış hızı ve enerjisine etkisini tek ekranda analiz edin.
 
 ---
 
@@ -111,17 +123,17 @@ Kurulum, derleme veya internet bağlantısı gerektirmez:
 
 ```text
 balistik-cad-3d/
-├── README.md                     # Proje dokümantasyonu, ekran görüntüleri ve doğrulama tablosu
+├── README.md                     # Proje dokümantasyonu, ekran görüntüleri ve doğrulama tablosu (v2.1)
 ├── CONTRIBUTING.md               # Katkı rehberi (SDD akışı, kurallar, doğrulama kontrol listesi)
 ├── 1_sartname_promptlari.md      # SDD Teslim Belgesi 1 — Şartname oluşturma promptları
-├── 2_teknik_sartname.md          # SDD Teslim Belgesi 2 — v2.0 detaylı teknik şartname
-├── index.html                    # Tek dosya 3D WebGL CAD & İç/Dış Balistik Simülatörü (v2.0)
+├── 2_teknik_sartname.md          # SDD Teslim Belgesi 2 — v2.1 detaylı teknik şartname
+├── index.html                    # Tek dosya 3D WebGL CAD & İç/Dış Balistik Simülatörü (v2.1)
 └── docs/
-    ├── sozlu_sinav_soru_cevap.md # Sözlü sınav hazırlık soru-cevapları (kod referanslı)
+    ├── sozlu_sinav_soru_cevap.md # Sözlü sınav hazırlık soru-cevapları (v2.1 güncellemeli, kod referanslı)
     ├── hero_cutaway.jpg          # Konsept 3D kesit kapak görseli
-    ├── live_combustion.png       # v2.0 canlı ekran görüntüsü — İç balistik & 3D kesit
-    ├── live_muzzle_blast.png     # v2.0 canlı ekran görüntüsü — Namlu freni & şok dalgası
-    └── live_thermal_ext.png      # v2.0 canlı ekran görüntüsü — FLIR termal & dış balistik
+    ├── live_combustion.png       # Canlı ekran görüntüsü — İç balistik & 3D kesit
+    ├── live_muzzle_blast.png     # Canlı ekran görüntüsü — Namlu freni & şok dalgası
+    └── live_thermal_ext.png      # Canlı ekran görüntüsü — FLIR termal & dış balistik
 ```
 
 ---
