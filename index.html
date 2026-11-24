@@ -1,0 +1,3354 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>BalistikCAD 3D v2.0 — Parametrik 3D İç/Dış Balistik &amp; Mekanizma Kinematik Simülatörü</title>
+<meta name="description" content="Fizik Mühendisliği SDD projesi: SolidWorks/ANSYS düzeyinde 3D parametrik CAD kesit modeli, yiv-set, gaz pistonu, 3D kovan fırlatma, Mach şok halkaları, termal cook-off, namlu ağız freni ve dış balistik simülatörü." />
+<style>
+  :root {
+    --bg: #0c1015;
+    --surface: #131922;
+    --surface-2: #1b2330;
+    --border: #263142;
+    --border-strong: #39485e;
+    --text: #e6edf5;
+    --text-muted: #8b9bb0;
+    --accent: #f59e0b;
+    --accent-hover: #fbbf24;
+    --accent-soft: rgba(245, 158, 11, 0.14);
+    --steel: #38bdf8;
+    --steel-soft: rgba(56, 189, 248, 0.14);
+    --emerald: #10b981;
+    --danger: #ef4444;
+    --thermal: #f97316;
+    --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
+    --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+  }
+
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-size: 12.5px;
+    line-height: 1.42;
+    height: 100%;
+    overflow: hidden;
+  }
+
+  .app-shell {
+    display: grid;
+    grid-template-rows: 52px 1fr;
+    height: 100vh;
+    width: 100vw;
+  }
+
+  /* Header */
+  header.topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 14px;
+    background: linear-gradient(180deg, #171e28 0%, #121720 100%);
+    border-bottom: 1px solid var(--border);
+    gap: 10px;
+    z-index: 12;
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    min-width: 0;
+  }
+
+  .brand-mark {
+    width: 28px;
+    height: 28px;
+    border-radius: 6px;
+    background: linear-gradient(135deg, #273447, #161d28);
+    border: 1px solid var(--border-strong);
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+  }
+
+  .brand h1 {
+    font-size: 13.5px;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    margin: 0;
+    white-space: nowrap;
+  }
+
+  .brand .ver {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    font-weight: 700;
+    color: #fbbf24;
+    background: rgba(245, 158, 11, 0.14);
+    border: 1px solid rgba(245, 158, 11, 0.35);
+    border-radius: 4px;
+    padding: 1px 5px;
+    margin-left: 5px;
+    vertical-align: middle;
+  }
+
+  .brand .sub {
+    font-size: 10.5px;
+    color: var(--text-muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .top-controls {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    flex-wrap: nowrap;
+  }
+
+  select, button {
+    font-family: inherit;
+    font-size: 11.5px;
+    border-radius: 6px;
+    border: 1px solid var(--border-strong);
+    background: var(--surface-2);
+    color: var(--text);
+    padding: 5px 9px;
+    cursor: pointer;
+    transition: background 0.14s ease, border-color 0.14s ease, transform 0.08s ease;
+    white-space: nowrap;
+  }
+
+  select:hover, button:hover {
+    background: #253042;
+    border-color: #536785;
+  }
+
+  button:active { transform: translateY(1px); }
+
+  .seg-group {
+    display: inline-flex;
+    background: var(--bg);
+    border: 1px solid var(--border-strong);
+    border-radius: 6px;
+    padding: 2px;
+    gap: 2px;
+  }
+
+  .seg-btn {
+    border: none;
+    background: transparent;
+    color: var(--text-muted);
+    padding: 4px 8px;
+    border-radius: 4px;
+    font-weight: 600;
+  }
+
+  .seg-btn.active {
+    background: var(--surface-2);
+    color: var(--text);
+    box-shadow: inset 0 0 0 1px var(--border-strong);
+  }
+
+  .seg-btn.active.open-mode {
+    background: var(--accent-soft);
+    color: #fbbf24;
+    box-shadow: inset 0 0 0 1px rgba(245, 158, 11, 0.45);
+  }
+
+  .seg-btn.active.closed-mode {
+    background: var(--steel-soft);
+    color: #7dd3fc;
+    box-shadow: inset 0 0 0 1px rgba(56, 189, 248, 0.45);
+  }
+
+  .btn-primary {
+    background: linear-gradient(180deg, #f59e0b 0%, #d97706 100%);
+    border-color: #f59e0b;
+    color: #0b0f14;
+    font-weight: 700;
+    padding: 5px 13px;
+  }
+
+  .btn-primary:hover {
+    background: linear-gradient(180deg, #fbbf24 0%, #f59e0b 100%);
+    border-color: #fbbf24;
+  }
+
+  /* Main workspace */
+  .workspace {
+    display: grid;
+    grid-template-columns: 300px 1fr;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  aside.sidebar {
+    background: var(--surface);
+    border-right: 1px solid var(--border);
+    overflow-y: auto;
+    padding: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+  }
+
+  aside.sidebar::-webkit-scrollbar { width: 6px; }
+  aside.sidebar::-webkit-scrollbar-thumb { background: #2c384a; border-radius: 3px; }
+
+  .panel-section {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    padding: 9px 11px;
+  }
+
+  .panel-title {
+    font-size: 10.5px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--text-muted);
+    margin: 0 0 8px 0;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .param-row { margin-bottom: 8px; }
+  .param-row:last-child { margin-bottom: 0; }
+
+  .param-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin-bottom: 2px;
+    font-size: 11.5px;
+  }
+
+  .param-label { color: var(--text); }
+  .param-val {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+    font-size: 11px;
+    color: #7dd3fc;
+  }
+
+  input[type="range"] {
+    width: 100%;
+    height: 4px;
+    -webkit-appearance: none;
+    appearance: none;
+    background: var(--border-strong);
+    border-radius: 2px;
+    outline: none;
+    cursor: pointer;
+  }
+
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: #eef4fb;
+    border: 2px solid var(--accent);
+    cursor: pointer;
+  }
+
+  input[type="range"]::-moz-range-thumb {
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: #eef4fb;
+    border: 2px solid var(--accent);
+    cursor: pointer;
+  }
+
+  /* Right Stage */
+  .main-stage {
+    display: grid;
+    grid-template-rows: 1fr 274px;
+    min-height: 0;
+    min-width: 0;
+    overflow: hidden;
+  }
+
+  .viewport-wrap {
+    position: relative;
+    background: radial-gradient(circle at 50% 42%, #1e2734 0%, #10151d 68%, #090c11 100%);
+    overflow: hidden;
+    min-height: 220px;
+  }
+
+  canvas#glCanvas {
+    width: 100%;
+    height: 100%;
+    display: block;
+    cursor: grab;
+  }
+  canvas#glCanvas:active { cursor: grabbing; }
+
+  canvas#overlayCanvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 3;
+  }
+
+  .cad-toolbar {
+    position: absolute;
+    top: 10px;
+    left: 12px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    z-index: 6;
+    max-width: calc(100% - 250px);
+  }
+
+  .cad-pill-btn {
+    background: rgba(19, 25, 34, 0.88);
+    backdrop-filter: blur(6px);
+    border: 1px solid var(--border-strong);
+    color: var(--text);
+    padding: 4px 8px;
+    font-size: 11px;
+    border-radius: 5px;
+  }
+
+  .cad-pill-btn.active {
+    background: var(--steel-soft);
+    border-color: rgba(56, 189, 248, 0.58);
+    color: #7dd3fc;
+  }
+
+  .cad-pill-btn.thermal-active {
+    background: rgba(249, 115, 22, 0.22);
+    border-color: rgba(249, 115, 22, 0.72);
+    color: #fdba74;
+  }
+
+  .hud-box {
+    position: absolute;
+    top: 10px;
+    right: 12px;
+    background: rgba(12, 16, 21, 0.88);
+    backdrop-filter: blur(7px);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 8px 11px;
+    min-width: 218px;
+    z-index: 6;
+    pointer-events: none;
+  }
+
+  .hud-phase {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 10.5px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    padding-bottom: 5px;
+    margin-bottom: 5px;
+    border-bottom: 1px solid var(--border);
+    gap: 8px;
+  }
+
+  .hud-grid {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 2.5px 12px;
+    font-size: 11px;
+  }
+
+  .hud-k { color: var(--text-muted); }
+  .hud-v {
+    text-align: right;
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+    font-weight: 600;
+  }
+
+  .legend-bar {
+    position: absolute;
+    left: 12px;
+    bottom: 52px;
+    background: rgba(12, 16, 21, 0.85);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 5px 9px;
+    font-size: 10.5px;
+    color: var(--text-muted);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    pointer-events: none;
+    z-index: 5;
+  }
+
+  .legend-grad {
+    width: 90px;
+    height: 7px;
+    border-radius: 3px;
+    background: linear-gradient(90deg, #334155 0%, #b91c1c 35%, #f97316 70%, #fef08a 100%);
+  }
+
+  .legend-grad.thermal {
+    background: linear-gradient(90deg, #1b0c41 0%, #781c6d 30%, #ed6925 65%, #fcffa4 100%);
+  }
+
+  .viewport-hint {
+    position: absolute;
+    right: 12px;
+    bottom: 52px;
+    font-size: 10.5px;
+    color: var(--text-muted);
+    background: rgba(12, 16, 21, 0.72);
+    padding: 3px 7px;
+    border-radius: 4px;
+    pointer-events: none;
+    z-index: 5;
+  }
+
+  .playback-dock {
+    position: absolute;
+    left: 12px;
+    right: 12px;
+    bottom: 10px;
+    background: rgba(19, 25, 34, 0.92);
+    backdrop-filter: blur(8px);
+    border: 1px solid var(--border-strong);
+    border-radius: 8px;
+    padding: 5px 10px;
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    z-index: 6;
+  }
+
+  .playback-dock input[type="range"] { flex: 1; }
+
+  .time-readout {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+    font-size: 11px;
+    color: var(--text);
+    min-width: 122px;
+    text-align: right;
+  }
+
+  /* Bottom Telemetry & Charts */
+  .telemetry-pane {
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+    display: grid;
+    grid-template-columns: 282px 1fr;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .kpi-col {
+    border-right: 1px solid var(--border);
+    padding: 9px 10px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 7px;
+    align-content: start;
+    overflow-y: auto;
+  }
+
+  .kpi-card {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 6px 8px;
+  }
+
+  .kpi-label { font-size: 10px; color: var(--text-muted); margin-bottom: 2px; }
+  .kpi-num {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--text);
+  }
+  .kpi-sub { font-size: 10px; color: var(--text-muted); font-family: var(--font-mono); }
+
+  .kpi-card.wide {
+    grid-column: 1 / -1;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .status-badge { font-size: 10.5px; font-weight: 700; padding: 2px 7px; border-radius: 4px; white-space: nowrap; }
+  .status-ok { background: rgba(16, 185, 129, 0.16); color: #34d399; }
+  .status-warn { background: rgba(245, 158, 11, 0.20); color: #fbbf24; }
+  .status-danger { background: rgba(239, 68, 68, 0.22); color: #f87171; }
+
+  .charts-col {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 0;
+    padding: 8px 12px 9px 12px;
+  }
+
+  .chart-tabs {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 6px;
+    gap: 8px;
+  }
+
+  .tab-list { display: flex; gap: 3px; flex-wrap: wrap; }
+
+  .tab-btn {
+    padding: 4px 8px;
+    font-size: 11px;
+    border-radius: 5px;
+    background: transparent;
+    border: 1px solid transparent;
+    color: var(--text-muted);
+    font-weight: 600;
+  }
+
+  .tab-btn.active {
+    background: var(--bg);
+    border-color: var(--border-strong);
+    color: var(--text);
+  }
+
+  .chart-body {
+    flex: 1;
+    min-height: 0;
+    position: relative;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    overflow: hidden;
+  }
+
+  canvas#chartCanvas { width: 100%; height: 100%; display: block; }
+
+  .split-overlay {
+    position: absolute;
+    inset: 0;
+    display: none;
+    grid-template-columns: 1fr 280px;
+    background: var(--bg);
+  }
+
+  .split-overlay.visible { display: grid; }
+
+  .split-table-wrap {
+    border-left: 1px solid var(--border);
+    padding: 7px 9px;
+    overflow-y: auto;
+    font-size: 11px;
+  }
+
+  table.cmp-table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+  table.cmp-table th, table.cmp-table td { padding: 3.5px 4px; border-bottom: 1px solid var(--border); text-align: right; }
+  table.cmp-table th:first-child, table.cmp-table td:first-child { text-align: left; color: var(--text-muted); }
+  table.cmp-table th { font-size: 10px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--text-muted); }
+
+  .c-closed { color: #38bdf8; font-weight: 600; }
+  .c-open { color: #f59e0b; font-weight: 600; }
+
+  @media (max-width: 1080px) {
+    .brand .sub { display: none; }
+    .workspace { grid-template-columns: 265px 1fr; }
+  }
+  @media (max-width: 880px) {
+    body { overflow: auto; }
+    .app-shell { height: auto; min-height: 100vh; }
+    .workspace { grid-template-columns: 1fr; overflow: visible; }
+    .main-stage { grid-template-rows: 430px 330px; }
+    .telemetry-pane { grid-template-columns: 1fr; }
+    .kpi-col { border-right: none; border-bottom: 1px solid var(--border); }
+    .split-overlay { grid-template-columns: 1fr; }
+    .split-table-wrap { border-left: none; border-top: 1px solid var(--border); }
+  }
+</style>
+</head>
+<body>
+<div class="app-shell">
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#f59e0b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 2L2 7l10 5 10-5-10-5z"/>
+          <path d="M2 17l10 5 10-5"/>
+          <path d="M2 12l10 5 10-5"/>
+        </svg>
+      </div>
+      <div>
+        <h1>BalistikCAD 3D <span class="ver">v2.0</span></h1>
+        <div class="sub">Parametrik 3D CAD · İç/Dış Balistik · Gaz Pistonu · Termal Cook-Off</div>
+      </div>
+    </div>
+
+    <div class="top-controls">
+      <select id="presetSelect" title="Hazır Mühendislik Tasarım Profili">
+        <option value="smg9">1. Kompakt Hafif (9mm / 180 mm)</option>
+        <option value="rifle556" selected>2. Standart Piyade (5.56mm / 406 mm)</option>
+        <option value="lmg762">3. Ağır Destek (7.62mm / 550 mm)</option>
+        <option value="dmr762">4. Hassas Uzun Namlu (7.62mm / 660 mm)</option>
+      </select>
+
+      <div class="seg-group" role="group" aria-label="Mekanizma Tipi">
+        <button id="btnClosed" class="seg-btn active closed-mode" type="button">Closed-Bolt</button>
+        <button id="btnOpen" class="seg-btn" type="button">Open-Bolt</button>
+      </div>
+
+      <div class="seg-group" role="group" aria-label="Atış Modu">
+        <button id="btnModeSingle" class="seg-btn active" type="button">Tekli</button>
+        <button id="btnModeBurst" class="seg-btn" type="button">3'lü</button>
+        <button id="btnModeAuto" class="seg-btn" type="button">Seri (6)</button>
+      </div>
+
+      <button id="btnFire" class="btn-primary" type="button">Ateşle</button>
+      <button id="btnCsv" type="button" title="Simülasyon zaman serisini CSV olarak indir">CSV</button>
+    </div>
+  </header>
+
+  <div class="workspace">
+    <aside class="sidebar">
+      <section class="panel-section">
+        <h2 class="panel-title"><span>Parametrik CAD Geometri</span><span>mm</span></h2>
+
+        <div class="param-row">
+          <div class="param-head">
+            <span class="param-label">Namlu Uzunluğu (L)</span>
+            <span class="param-val" id="val_L">406 mm</span>
+          </div>
+          <input id="sl_L" type="range" min="120" max="750" step="2" value="406" />
+        </div>
+
+        <div class="param-row">
+          <div class="param-head">
+            <span class="param-label">Kalibre / İç Çap (d)</span>
+            <span class="param-val" id="val_d">5.56 mm</span>
+          </div>
+          <input id="sl_d" type="range" min="4.5" max="12.7" step="0.02" value="5.56" />
+        </div>
+
+        <div class="param-row">
+          <div class="param-head">
+            <span class="param-label">Namlu Et Kalınlığı (t_w)</span>
+            <span class="param-val" id="val_tw">5.5 mm</span>
+          </div>
+          <input id="sl_tw" type="range" min="3.0" max="12.0" step="0.2" value="5.5" />
+        </div>
+
+        <div class="param-row">
+          <div class="param-head">
+            <span class="param-label">Sürgü Stroku (x_stroke)</span>
+            <span class="param-val" id="val_stroke">85 mm</span>
+          </div>
+          <input id="sl_stroke" type="range" min="55" max="120" step="1" value="85" />
+        </div>
+      </section>
+
+      <section class="panel-section">
+        <h2 class="panel-title"><span>İç Balistik &amp; Namlu Freni</span><span>SI</span></h2>
+
+        <div class="param-row">
+          <div class="param-head">
+            <span class="param-label">Tepe Gaz Basıncı (P_max)</span>
+            <span class="param-val" id="val_Pmax">380 MPa</span>
+          </div>
+          <input id="sl_Pmax" type="range" min="120" max="500" step="5" value="380" />
+        </div>
+
+        <div class="param-row">
+          <div class="param-head">
+            <span class="param-label">Mermi Kütlesi (m_p)</span>
+            <span class="param-val" id="val_mp">4.0 g</span>
+          </div>
+          <input id="sl_mp" type="range" min="2.5" max="20.0" step="0.1" value="4.0" />
+        </div>
+
+        <div class="param-row">
+          <div class="param-head">
+            <span class="param-label">Barut Kütlesi (m_c)</span>
+            <span class="param-val" id="val_mc">1.65 g</span>
+          </div>
+          <input id="sl_mc" type="range" min="0.25" max="5.0" step="0.05" value="1.65" />
+        </div>
+
+        <div class="param-row">
+          <div class="param-head">
+            <span class="param-label">Namlu Ağız Freni (η_brake)</span>
+            <span class="param-val" id="val_brakeEff" style="color:#fbbf24;">35% (2-Odacık)</span>
+          </div>
+          <input id="sl_brakeEff" type="range" min="0" max="60" step="5" value="35" />
+        </div>
+      </section>
+
+      <section class="panel-section">
+        <h2 class="panel-title"><span>Mekanizma &amp; Geri Tepme</span><span>RK4</span></h2>
+
+        <div class="param-row">
+          <div class="param-head">
+            <span class="param-label">Sürgü Kütlesi (m_b)</span>
+            <span class="param-val" id="val_mb">0.38 kg</span>
+          </div>
+          <input id="sl_mb" type="range" min="0.20" max="1.50" step="0.02" value="0.38" />
+        </div>
+
+        <div class="param-row">
+          <div class="param-head">
+            <span class="param-label">Yay Sabiti (k)</span>
+            <span class="param-val" id="val_k">900 N/m</span>
+          </div>
+          <input id="sl_k" type="range" min="300" max="2500" step="25" value="900" />
+        </div>
+
+        <div class="param-row">
+          <div class="param-head">
+            <span class="param-label">Sönümleme (c)</span>
+            <span class="param-val" id="val_c">28 N·s/m</span>
+          </div>
+          <input id="sl_c" type="range" min="5" max="100" step="1" value="28" />
+        </div>
+
+        <div class="param-row">
+          <div class="param-head">
+            <span class="param-label">Sistem Kütlesi (M_sys)</span>
+            <span class="param-val" id="val_Msys">3.4 kg</span>
+          </div>
+          <input id="sl_Msys" type="range" min="1.5" max="12.0" step="0.1" value="3.4" />
+        </div>
+      </section>
+
+      <section class="panel-section">
+        <h2 class="panel-title"><span>Termal Yük &amp; Cook-Off</span><span>°C</span></h2>
+
+        <div class="param-row">
+          <div class="param-head">
+            <span class="param-label">Ön Seri Atış Yükü (N_pre)</span>
+            <span class="param-val" id="val_preHeat" style="color:#fb923c;">0 atış</span>
+          </div>
+          <input id="sl_preHeat" type="range" min="0" max="150" step="5" value="0" />
+        </div>
+      </section>
+    </aside>
+
+    <main class="main-stage">
+      <div class="viewport-wrap">
+        <canvas id="glCanvas"></canvas>
+        <canvas id="overlayCanvas"></canvas>
+
+        <div class="cad-toolbar">
+          <button class="cad-pill-btn" data-cam="iso" type="button">İzometrik</button>
+          <button class="cad-pill-btn" data-cam="side" type="button">Yan Kesit</button>
+          <button class="cad-pill-btn" data-cam="top" type="button">Üstten</button>
+          <button class="cad-pill-btn" data-cam="muzzle" type="button">Namlu Ağzı</button>
+          <button id="btnCutaway" class="cad-pill-btn active" type="button">3D Kesit: Açık</button>
+          <button id="btnLabels" class="cad-pill-btn active" type="button">CAD Etiketleri</button>
+          <button id="btnThermal" class="cad-pill-btn" type="button">Termal Kamera</button>
+          <button id="btnWireframe" class="cad-pill-btn" type="button">Tel Kafes</button>
+        </div>
+
+        <div class="hud-box">
+          <div class="hud-phase">
+            <span id="hudModeLabel" class="c-closed">CLOSED-BOLT</span>
+            <span id="hudPhaseText" style="color:#e6edf5;">HAZIR</span>
+          </div>
+          <div class="hud-grid">
+            <span class="hud-k">Atış / Zaman</span><span class="hud-v" id="hudT">1/1 · 0.00 ms</span>
+            <span class="hud-k">Gaz Basıncı P(t)</span><span class="hud-v" id="hudP" style="color:#fbbf24;">0.0 MPa</span>
+            <span class="hud-k">Çekirdek Hızı</span><span class="hud-v" id="hudV" style="color:#38bdf8;">0 m/s</span>
+            <span class="hud-k">Sürgü Konumu</span><span class="hud-v" id="hudXb">0.0 mm</span>
+            <span class="hud-k">Geri Tepme F(t)</span><span class="hud-v" id="hudF">0 N</span>
+            <span class="hud-k">Yatak Sıcaklığı</span><span class="hud-v" id="hudTemp" style="color:#fb923c;">22.0 °C</span>
+          </div>
+        </div>
+
+        <div class="legend-bar">
+          <span id="legendTitle">Gaz Basıncı</span>
+          <div id="legendGrad" class="legend-grad"></div>
+          <span id="legendMax">380 MPa</span>
+        </div>
+
+        <div class="viewport-hint">Sol tık: 3D Döndür · Tekerlek: Yakınlaştır · Sağ tık: Kaydır</div>
+
+        <div class="playback-dock">
+          <button id="btnPlayPause" type="button" style="min-width:72px;">Oynat</button>
+          <select id="speedSelect" title="Ağır çekim oynatma hızı">
+            <option value="0.0015">0.0015x (İç Balistik)</option>
+            <option value="0.006" selected>0.006x (Ağır Çekim)</option>
+            <option value="0.025">0.025x (Orta)</option>
+            <option value="0.09">0.09x (Seri Çevrim)</option>
+            <option value="0.25">0.25x (Hızlı Seri)</option>
+          </select>
+          <input id="timeScrubber" type="range" min="0" max="1000" value="0" />
+          <span class="time-readout" id="timeReadout">0.00 / 95.0 ms</span>
+        </div>
+      </div>
+
+      <section class="telemetry-pane">
+        <div class="kpi-col">
+          <div class="kpi-card">
+            <div class="kpi-label">Namlu Çıkış Hızı (v₀)</div>
+            <div class="kpi-num" id="kpiV0">—</div>
+            <div class="kpi-sub" id="kpiMach">Mach —</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Kinetik Enerji (E_k)</div>
+            <div class="kpi-num" id="kpiEk">—</div>
+            <div class="kpi-sub" id="kpiWorkErr">İş-Enerji Δ: —</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Geri Tepme I / Fren</div>
+            <div class="kpi-num" id="kpiRecoilI">—</div>
+            <div class="kpi-sub" id="kpiRecoilE">Serbest E: —</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Atış Hızı / Tepe F</div>
+            <div class="kpi-num" id="kpiRpm">—</div>
+            <div class="kpi-sub" id="kpiPeakF">Tepe F: —</div>
+          </div>
+          <div class="kpi-card wide">
+            <div>
+              <div class="kpi-label">Çevrim &amp; Cook-Off Isıl Durumu</div>
+              <div class="kpi-sub" id="kpiCycleDetail">Tam çevrim doğrulandı</div>
+            </div>
+            <span id="kpiCycleBadge" class="status-badge status-ok">Güvenli</span>
+          </div>
+        </div>
+
+        <div class="charts-col">
+          <div class="chart-tabs">
+            <div class="tab-list">
+              <button class="tab-btn active" data-tab="pt" type="button">Basınç &amp; Hız (t)</button>
+              <button class="tab-btn" data-tab="px" type="button">Basınç &amp; Hız (x)</button>
+              <button class="tab-btn" data-tab="recoil" type="button">Geri Tepme (t)</button>
+              <button class="tab-btn" data-tab="compare" type="button">Open vs Closed</button>
+              <button class="tab-btn" data-tab="ext" type="button">Dış Balistik</button>
+            </div>
+            <span id="chartSubtitle" style="font-size:10.5px; color:var(--text-muted);">Namlu içi yanma ve ivmelenme fazı</span>
+          </div>
+
+          <div class="chart-body">
+            <canvas id="chartCanvas"></canvas>
+
+            <div id="compareOverlay" class="split-overlay">
+              <canvas id="compareCanvas" style="width:100%; height:100%; display:block;"></canvas>
+              <div class="split-table-wrap">
+                <table class="cmp-table">
+                  <thead>
+                    <tr>
+                      <th>Metrik</th>
+                      <th class="c-closed">Closed</th>
+                      <th class="c-open">Open</th>
+                    </tr>
+                  </thead>
+                  <tbody id="compareTableBody"></tbody>
+                </table>
+              </div>
+            </div>
+
+            <div id="extOverlay" class="split-overlay">
+              <canvas id="extCanvas" style="width:100%; height:100%; display:block;"></canvas>
+              <div class="split-table-wrap">
+                <table class="cmp-table">
+                  <thead>
+                    <tr>
+                      <th>Menzil</th>
+                      <th>Hız</th>
+                      <th>Düşüş</th>
+                      <th>E_k</th>
+                    </tr>
+                  </thead>
+                  <tbody id="extTableBody"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  // =========================================================================
+  // 1. PRESETS & STATE
+  // =========================================================================
+  const PRESETS = {
+    smg9: {
+      name: 'Kompakt Hafif Sistem (9mm)',
+      mode: 'open', fireShots: 3,
+      L: 180, d: 9.0, tw: 4.5, stroke: 75,
+      Pmax: 235, mp: 8.0, mc: 0.38, brakeEff: 15,
+      mb: 0.45, k: 650, c: 18, Msys: 2.6, preHeat: 0
+    },
+    rifle556: {
+      name: 'Standart Piyade Sistemi (5.56mm)',
+      mode: 'closed', fireShots: 1,
+      L: 406, d: 5.56, tw: 5.5, stroke: 85,
+      Pmax: 380, mp: 4.0, mc: 1.65, brakeEff: 35,
+      mb: 0.38, k: 900, c: 28, Msys: 3.4, preHeat: 0
+    },
+    lmg762: {
+      name: 'Ağır Destek Sistemi (7.62mm)',
+      mode: 'open', fireShots: 6,
+      L: 550, d: 7.62, tw: 7.5, stroke: 105,
+      Pmax: 415, mp: 9.7, mc: 2.95, brakeEff: 40,
+      mb: 0.85, k: 1400, c: 45, Msys: 7.8, preHeat: 45
+    },
+    dmr762: {
+      name: 'Hassas Uzun Namlu (7.62mm)',
+      mode: 'closed', fireShots: 1,
+      L: 660, d: 7.62, tw: 8.5, stroke: 95,
+      Pmax: 425, mp: 11.3, mc: 3.10, brakeEff: 50,
+      mb: 0.55, k: 1100, c: 36, Msys: 5.2, preHeat: 0
+    }
+  };
+
+  const params = { ...PRESETS.rifle556 };
+
+  const viewState = {
+    yaw: -0.46,
+    pitch: 0.24,
+    distance: 7.8,
+    panX: 0.72,
+    panY: -0.05,
+    cutaway: true,
+    labels: true,
+    thermal: false,
+    wireframe: false,
+    activeTab: 'pt',
+    playing: false,
+    playSpeed: 0.006,
+    simTimeMs: 0,
+    lastFrameTs: 0
+  };
+
+  let simResult = null;
+  let compareResults = null;
+
+  // Deterministic pseudo-random spark directions for muzzle plume
+  const SPARK_SEEDS = [];
+  for (let i = 0; i < 42; i++) {
+    const a = (i * 2.39996) % (Math.PI * 2);
+    const spread = 0.06 + ((i * 37) % 100) / 100 * 0.36;
+    const speed = 0.65 + ((i * 53) % 100) / 100 * 0.95;
+    SPARK_SEEDS.push({ ca: Math.cos(a), sa: Math.sin(a), spread, speed });
+  }
+
+  // =========================================================================
+  // 2. PHYSICS ENGINE (MULTI-ROUND RK4 + THERMAL COOK-OFF + EXTERNAL BALLISTICS)
+  // =========================================================================
+  function computeExternalBallistics(p, v0) {
+    const d = p.d / 1000;
+    const A = Math.PI * d * d / 4;
+    const mp = p.mp / 1000;
+    const rho = 1.225;   // kg/m^3 sea level
+    const g = 9.80665;
+    // Aerodynamic base Cd (slender rifle rounds ~0.27, pistol rounds ~0.39)
+    const sd = mp / (d * d); // sectional density proxy
+    const baseCd = Math.max(0.24, Math.min(0.42, 0.44 - sd * 0.0011));
+
+    function dragCd(speed) {
+      const M = speed / 343.0;
+      if (M > 1.2) return baseCd * (0.95 + 0.28 / M);
+      if (M > 0.85) return baseCd * (1.28 - 0.35 * Math.abs(M - 1.05));
+      return baseCd * 0.82;
+    }
+
+    // Solve elevation angle to zero at 100 m (2 Newton iterations)
+    let theta = 0.0012;
+    for (let it = 0; it < 3; it++) {
+      let x = 0, y = 0, vx = v0 * Math.cos(theta), vy = v0 * Math.sin(theta);
+      const dt = 0.002;
+      while (x < 100 && vx > 20) {
+        const v = Math.hypot(vx, vy);
+        const kD = 0.5 * rho * dragCd(v) * A / mp;
+        vx -= kD * v * vx * dt;
+        vy -= (g + kD * v * vy) * dt;
+        x += vx * dt;
+        y += vy * dt;
+      }
+      theta -= y / 100.0;
+    }
+
+    // RK4 trajectory out to 800 m
+    const samples = [];
+    const tableMarks = [0, 100, 300, 500, 800];
+    const tableRows = [];
+    let nextMarkIdx = 0;
+    let supersonicRangeM = 0;
+
+    let x = 0, y = 0, t = 0;
+    let vx = v0 * Math.cos(theta), vy = v0 * Math.sin(theta);
+    const dt = 0.0025;
+
+    function deriv(sx, sy, svx, svy) {
+      const v = Math.hypot(svx, svy);
+      const kD = 0.5 * rho * dragCd(v) * A / mp;
+      return [svx, svy, -kD * v * svx, -g - kD * v * svy];
+    }
+
+    for (let step = 0; step < 3000 && x <= 805 && vx > 30; step++) {
+      const v = Math.hypot(vx, vy);
+      if (v >= 343.0) supersonicRangeM = x;
+      if (step % 4 === 0) {
+        samples.push({ x, yCm: y * 100, v, Ek: 0.5 * mp * v * v, t });
+      }
+      if (nextMarkIdx < tableMarks.length && x >= tableMarks[nextMarkIdx]) {
+        tableRows.push({
+          rangeM: tableMarks[nextMarkIdx],
+          v,
+          dropCm: y * 100,
+          Ek: 0.5 * mp * v * v,
+          tMs: t * 1000
+        });
+        nextMarkIdx++;
+      }
+
+      const d1 = deriv(x, y, vx, vy);
+      const d2 = deriv(x + 0.5 * dt * d1[0], y + 0.5 * dt * d1[1], vx + 0.5 * dt * d1[2], vy + 0.5 * dt * d1[3]);
+      const d3 = deriv(x + 0.5 * dt * d2[0], y + 0.5 * dt * d2[1], vx + 0.5 * dt * d2[2], vy + 0.5 * dt * d2[3]);
+      const d4 = deriv(x + dt * d3[0], y + dt * d3[1], vx + dt * d3[2], vy + dt * d3[3]);
+      x += (dt / 6) * (d1[0] + 2 * d2[0] + 2 * d3[0] + d4[0]);
+      y += (dt / 6) * (d1[1] + 2 * d2[1] + 2 * d3[1] + d4[1]);
+      vx += (dt / 6) * (d1[2] + 2 * d2[2] + 2 * d3[2] + d4[2]);
+      vy += (dt / 6) * (d1[3] + 2 * d2[3] + 2 * d3[3] + d4[3]);
+      t += dt;
+    }
+
+    return { samples, tableRows, supersonicRangeM, baseCd };
+  }
+
+  function runSimulation(p, modeOverride, shotsOverride) {
+    const mode = modeOverride || p.mode;
+    const totalShots = Math.max(1, shotsOverride || p.fireShots || 1);
+    const L = p.L / 1000;
+    const d = p.d / 1000;
+    const tw = p.tw / 1000;
+    const A = Math.PI * d * d / 4;
+    const xStroke = p.stroke / 1000;
+    const Pmax = p.Pmax * 1e6;
+    const mp = p.mp / 1000;
+    const mc = p.mc / 1000;
+    const mb = p.mb;
+    const Msys = p.Msys;
+    const k = p.k;
+    const c = p.c;
+    const brakeEff = (p.brakeEff || 0) / 100;
+    const preHeatShots = p.preHeat || 0;
+
+    const eta = 0.88;
+    const gamma = 1.25;
+    const beta0 = 1.35;
+    const betaEff = beta0 * (1 - brakeEff);
+    const alphaV = 0.16;
+    const meff = mp + mc / 3.0;
+    const Fpre = k * 0.035;
+    const kappaBolt = 0.78;
+    const apiEff = 0.45;
+    const tauJet = 0.00035;
+    const kBuf = 1.2e5;
+    const cBuf = 380.0;
+    const xGas = 0.66 * L; // gas port position along barrel
+
+    const xpPeak = 0.10 * L;
+    const V0 = alphaV * A * L;
+    const Vp = V0 + A * xpPeak;
+    const Pstart = 0.08 * Pmax;
+
+    // Thermal barrel/chamber parameters (4140 ordnance steel + chamber extension mass)
+    const rIn = d * 0.5;
+    const rOut = rIn + tw;
+    const barrelVol = Math.PI * (rOut * rOut - rIn * rIn) * L;
+    const mBarrel = Math.max(0.45, barrelVol * 7850) * 1.35 + 0.32; // kg (barrel + chamber collar + gas block)
+    const cpSteel = 490.0;                                          // J/(kg*K)
+    const Qshot = 0.135 * (mc * 4.05e6);                            // ~13.5% propellant energy conducted into steel wall
+    const dTavgPerShot = Qshot / (mBarrel * cpSteel);
+    const T_AMB = 22.0;
+    const T_COOKOFF = 185.0; // °C auto-ignition threshold for closed chamber cartridge
+    const throatFactor = 1.65;
+    // Convective + radiative equilibrium across N_pre sustained shots (Open-Bolt cools ~2.1x faster via open breech)
+    const tauShots = mode === 'open' ? 95.0 : 195.0;
+    const effPreShots = tauShots * (1.0 - Math.exp(-preHeatShots / tauShots));
+    const coolRatio = mode === 'open' ? 0.72 : 1.0;
+    let T_chamber = T_AMB + effPreShots * dTavgPerShot * throatFactor * coolRatio;
+
+    function pressureAtX(x) {
+      if (x < 0) return Pstart;
+      if (x <= xpPeak) {
+        return Pstart + (Pmax - Pstart) * Math.sin(0.5 * Math.PI * (x / xpPeak));
+      }
+      if (x <= L) {
+        const Vx = V0 + A * x;
+        return Pmax * Math.pow(Vp / Vx, gamma);
+      }
+      return 0;
+    }
+
+    // Work-energy integral check (T2)
+    let workIntegral = 0;
+    const nW = 400;
+    const dxW = L / nW;
+    for (let i = 0; i < nW; i++) {
+      workIntegral += eta * pressureAtX((i + 0.5) * dxW) * A * dxW;
+    }
+
+    const frames = [];
+    const inBoreSamples = [];
+    const shotEvents = []; // { shotIdx, tIgnMs, tExitMs, tEjectMs }
+
+    let t = 0;
+    let xp = 0, vp = 0;
+    let xb = mode === 'open' ? xStroke : 0;
+    let vb = 0;
+    let hammerAngle = mode === 'closed' ? 1.0 : 0.0; // 1 = cocked back, 0 = struck firing pin
+    let searDrop = 0.0; // 0 = engaged up, 1 = depressed
+    let gasPulse = 0.0; // 0..1 gas tube glow
+    let firstLockTimeS = 0;
+    let forwardMomentum = 0;
+    let searLatched = false;
+    let maxBoltTravel = 0;
+    let peakMountForce = 0;
+    let v0First = 0;
+    let tIgnFirst = 0;
+    let tExitFirst = 0;
+    let firstCycleTimeS = 0;
+
+    function boltAccel(x, v, Fdrive) {
+      let Fstop = 0;
+      if (x > xStroke) {
+        const pen = x - xStroke;
+        Fstop = kBuf * pen + (v > 0 ? cBuf * v : 0);
+      } else if (x < 0) {
+        const pen = -x;
+        Fstop = -kBuf * pen + (v < 0 ? cBuf * v : 0);
+      }
+      return (Fdrive - k * x - Fpre - c * v - Fstop) / mb;
+    }
+
+    function computeMountForce(x, v, Fframe) {
+      let Fbuf = 0;
+      if (x > xStroke) {
+        Fbuf = kBuf * (x - xStroke) + (v > 0 ? cBuf * v : 0);
+      }
+      return Math.max(0, Fframe + k * Math.max(0, x) + Fpre + Math.max(0, c * v) + Fbuf);
+    }
+
+    function pushFrame(shotNum, phase, P_pa, Fmount, Fbreech, pRatioGas) {
+      if (Fmount > peakMountForce) peakMountForce = Fmount;
+      frames.push({
+        tMs: t * 1000,
+        shotNum,
+        phase,
+        P_MPa: P_pa / 1e6,
+        xp_mm: xp * 1000,
+        vp_ms: vp,
+        xb_mm: xb * 1000,
+        vb_ms: vb,
+        Fmount_N: Fmount,
+        Fbreech_N: Fbreech,
+        hammerAngle,
+        searDrop,
+        gasPulse: pRatioGas || 0,
+        T_ch: T_chamber
+      });
+    }
+
+    // --- MULTI-ROUND SIMULATION LOOP ---
+    for (let sIdx = 1; sIdx <= totalShots; sIdx++) {
+      let pCounterRem = 0;
+      xp = 0;
+      vp = 0;
+      gasPulse = 0;
+
+      // Phase 0: Pre-ignition
+      if (mode === 'closed') {
+        const lockDur = sIdx === 1 ? 0.0025 : 0.0018;
+        if (sIdx === 1) firstLockTimeS = lockDur;
+        const dt0 = 0.00025;
+        const steps0 = Math.round(lockDur / dt0);
+        for (let i = 0; i <= steps0; i++) {
+          const u = i / Math.max(1, steps0);
+          hammerAngle = 1.0 - u; // hammer swings forward to strike pin
+          searDrop = 1.0;
+          if (i > 0) t += dt0;
+          pushFrame(sIdx, 'Horoz / Tetik Gecikmesi', 0, 0, 0, 0);
+        }
+      } else {
+        // Open-bolt: bolt accelerates forward from current rear position -> 0
+        const tStartRun = t;
+        const dt0 = 0.0002;
+        searDrop = 1.0;
+        if (sIdx === 1) pushFrame(sIdx, 'Sürgü Ön Hareket', 0, k * xb + Fpre, 0, 0);
+        for (let i = 0; i < 650; i++) {
+          const accel = (x, v) => (-k * x - Fpre - c * v) / mb;
+          const k1x = vb, k1v = accel(xb, vb);
+          const k2x = vb + 0.5 * dt0 * k1v, k2v = accel(xb + 0.5 * dt0 * k1x, vb + 0.5 * dt0 * k1v);
+          const k3x = vb + 0.5 * dt0 * k2v, k3v = accel(xb + 0.5 * dt0 * k2x, vb + 0.5 * dt0 * k2v);
+          const k4x = vb + dt0 * k3v, k4v = accel(xb + dt0 * k3x, vb + dt0 * k3v);
+
+          const nextXb = xb + (dt0 / 6) * (k1x + 2 * k2x + 2 * k3x + k4x);
+          const nextVb = vb + (dt0 / 6) * (k1v + 2 * k2v + 2 * k3v + k4v);
+          t += dt0;
+
+          if (nextXb <= 0) {
+            const frac = xb / Math.max(1e-9, xb - nextXb);
+            t = (t - dt0) + frac * dt0;
+            vb = vb + frac * (nextVb - vb);
+            xb = 0;
+            const pFwd = mb * Math.abs(vb);
+            if (sIdx === 1) {
+              forwardMomentum = pFwd;
+              firstLockTimeS = t - tStartRun;
+            }
+            pCounterRem = pFwd * apiEff;
+            vb = 0;
+            pushFrame(sIdx, 'Ateşleme (API)', pressureAtX(0), Math.max(0, Fpre), pressureAtX(0) * A, 0);
+            break;
+          } else {
+            xb = nextXb;
+            vb = nextVb;
+            const Fm = Math.max(0, k * xb + Fpre + c * vb);
+            if (i % 3 === 0) pushFrame(sIdx, 'Sürgü Ön Hareket', 0, Fm, 0, 0);
+          }
+        }
+      }
+
+      const tIgn = t;
+      if (sIdx === 1) tIgnFirst = tIgn;
+
+      // Phase 1: In-Bore Internal Ballistics (RK4, dt = 4 us)
+      const dt1 = 0.000004;
+      let step1 = 0;
+      const tempBeforeShot = T_chamber;
+
+      while (xp < L && step1 < 2500) {
+        const Pcur = pressureAtX(xp);
+        const rawDrive = kappaBolt * Pcur * A;
+        let effDrive = rawDrive;
+        let counterActive = false;
+        if (pCounterRem > 0) {
+          counterActive = true;
+          const dImpulse = rawDrive * dt1;
+          if (dImpulse <= pCounterRem) {
+            pCounterRem -= dImpulse;
+            effDrive = 0;
+          } else {
+            const fracRem = (dImpulse - pCounterRem) / Math.max(1e-12, dImpulse);
+            pCounterRem = 0;
+            effDrive = rawDrive * fracRem;
+          }
+        }
+
+        const driveScale = rawDrive > 1e-6 ? effDrive / rawDrive : 0;
+        const deriv = (sXp, sVp, sXb, sVb) => {
+          const P = pressureAtX(sXp);
+          const Fbreech = P * A;
+          const Fdrive = kappaBolt * Fbreech * driveScale;
+          return [
+            sVp,
+            (eta * Fbreech) / meff,
+            counterActive && effDrive === 0 ? 0 : sVb,
+            counterActive && effDrive === 0 ? 0 : boltAccel(sXb, sVb, Fdrive)
+          ];
+        };
+
+        const d1 = deriv(xp, vp, xb, vb);
+        const d2 = deriv(xp + 0.5 * dt1 * d1[0], vp + 0.5 * dt1 * d1[1], xb + 0.5 * dt1 * d1[2], vb + 0.5 * dt1 * d1[3]);
+        const d3 = deriv(xp + 0.5 * dt1 * d2[0], vp + 0.5 * dt1 * d2[1], xb + 0.5 * dt1 * d2[2], vb + 0.5 * dt1 * d2[3]);
+        const d4 = deriv(xp + dt1 * d3[0], vp + dt1 * d3[1], xb + dt1 * d3[2], vb + dt1 * d3[3]);
+
+        xp += (dt1 / 6) * (d1[0] + 2 * d2[0] + 2 * d3[0] + d4[0]);
+        vp += (dt1 / 6) * (d1[1] + 2 * d2[1] + 2 * d3[1] + d4[1]);
+        xb += (dt1 / 6) * (d1[2] + 2 * d2[2] + 2 * d3[2] + d4[2]);
+        vb += (dt1 / 6) * (d1[3] + 2 * d2[3] + 2 * d3[3] + d4[3]);
+        if (xb < 0) { xb = 0; if (vb < 0) vb = 0; }
+        if (xb > maxBoltTravel) maxBoltTravel = xb;
+        t += dt1;
+        step1++;
+
+        const fracL = Math.min(1, xp / L);
+        T_chamber = tempBeforeShot + fracL * dTavgPerShot * throatFactor;
+        const Pnow = pressureAtX(Math.min(xp, L));
+        const Fbreech = Pnow * A;
+        const apiFrameFactor = counterActive ? 0.35 : 1.0;
+        const Fframe = (1 - kappaBolt) * Fbreech * 0.16 * apiFrameFactor;
+        const Fmount = computeMountForce(xb, vb, Fframe);
+        gasPulse = xp >= xGas ? Math.min(1.0, (Pnow / Pmax) * 2.8) : 0;
+
+        if (step1 % 3 === 0 || xp >= L) {
+          pushFrame(sIdx, 'İç Balistik Yanma', Pnow, Fmount, Fbreech, gasPulse);
+          if (sIdx === 1) {
+            inBoreSamples.push({ x_mm: Math.min(xp, L) * 1000, P_MPa: Pnow / 1e6, v_ms: vp });
+          }
+        }
+      }
+
+      const tExit = t;
+      const v0 = vp;
+      if (sIdx === 1) { v0First = v0; tExitFirst = tExit; }
+      const Pmuzzle = pressureAtX(L);
+      const I_gasRaw = beta0 * mc * v0;
+      const I_gasBraked = betaEff * mc * v0;
+
+      // Phase 2: Muzzle Gas Jet + Gas Brake Venting (1.8 ms, dt = 20 us)
+      // Note: Muzzle brake sits downstream of the gas port, so it reduces shoulder/frame jet recoil without starving bolt cycling!
+      const dt2 = 0.00002;
+      for (let i = 0; i < 90; i++) {
+        const tRel = t - tExit;
+        const decay = Math.exp(-tRel / tauJet);
+        const Pnow = Pmuzzle * decay;
+        const FjetBolt = (I_gasRaw / tauJet) * decay;
+        const FjetFrame = (I_gasBraked / tauJet) * decay;
+        const Fdrive = kappaBolt * FjetBolt;
+
+        const k1x = vb, k1v = boltAccel(xb, vb, Fdrive);
+        const k2x = vb + 0.5 * dt2 * k1v, k2v = boltAccel(xb + 0.5 * dt2 * k1x, vb + 0.5 * dt2 * k1v, Fdrive);
+        const k3x = vb + 0.5 * dt2 * k2v, k3v = boltAccel(xb + 0.5 * dt2 * k2x, vb + 0.5 * dt2 * k2v, Fdrive);
+        const k4x = vb + dt2 * k3v, k4v = boltAccel(xb + dt2 * k3x, vb + dt2 * k3v, Fdrive);
+
+        xb += (dt2 / 6) * (k1x + 2 * k2x + 2 * k3x + k4x);
+        vb += (dt2 / 6) * (k1v + 2 * k2v + 2 * k3v + k4v);
+        if (xb < 0) { xb = 0; if (vb < 0) vb = 0; }
+        if (xb > maxBoltTravel) maxBoltTravel = xb;
+        xp += v0 * dt2;
+        t += dt2;
+
+        const Fframe = (1 - kappaBolt) * FjetFrame * 0.26;
+        const Fmount = computeMountForce(xb, vb, Fframe) * (1.0 - brakeEff * 0.24);
+        gasPulse = decay * 0.85;
+        if (i % 3 === 0) pushFrame(sIdx, 'Namlu Gaz Boşalımı', Pnow, Fmount, FjetFrame, gasPulse);
+      }
+
+      // Phase 3: Bolt Cycling & Ejection
+      const isLastShot = sIdx === totalShots;
+      const dt3 = 0.00025;
+      const maxPhase3End = isLastShot ? tIgn + 0.095 : tIgn + 0.130;
+      let idx3 = 0;
+      let reachedPeakRear = false;
+      let tEjectMs = null;
+
+      while (t < maxPhase3End) {
+        // Trigger shell ejection once bolt passes 45% stroke on rearward travel
+        if (tEjectMs === null && xb >= xStroke * 0.45 && vb > 0) {
+          tEjectMs = t * 1000;
+        }
+        if (xb >= xStroke * 0.78) reachedPeakRear = true;
+        if (mode === 'closed' && xb > xStroke * 0.25) {
+          hammerAngle = Math.min(1.0, hammerAngle + 0.08);
+        }
+
+        // Open-bolt sear latch ONLY on the last shot
+        if (mode === 'open' && isLastShot && !searLatched && xb >= xStroke * 0.94 && vb <= 0) {
+          searLatched = true;
+          searDrop = 0.0;
+          xb = xStroke;
+          vb = 0;
+        }
+
+        // Multi-shot continuation for Open-Bolt: as soon as bolt rebounds from rear buffer, start next shot!
+        if (mode === 'open' && !isLastShot && reachedPeakRear && vb < 0 && xb <= xStroke * 0.96) {
+          if (sIdx === 1) firstCycleTimeS = (t - tIgn) + firstLockTimeS * 0.72;
+          break;
+        }
+
+        if (searLatched) {
+          xb = xStroke;
+          vb = 0;
+        } else {
+          const k1x = vb, k1v = boltAccel(xb, vb, 0);
+          const k2x = vb + 0.5 * dt3 * k1v, k2v = boltAccel(xb + 0.5 * dt3 * k1x, vb + 0.5 * dt3 * k1v, 0);
+          const k3x = vb + 0.5 * dt3 * k2v, k3v = boltAccel(xb + 0.5 * dt3 * k2x, vb + 0.5 * dt3 * k2v, 0);
+          const k4x = vb + dt3 * k3v, k4v = boltAccel(xb + dt3 * k3x, vb + dt3 * k3v, 0);
+
+          xb += (dt3 / 6) * (k1x + 2 * k2x + 2 * k3x + k4x);
+          vb += (dt3 / 6) * (k1v + 2 * k2v + 2 * k3v + k4v);
+
+          if (xb <= 0) {
+            xb = 0;
+            if (vb < 0) {
+              vb = -vb * 0.14;
+              if (Math.abs(vb) < 0.08) vb = 0;
+            }
+            // Multi-shot continuation for Closed-Bolt: bolt closed -> fire next shot!
+            if (mode === 'closed' && !isLastShot && reachedPeakRear) {
+              if (sIdx === 1) firstCycleTimeS = t - tIgn;
+              vb = 0;
+              break;
+            }
+          }
+          if (xb > maxBoltTravel) maxBoltTravel = xb;
+        }
+
+        // Newton thermal cooling between/after shots (Open-Bolt cools 2.1x faster via open chamber airflow)
+        const hCool = mode === 'open' ? 0.065 : 0.030;
+        T_chamber = T_AMB + (T_chamber - T_AMB) * Math.exp(-hCool * dt3);
+
+        xp += v0 * dt3;
+        t += dt3;
+        idx3++;
+
+        const Fmount = searLatched ? (k * xStroke + Fpre) * 0.18 : computeMountForce(xb, vb, 0);
+        let ph = 'Sürgü Geri Tepme';
+        if (searLatched) ph = 'Açık Kilitli (Soğuma)';
+        else if (vb < -0.05) ph = 'Sürgü İleri Besleme';
+        else if (xb <= 0.0005 && Math.abs(vb) < 0.1) ph = 'Kapalı (Hazır)';
+
+        if (idx3 % 2 === 0) pushFrame(sIdx, ph, 0, Fmount, 0, 0);
+      }
+
+      shotEvents.push({
+        shotIdx: sIdx,
+        tIgnMs: tIgn * 1000,
+        tExitMs: tExit * 1000,
+        tEjectMs: tEjectMs !== null ? tEjectMs : (tIgn * 1000 + 8.5)
+      });
+    }
+
+    const v0 = v0First;
+    const Ek = 0.5 * mp * v0 * v0;
+    const EkEff = 0.5 * meff * v0 * v0;
+    const workErrPct = Math.abs(EkEff - workIntegral) / Math.max(1e-6, workIntegral) * 100;
+
+    const I_proj = mp * v0;
+    const I_gas0 = beta0 * mc * v0;
+    const I_gas = betaEff * mc * v0;
+    const I_total0 = I_proj + I_gas0;
+    const I_total = I_proj + I_gas;
+    const brakeRecoilDropPct = ((I_total0 - I_total) / Math.max(1e-6, I_total0)) * 100;
+    const vFree = I_total / Msys;
+    const E_recoil = 0.5 * Msys * vFree * vFree;
+
+    const strokeRatio = maxBoltTravel / xStroke;
+    const shortStroke = strokeRatio < 0.88;
+    const naturalPeriodS = 2 * Math.PI * Math.sqrt(mb / k);
+    const estCycleS = firstCycleTimeS > 0.01 ? firstCycleTimeS : Math.max(0.052, naturalPeriodS * 0.72);
+    const rpm = Math.round(60.0 / estCycleS);
+
+    // Cook-off risk evaluation
+    const cookoffRisk = mode === 'closed' && T_chamber >= T_COOKOFF;
+    const cookoffWarn = mode === 'closed' && T_chamber >= T_COOKOFF * 0.80 && !cookoffRisk;
+    const dTstep = Math.max(0.05, dTavgPerShot * throatFactor * coolRatio);
+    const reqEff = (T_COOKOFF - T_AMB) / dTstep;
+    const safeBurstRounds = reqEff >= tauShots * 0.98
+      ? 250
+      : Math.max(5, Math.round(-tauShots * Math.log(1 - reqEff / tauShots)));
+
+    const externalBallistics = computeExternalBallistics(p, v0);
+
+    return {
+      mode,
+      totalShots,
+      params: { ...p },
+      frames,
+      inBoreSamples,
+      shotEvents,
+      externalBallistics,
+      summary: {
+        tIgnMs: tIgnFirst * 1000,
+        tExitMs: tExitFirst * 1000,
+        inBoreMs: (tExitFirst - tIgnFirst) * 1000,
+        totalMs: t * 1000,
+        v0,
+        mach: v0 / 343.0,
+        Ek,
+        workErrPct,
+        I_total,
+        I_proj,
+        I_gas,
+        brakeRecoilDropPct,
+        vFree,
+        E_recoil,
+        lockTimeMs: firstLockTimeS * 1000,
+        forwardMomentum,
+        peakMountForce,
+        maxBoltMm: Math.min(maxBoltTravel * 1000, p.stroke * 1.04),
+        strokeRatio,
+        shortStroke,
+        searLatched,
+        cyclePeriodMs: naturalPeriodS * 1000,
+        rpm,
+        T_chamberEnd: T_chamber,
+        cookoffRisk,
+        cookoffWarn,
+        safeBurstRounds,
+        coolingIndex: mode === 'open' ? 2.10 : 1.00
+      }
+    };
+  }
+
+  function sampleFrameAtTime(sim, tMs) {
+    const arr = sim.frames;
+    if (!arr.length) return null;
+    if (tMs <= arr[0].tMs) return arr[0];
+    if (tMs >= arr[arr.length - 1].tMs) return arr[arr.length - 1];
+    let lo = 0, hi = arr.length - 1;
+    while (lo + 1 < hi) {
+      const mid = (lo + hi) >> 1;
+      if (arr[mid].tMs <= tMs) lo = mid;
+      else hi = mid;
+    }
+    const a = arr[lo], b = arr[hi];
+    const span = Math.max(1e-9, b.tMs - a.tMs);
+    const f = (tMs - a.tMs) / span;
+    return {
+      tMs,
+      shotNum: a.shotNum,
+      phase: a.phase,
+      P_MPa: a.P_MPa + (b.P_MPa - a.P_MPa) * f,
+      xp_mm: a.xp_mm + (b.xp_mm - a.xp_mm) * f,
+      vp_ms: a.vp_ms + (b.vp_ms - a.vp_ms) * f,
+      xb_mm: a.xb_mm + (b.xb_mm - a.xb_mm) * f,
+      vb_ms: a.vb_ms + (b.vb_ms - a.vb_ms) * f,
+      Fmount_N: a.Fmount_N + (b.Fmount_N - a.Fmount_N) * f,
+      Fbreech_N: a.Fbreech_N + (b.Fbreech_N - a.Fbreech_N) * f,
+      hammerAngle: a.hammerAngle + (b.hammerAngle - a.hammerAngle) * f,
+      searDrop: a.searDrop + (b.searDrop - a.searDrop) * f,
+      gasPulse: a.gasPulse + (b.gasPulse - a.gasPulse) * f,
+      T_ch: a.T_ch + (b.T_ch - a.T_ch) * f
+    };
+  }
+
+  // =========================================================================
+  // 3. MAT4 LINEAR ALGEBRA & 3D->2D PROJECTION
+  // =========================================================================
+  const M4 = {
+    identity() { return new Float32Array([1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1]); },
+    multiply(a, b) {
+      const out = new Float32Array(16);
+      for (let c = 0; c < 4; c++) {
+        for (let r = 0; r < 4; r++) {
+          out[c * 4 + r] =
+            a[0 * 4 + r] * b[c * 4 + 0] +
+            a[1 * 4 + r] * b[c * 4 + 1] +
+            a[2 * 4 + r] * b[c * 4 + 2] +
+            a[3 * 4 + r] * b[c * 4 + 3];
+        }
+      }
+      return out;
+    },
+    perspective(fovyRad, aspect, near, far) {
+      const f = 1.0 / Math.tan(fovyRad / 2);
+      const nf = 1 / (near - far);
+      return new Float32Array([
+        f / aspect, 0, 0, 0,
+        0, f, 0, 0,
+        0, 0, (far + near) * nf, -1,
+        0, 0, 2 * far * near * nf, 0
+      ]);
+    },
+    lookAt(eye, target, up) {
+      let zx = eye[0] - target[0], zy = eye[1] - target[1], zz = eye[2] - target[2];
+      let len = Math.hypot(zx, zy, zz) || 1;
+      zx /= len; zy /= len; zz /= len;
+      let xx = up[1] * zz - up[2] * zy, xy = up[2] * zx - up[0] * zz, xz = up[0] * zy - up[1] * zx;
+      len = Math.hypot(xx, xy, xz) || 1;
+      xx /= len; xy /= len; xz /= len;
+      const yx = zy * xz - zz * xy, yy = zz * xx - zx * xz, yz = zx * xy - zy * xx;
+      return new Float32Array([
+        xx, yx, zx, 0,
+        xy, yy, zy, 0,
+        xz, yz, zz, 0,
+        -(xx * eye[0] + xy * eye[1] + xz * eye[2]),
+        -(yx * eye[0] + yy * eye[1] + yz * eye[2]),
+        -(zx * eye[0] + zy * eye[1] + zz * eye[2]),
+        1
+      ]);
+    },
+    translate(tx, ty, tz) { return new Float32Array([1,0,0,0, 0,1,0,0, 0,0,1,0, tx,ty,tz,1]); },
+    scale(sx, sy, sz) { return new Float32Array([sx,0,0,0, 0,sy,0,0, 0,0,sz,0, 0,0,0,1]); },
+    rotateX(rad) {
+      const c = Math.cos(rad), s = Math.sin(rad);
+      return new Float32Array([1,0,0,0, 0,c,s,0, 0,-s,c,0, 0,0,0,1]);
+    },
+    rotateY(rad) {
+      const c = Math.cos(rad), s = Math.sin(rad);
+      return new Float32Array([c,0,-s,0, 0,1,0,0, s,0,c,0, 0,0,0,1]);
+    },
+    rotateZ(rad) {
+      const c = Math.cos(rad), s = Math.sin(rad);
+      return new Float32Array([c,s,0,0, -s,c,0,0, 0,0,1,0, 0,0,0,1]);
+    },
+    projectPoint(pt, mvp, w, h) {
+      const x = pt[0], y = pt[1], z = pt[2];
+      const cx = mvp[0]*x + mvp[4]*y + mvp[8]*z + mvp[12];
+      const cy = mvp[1]*x + mvp[5]*y + mvp[9]*z + mvp[13];
+      const cz = mvp[2]*x + mvp[6]*y + mvp[10]*z + mvp[14];
+      const cw = mvp[3]*x + mvp[7]*y + mvp[11]*z + mvp[15];
+      if (cw <= 0.05) return null;
+      return {
+        x: (cx / cw * 0.5 + 0.5) * w,
+        y: (1.0 - (cy / cw * 0.5 + 0.5)) * h,
+        z: cz / cw
+      };
+    }
+  };
+
+  // =========================================================================
+  // 4. HIGH-PRECISION SMOOTH & HARD-EDGE 3D CAD MESH BUILDERS
+  // =========================================================================
+  function pushTriFlat(pos, norm, a, b, c) {
+    const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2];
+    const vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2];
+    let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
+    const l = Math.hypot(nx, ny, nz) || 1;
+    nx /= l; ny /= l; nz /= l;
+    pos.push(a[0], a[1], a[2], b[0], b[1], b[2], c[0], c[1], c[2]);
+    norm.push(nx, ny, nz, nx, ny, nz, nx, ny, nz);
+  }
+
+  function pushQuadFlat(pos, norm, a, b, c, d) {
+    pushTriFlat(pos, norm, a, b, c);
+    pushTriFlat(pos, norm, a, c, d);
+  }
+
+  function pushQuadSmooth(pos, norm, a, b, c, d, na, nb, nc, nd) {
+    pos.push(a[0], a[1], a[2], b[0], b[1], b[2], c[0], c[1], c[2]);
+    norm.push(na[0], na[1], na[2], nb[0], nb[1], nb[2], nc[0], nc[1], nc[2]);
+    pos.push(a[0], a[1], a[2], c[0], c[1], c[2], d[0], d[1], d[2]);
+    norm.push(na[0], na[1], na[2], nc[0], nc[1], nc[2], nd[0], nd[1], nd[2]);
+  }
+
+  function buildBox(x0, x1, y0, y1, z0, z1) {
+    const pos = [], norm = [];
+    const p000 = [x0, y0, z0], p100 = [x1, y0, z0], p110 = [x1, y1, z0], p010 = [x0, y1, z0];
+    const p001 = [x0, y0, z1], p101 = [x1, y0, z1], p111 = [x1, y1, z1], p011 = [x0, y1, z1];
+    pushQuadFlat(pos, norm, p001, p101, p111, p011);
+    pushQuadFlat(pos, norm, p100, p000, p010, p110);
+    pushQuadFlat(pos, norm, p011, p111, p110, p010);
+    pushQuadFlat(pos, norm, p000, p100, p101, p001);
+    pushQuadFlat(pos, norm, p101, p100, p110, p111);
+    pushQuadFlat(pos, norm, p000, p001, p011, p010);
+    return { pos: new Float32Array(pos), norm: new Float32Array(norm) };
+  }
+
+  // Smooth hollow cylinder along X; returns BOTH body mesh and separate cutaway section face mesh!
+  function buildHollowTubeX(x0, x1, rIn0, rOut0, rIn1, rOut1, segs, cutaway) {
+    const pos = [], norm = [];
+    const secPos = [], secNorm = [];
+    const startAng = cutaway ? Math.PI * 0.5 : 0;
+    const endAng = cutaway ? Math.PI * 1.5 : Math.PI * 2;
+    const step = (endAng - startAng) / segs;
+
+    const dx = x1 - x0;
+    const drOut = rOut1 - rOut0;
+    const slopeOutLen = Math.hypot(dx, drOut) || 1;
+    const nxOut = -drOut / slopeOutLen;
+    const nrOut = dx / slopeOutLen;
+
+    for (let i = 0; i < segs; i++) {
+      const a0 = startAng + i * step, a1 = startAng + (i + 1) * step;
+      const c0 = Math.cos(a0), s0 = Math.sin(a0), c1 = Math.cos(a1), s1 = Math.sin(a1);
+
+      // Smooth outer shell
+      const o00 = [x0, rOut0 * s0, rOut0 * c0], o10 = [x1, rOut1 * s0, rOut1 * c0];
+      const o01 = [x0, rOut0 * s1, rOut0 * c1], o11 = [x1, rOut1 * s1, rOut1 * c1];
+      const no0 = [nxOut, nrOut * s0, nrOut * c0], no1 = [nxOut, nrOut * s1, nrOut * c1];
+      pushQuadSmooth(pos, norm, o00, o10, o11, o01, no0, no0, no1, no1);
+
+      // Smooth inner bore wall (inward normals)
+      const i00 = [x0, rIn0 * s0, rIn0 * c0], i10 = [x1, rIn1 * s0, rIn1 * c0];
+      const i01 = [x0, rIn0 * s1, rIn0 * c1], i11 = [x1, rIn1 * s1, rIn1 * c1];
+      const ni0 = [0, -s0, -c0], ni1 = [0, -s1, -c1];
+      pushQuadSmooth(pos, norm, i00, i01, i11, i10, ni0, ni1, ni1, ni0);
+
+      // End caps
+      pushQuadFlat(pos, norm, o00, o01, i01, i00);
+      pushQuadFlat(pos, norm, o10, i10, i11, o11);
+    }
+
+    if (cutaway) {
+      // Cross-section machined walls at Z = 0 (+Z normal) -> goes to dedicated cross-hatch mesh!
+      pushQuadFlat(secPos, secNorm, [x0, rIn0, 0], [x1, rIn1, 0], [x1, rOut1, 0], [x0, rOut0, 0]);
+      pushQuadFlat(secPos, secNorm, [x0, -rOut0, 0], [x1, -rOut1, 0], [x1, -rIn1, 0], [x0, -rIn0, 0]);
+    }
+    return {
+      body: { pos: new Float32Array(pos), norm: new Float32Array(norm) },
+      section: { pos: new Float32Array(secPos), norm: new Float32Array(secNorm) }
+    };
+  }
+
+  // Smooth solid cylinder / frustum along X
+  function buildSmoothCylX(x0, x1, r0, r1, segs) {
+    const pos = [], norm = [];
+    const step = (Math.PI * 2) / segs;
+    const dx = x1 - x0, dr = r1 - r0;
+    const sl = Math.hypot(dx, dr) || 1;
+    const nx = -dr / sl, nr = dx / sl;
+    for (let i = 0; i < segs; i++) {
+      const a0 = i * step, a1 = (i + 1) * step;
+      const c0 = Math.cos(a0), s0 = Math.sin(a0), c1 = Math.cos(a1), s1 = Math.sin(a1);
+      const p00 = [x0, r0 * s0, r0 * c0], p10 = [x1, r1 * s0, r1 * c0];
+      const p01 = [x0, r0 * s1, r0 * c1], p11 = [x1, r1 * s1, r1 * c1];
+      const n0 = [nx, nr * s0, nr * c0], n1 = [nx, nr * s1, nr * c1];
+      pushQuadSmooth(pos, norm, p00, p10, p11, p01, n0, n0, n1, n1);
+      if (r0 > 1e-4) pushTriFlat(pos, norm, [x0, 0, 0], p00, p01);
+      if (r1 > 1e-4) pushTriFlat(pos, norm, [x1, 0, 0], p11, p10);
+    }
+    return { pos: new Float32Array(pos), norm: new Float32Array(norm) };
+  }
+
+  // Smooth revolved profile along X (for projectile, brass cartridge casing, etc.)
+  function buildRevolvedX(profiles, segs) {
+    const pos = [], norm = [];
+    const step = (Math.PI * 2) / segs;
+    for (let s = 0; s < profiles.length - 1; s++) {
+      const [x0, r0] = profiles[s], [x1, r1] = profiles[s + 1];
+      const dx = x1 - x0, dr = r1 - r0;
+      const sl = Math.hypot(dx, dr) || 1;
+      const nx = -dr / sl, nr = dx / sl;
+      for (let i = 0; i < segs; i++) {
+        const a0 = i * step, a1 = (i + 1) * step;
+        const c0 = Math.cos(a0), s0 = Math.sin(a0), c1 = Math.cos(a1), s1 = Math.sin(a1);
+        const n0 = [nx, nr * s0, nr * c0], n1 = [nx, nr * s1, nr * c1];
+        pushQuadSmooth(pos, norm,
+          [x0, r0 * s0, r0 * c0], [x1, r1 * s0, r1 * c0],
+          [x1, r1 * s1, r1 * c1], [x0, r0 * s1, r0 * c1],
+          n0, n0, n1, n1
+        );
+      }
+    }
+    // Base cap
+    const [xb, rb] = profiles[0];
+    if (rb > 1e-4) {
+      for (let i = 0; i < segs; i++) {
+        const a0 = i * step, a1 = (i + 1) * step;
+        pushTriFlat(pos, norm, [xb, 0, 0], [xb, rb * Math.sin(a0), rb * Math.cos(a0)], [xb, rb * Math.sin(a1), rb * Math.cos(a1)]);
+      }
+    }
+    return { pos: new Float32Array(pos), norm: new Float32Array(norm) };
+  }
+
+  // Internal Helical Rifling Lands inside the back-half cutaway bore!
+  function buildHelicalRifling(x0, x1, rIn, lands, cutaway) {
+    const pos = [], norm = [];
+    const landR = rIn * 0.91;
+    const len = Math.max(0.2, x1 - x0);
+    const twistRate = Math.PI * 2.0 / 2.2; // 1 full twist per 220 mm visual pitch
+    const slices = 38;
+    const halfWidthAng = 0.12;
+
+    for (let l = 0; l < lands; l++) {
+      const baseAng = (l / lands) * Math.PI * 2;
+      for (let i = 0; i < slices; i++) {
+        const xa = x0 + (len * i) / slices;
+        const xb = x0 + (len * (i + 1)) / slices;
+        const angA = baseAng + (xa - x0) * twistRate;
+        const angB = baseAng + (xb - x0) * twistRate;
+        const midAng = ((angA + angB) * 0.5) % (Math.PI * 2);
+        // Only draw lands on back half (cos <= 0.05 -> Z <= 0) when cutaway is open!
+        if (cutaway && Math.cos(midAng) > 0.04) continue;
+
+        const a0 = angA - halfWidthAng, a1 = angA + halfWidthAng;
+        const b0 = angB - halfWidthAng, b1 = angB + halfWidthAng;
+        const p00 = [xa, landR * Math.sin(a0), landR * Math.cos(a0)];
+        const p01 = [xa, landR * Math.sin(a1), landR * Math.cos(a1)];
+        const p10 = [xb, landR * Math.sin(b0), landR * Math.cos(b0)];
+        const p11 = [xb, landR * Math.sin(b1), landR * Math.cos(b1)];
+        const n0 = [0, -Math.sin(a0), -Math.cos(a0)];
+        const n1 = [0, -Math.sin(a1), -Math.cos(a1)];
+        pushQuadSmooth(pos, norm, p00, p01, p11, p10, n0, n1, n1, n0);
+      }
+    }
+    return { pos: new Float32Array(pos), norm: new Float32Array(norm) };
+  }
+
+  // Smooth 3D Helical Recoil Spring along X from 0 to 1
+  function buildHelicalSpringX(coils, coilR, wireR) {
+    const pos = [], norm = [];
+    const segsAlong = coils * 18;
+    const segsTube = 10;
+    const rings = [], ringNorms = [];
+    for (let i = 0; i <= segsAlong; i++) {
+      const u = i / segsAlong;
+      const ang = u * coils * Math.PI * 2;
+      const sA = Math.sin(ang), cA = Math.cos(ang);
+      const p = [u, coilR * sA, coilR * cA];
+      const ring = [], rnorm = [];
+      for (let j = 0; j < segsTube; j++) {
+        const phi = (j / segsTube) * Math.PI * 2;
+        const cp = Math.cos(phi), sp = Math.sin(phi);
+        ring.push([p[0] + wireR * sp, p[1] + wireR * cp * sA, p[2] + wireR * cp * cA]);
+        rnorm.push([sp, cp * sA, cp * cA]);
+      }
+      rings.push(ring);
+      ringNorms.push(rnorm);
+    }
+    for (let i = 0; i < segsAlong; i++) {
+      const r0 = rings[i], r1 = rings[i + 1];
+      const n0 = ringNorms[i], n1 = ringNorms[i + 1];
+      for (let j = 0; j < segsTube; j++) {
+        const jn = (j + 1) % segsTube;
+        pushQuadSmooth(pos, norm, r0[j], r1[j], r1[jn], r0[jn], n0[j], n1[j], n1[jn], n0[jn]);
+      }
+    }
+    return { pos: new Float32Array(pos), norm: new Float32Array(norm) };
+  }
+
+  // Smooth UV Sphere (for translucent expanding Schlieren blast shockwave)
+  function buildUnitSphere(latSegs, lonSegs) {
+    const pos = [], norm = [];
+    for (let lat = 0; lat < latSegs; lat++) {
+      const t0 = (lat / latSegs) * Math.PI, t1 = ((lat + 1) / latSegs) * Math.PI;
+      for (let lon = 0; lon < lonSegs; lon++) {
+        const p0 = (lon / lonSegs) * Math.PI * 2, p1 = ((lon + 1) / lonSegs) * Math.PI * 2;
+        const pt = (th, ph) => [Math.sin(th) * Math.cos(ph), Math.cos(th), Math.sin(th) * Math.sin(ph)];
+        const a = pt(t0, p0), b = pt(t1, p0), c = pt(t1, p1), d = pt(t0, p1);
+        pushQuadSmooth(pos, norm, a, b, c, d, a, b, c, d);
+      }
+    }
+    return { pos: new Float32Array(pos), norm: new Float32Array(norm) };
+  }
+
+  // Unit Cylinder with X coordinate [0..1] for axial gas gradient shader
+  function buildGasColumnMesh(r, segs) {
+    const pos = [], norm = [];
+    const step = (Math.PI * 2) / segs;
+    const slices = 14;
+    for (let s = 0; s < slices; s++) {
+      const x0 = s / slices, x1 = (s + 1) / slices;
+      for (let i = 0; i < segs; i++) {
+        const a0 = i * step, a1 = (i + 1) * step;
+        const c0 = Math.cos(a0), s0 = Math.sin(a0), c1 = Math.cos(a1), s1 = Math.sin(a1);
+        const n0 = [0, s0, c0], n1 = [0, s1, c1];
+        pushQuadSmooth(pos, norm,
+          [x0, r * s0, r * c0], [x1, r * s0, r * c0],
+          [x1, r * s1, r * c1], [x0, r * s1, r * c1],
+          n0, n0, n1, n1
+        );
+      }
+    }
+    return { pos: new Float32Array(pos), norm: new Float32Array(norm) };
+  }
+
+  function mergeMeshes(list) {
+    let total = 0;
+    for (const m of list) if (m && m.pos) total += m.pos.length;
+    const pos = new Float32Array(total);
+    const norm = new Float32Array(total);
+    let offset = 0;
+    for (const m of list) {
+      if (!m || !m.pos) continue;
+      pos.set(m.pos, offset);
+      norm.set(m.norm, offset);
+      offset += m.pos.length;
+    }
+    return { pos, norm };
+  }
+
+  // =========================================================================
+  // 5. NATIVE WEBGL1 STUDIO PBR / THERMAL / CFD SHADER PIPELINE
+  // =========================================================================
+  const glCanvas = document.getElementById('glCanvas');
+  const overlayCanvas = document.getElementById('overlayCanvas');
+  const gl = glCanvas.getContext('webgl', { antialias: true, alpha: true });
+
+  let progLit = null, progGas = null, progLine = null;
+  let cadMeshes = {};
+  let gridBuf = null, axisBuf = null, edgeBuf = null, sparkBuf = null;
+
+  function compileShader(type, src) {
+    const s = gl.createShader(type);
+    gl.shaderSource(s, src);
+    gl.compileShader(s);
+    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) {
+      console.error('Shader compile error:', gl.getShaderInfoLog(s));
+    }
+    return s;
+  }
+
+  function initWebGL() {
+    if (!gl) return;
+
+    // 1. Studio Metallic PBR + CAD Cross-Hatch + FLIR Thermal Shader
+    const vsLit = `
+      attribute vec3 aPos;
+      attribute vec3 aNorm;
+      uniform mat4 uMVP;
+      uniform mat4 uModel;
+      varying vec3 vNorm;
+      varying vec3 vWorldPos;
+      varying vec3 vLocalPos;
+      void main() {
+        vec4 wp = uModel * vec4(aPos, 1.0);
+        vWorldPos = wp.xyz;
+        vLocalPos = aPos;
+        vNorm = normalize(mat3(uModel) * aNorm);
+        gl_Position = uMVP * vec4(aPos, 1.0);
+      }
+    `;
+
+    const fsLit = `
+      precision mediump float;
+      varying vec3 vNorm;
+      varying vec3 vWorldPos;
+      varying vec3 vLocalPos;
+      uniform vec3 uColor;
+      uniform vec3 uEmissive;
+      uniform vec3 uEyePos;
+      uniform float uMetallic;
+      uniform float uRoughness;
+      uniform float uAlpha;
+      uniform float uSectionHatch;
+      uniform float uThermalMode;
+      uniform float uThermalTemp;
+      uniform float uBarrelLen;
+      uniform float uIsBarrel;
+      uniform float uFresnelShell;
+
+      vec3 ironbow(float t) {
+        t = clamp(t, 0.0, 1.0);
+        vec3 c0 = vec3(0.08, 0.05, 0.24);
+        vec3 c1 = vec3(0.47, 0.11, 0.43);
+        vec3 c2 = vec3(0.93, 0.41, 0.14);
+        vec3 c3 = vec3(1.00, 0.98, 0.68);
+        if (t < 0.33) return mix(c0, c1, t / 0.33);
+        if (t < 0.68) return mix(c1, c2, (t - 0.33) / 0.35);
+        return mix(c2, c3, (t - 0.68) / 0.32);
+      }
+
+      void main() {
+        vec3 N = normalize(vNorm);
+        if (!gl_FrontFacing) N = -N;
+        vec3 V = normalize(uEyePos - vWorldPos);
+        float NdotV = max(dot(N, V), 0.001);
+
+        // Translucent Fresnel Schlieren shockwave ring (crisp glowing rim, clear center!)
+        if (uFresnelShell > 0.5) {
+          float rim = pow(1.0 - NdotV, 3.6);
+          vec3 sc = mix(vec3(0.45, 0.82, 1.0), vec3(1.0, 0.92, 0.72), rim);
+          gl_FragColor = vec4(sc, uAlpha * (0.02 + 0.98 * rim));
+          return;
+        }
+
+        // Thermal Camera (FLIR / ANSYS) rendering mode (vivid fiery orange-white approaching 185 C cook-off!)
+        if (uThermalMode > 0.5) {
+          float localT = uThermalTemp;
+          if (uIsBarrel > 0.5 && uBarrelLen > 0.1) {
+            float axialU = clamp(vLocalPos.x / uBarrelLen, 0.0, 1.0);
+            float axialProfile = mix(1.12, 0.45, pow(axialU, 0.68));
+            localT = 22.0 + (uThermalTemp - 22.0) * axialProfile;
+          }
+          float normT = clamp((localT - 20.0) / 180.0, 0.0, 1.0);
+          vec3 th = ironbow(normT);
+          float rimShade = 0.66 + 0.34 * max(dot(N, normalize(vec3(0.4, 0.8, 0.6))), 0.0);
+          if (uSectionHatch > 0.5) {
+            float h = step(0.82, fract((vLocalPos.x + vLocalPos.y) * 16.0));
+            th = mix(th, vec3(1.0), h * 0.25);
+          }
+          gl_FragColor = vec4(th * rimShade + uEmissive * 0.45, uAlpha);
+          return;
+        }
+
+        // Studio PBR-inspired metallic shading
+        vec3 baseCol = uColor;
+        // Subtle brushed-steel micro-grain along X
+        float brush = sin(vLocalPos.y * 140.0 + vLocalPos.z * 90.0) * 0.018 * uMetallic;
+        baseCol += vec3(brush);
+
+        // CAD technical 45-degree section cross-hatching on cutaway plane faces
+        if (uSectionHatch > 0.5) {
+          float stripe = step(0.84, fract((vLocalPos.x + vLocalPos.y) * 18.0));
+          baseCol = mix(baseCol * 1.15, vec3(0.95, 0.78, 0.48), stripe * 0.52);
+        }
+
+        // Procedural Studio Softbox Environment Reflection
+        vec3 R = reflect(-V, N);
+        float skyBand = smoothstep(-0.15, 0.55, R.y);
+        float softbox1 = smoothstep(0.62, 0.94, dot(R, normalize(vec3(0.42, 0.78, 0.46))));
+        float softbox2 = smoothstep(0.68, 0.95, dot(R, normalize(vec3(-0.68, 0.38, 0.62))));
+        vec3 envCol = mix(vec3(0.08, 0.11, 0.15), vec3(0.42, 0.52, 0.66), skyBand)
+                    + vec3(0.95, 0.96, 1.0) * softbox1 * 0.65
+                    + vec3(0.55, 0.76, 0.98) * softbox2 * 0.38;
+
+        // 3-point key, fill, rim lights
+        vec3 L1 = normalize(vec3(0.55, 0.82, 0.72));
+        vec3 L2 = normalize(vec3(-0.72, 0.32, -0.58));
+        vec3 L3 = normalize(vec3(0.15, -0.55, 0.68));
+        float d1 = max(dot(N, L1), 0.0);
+        float d2 = max(dot(N, L2), 0.0);
+        float d3 = max(dot(N, L3), 0.0);
+
+        float specPow = mix(96.0, 12.0, clamp(uRoughness, 0.05, 1.0));
+        vec3 H1 = normalize(L1 + V);
+        vec3 H2 = normalize(L2 + V);
+        float s1 = pow(max(dot(N, H1), 0.0), specPow);
+        float s2 = pow(max(dot(N, H2), 0.0), specPow * 0.6) * 0.35;
+
+        float fresnel = pow(1.0 - NdotV, 4.0);
+        vec3 F0 = mix(vec3(0.04), baseCol, uMetallic);
+        vec3 F = F0 + (1.0 - F0) * fresnel;
+
+        vec3 diffuse = baseCol * (1.0 - uMetallic * 0.55) * (0.24 + d1 * 0.78 + d2 * 0.25 + d3 * 0.12);
+        vec3 specCol = mix(vec3(1.0), baseCol, uMetallic * 0.65);
+        vec3 specular = specCol * (s1 * 0.85 + s2) + envCol * F * (1.0 - uRoughness * 0.62);
+
+        // Real thermal red glow on hot barrel even in standard studio mode (> 130 C)
+        vec3 heatGlow = vec3(0.0);
+        if (uIsBarrel > 0.5 && uThermalTemp > 110.0) {
+          float axialU = clamp(vLocalPos.x / max(0.1, uBarrelLen), 0.0, 1.0);
+          float hAmt = clamp((uThermalTemp - 110.0) / 140.0, 0.0, 1.0) * mix(1.0, 0.25, axialU);
+          heatGlow = vec3(0.65, 0.16, 0.02) * hAmt;
+        }
+
+        vec3 finalCol = diffuse + specular + uEmissive + heatGlow;
+        gl_FragColor = vec4(finalCol, uAlpha);
+      }
+    `;
+
+    progLit = gl.createProgram();
+    gl.attachShader(progLit, compileShader(gl.VERTEX_SHADER, vsLit));
+    gl.attachShader(progLit, compileShader(gl.FRAGMENT_SHADER, fsLit));
+    gl.linkProgram(progLit);
+
+    // 2. CFD Axial Pressure Gradient Gas Shader (for internal bore combustion & Mach shock plumes)
+    const vsGas = `
+      attribute vec3 aPos;
+      attribute vec3 aNorm;
+      uniform mat4 uMVP;
+      varying vec3 vLocal;
+      varying vec3 vNorm;
+      void main() {
+        vLocal = aPos;
+        vNorm = aNorm;
+        gl_Position = uMVP * vec4(aPos, 1.0);
+      }
+    `;
+
+    const fsGas = `
+      precision mediump float;
+      varying vec3 vLocal;
+      varying vec3 vNorm;
+      uniform float uPressureRatio;
+      uniform float uTime;
+      uniform float uMode; // 0 = bore Lagrange gradient, 1 = muzzle Mach diamonds
+      uniform float uAlpha;
+
+      vec3 pressurePalette(float r) {
+        r = clamp(r, 0.0, 1.0);
+        vec3 c0 = vec3(0.45, 0.08, 0.03);
+        vec3 c1 = vec3(0.95, 0.28, 0.05);
+        vec3 c2 = vec3(1.00, 0.70, 0.14);
+        vec3 c3 = vec3(1.00, 0.98, 0.80);
+        if (r < 0.35) return mix(c0, c1, r / 0.35);
+        if (r < 0.72) return mix(c1, c2, (r - 0.35) / 0.37);
+        return mix(c2, c3, (r - 0.72) / 0.28);
+      }
+
+      void main() {
+        float u = clamp(vLocal.x, 0.0, 1.0);
+        if (uMode < 0.5) {
+          // Bore combustion: Lagrange gradient hottest at chamber breech (u=0), turbulent streaks toward base (u=1)
+          float turb = 0.08 * sin(u * 28.0 - uTime * 42.0) * cos(vLocal.y * 36.0 + vLocal.z * 36.0);
+          float localP = clamp(uPressureRatio * mix(1.12, 0.62, u) + turb, 0.05, 1.0);
+          vec3 col = pressurePalette(localP);
+          gl_FragColor = vec4(col, uAlpha * (0.72 + 0.28 * localP));
+        } else {
+          // Supersonic muzzle jet with 3 periodic Mach shock diamonds along X!
+          float machWave = pow(max(0.0, sin(u * 18.85 - 0.5)), 2.5);
+          float core = (1.0 - u) * (0.58 + 0.65 * machWave);
+          vec3 col = mix(vec3(0.95, 0.32, 0.06), vec3(1.0, 0.96, 0.76), clamp(core, 0.0, 1.0));
+          float edgeFade = pow(1.0 - u, 0.75);
+          gl_FragColor = vec4(col, uAlpha * edgeFade * (0.45 + 0.55 * machWave));
+        }
+      }
+    `;
+
+    progGas = gl.createProgram();
+    gl.attachShader(progGas, compileShader(gl.VERTEX_SHADER, vsGas));
+    gl.attachShader(progGas, compileShader(gl.FRAGMENT_SHADER, fsGas));
+    gl.linkProgram(progGas);
+
+    // 3. CAD Grid, Axes, Technical Crease Lines & Spark Particles
+    const vsLine = `
+      attribute vec3 aPos;
+      attribute vec3 aCol;
+      uniform mat4 uMVP;
+      uniform float uPointSize;
+      varying vec3 vCol;
+      void main() {
+        vCol = aCol;
+        gl_Position = uMVP * vec4(aPos, 1.0);
+        gl_PointSize = uPointSize;
+      }
+    `;
+    const fsLine = `
+      precision mediump float;
+      varying vec3 vCol;
+      void main() { gl_FragColor = vec4(vCol, 1.0); }
+    `;
+
+    progLine = gl.createProgram();
+    gl.attachShader(progLine, compileShader(gl.VERTEX_SHADER, vsLine));
+    gl.attachShader(progLine, compileShader(gl.FRAGMENT_SHADER, fsLine));
+    gl.linkProgram(progLine);
+
+    // CAD Floor Reference Grid
+    const gPos = [], gCol = [];
+    const yFloor = -1.45;
+    for (let x = -4.5; x <= 9.5; x += 0.5) {
+      const major = Math.abs(x - Math.round(x)) < 0.01;
+      const c = major ? [0.20, 0.27, 0.36] : [0.12, 0.16, 0.22];
+      gPos.push(x, yFloor, -3.2, x, yFloor, 3.2);
+      gCol.push(...c, ...c);
+    }
+    for (let z = -3.0; z <= 3.0; z += 0.5) {
+      const major = Math.abs(z - Math.round(z)) < 0.01;
+      const c = major ? [0.20, 0.27, 0.36] : [0.12, 0.16, 0.22];
+      gPos.push(-4.5, yFloor, z, 9.5, yFloor, z);
+      gCol.push(...c, ...c);
+    }
+    gridBuf = createLineBuffer(gPos, gCol);
+
+    const aPos = [
+      0, yFloor + 0.01, 0,  0.95, yFloor + 0.01, 0,
+      0, yFloor + 0.01, 0,  0, yFloor + 0.96, 0,
+      0, yFloor + 0.01, 0,  0, yFloor + 0.01, 0.95
+    ];
+    const aCol = [
+      0.95, 0.32, 0.32,  0.95, 0.32, 0.32,
+      0.22, 0.85, 0.45,  0.22, 0.85, 0.45,
+      0.28, 0.65, 0.98,  0.28, 0.65, 0.98
+    ];
+    axisBuf = createLineBuffer(aPos, aCol);
+
+    // Reusable dynamic spark buffer
+    sparkBuf = {
+      pBuf: gl.createBuffer(),
+      cBuf: gl.createBuffer(),
+      count: 0
+    };
+  }
+
+  function createLineBuffer(posArr, colArr) {
+    const pBuf = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, pBuf);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(posArr), gl.STATIC_DRAW);
+    const cBuf = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, cBuf);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(colArr), gl.STATIC_DRAW);
+    return { pBuf, cBuf, count: posArr.length / 3 };
+  }
+
+  function uploadMesh(meshData) {
+    if (!meshData || !meshData.pos || !meshData.pos.length) return null;
+    const pBuf = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, pBuf);
+    gl.bufferData(gl.ARRAY_BUFFER, meshData.pos, gl.STATIC_DRAW);
+    const nBuf = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, nBuf);
+    gl.bufferData(gl.ARRAY_BUFFER, meshData.norm, gl.STATIC_DRAW);
+    return { pBuf, nBuf, count: meshData.pos.length / 3 };
+  }
+
+  function disposeMeshes() {
+    if (!gl) return;
+    for (const k of Object.keys(cadMeshes)) {
+      const m = cadMeshes[k];
+      if (m && m.pBuf) gl.deleteBuffer(m.pBuf);
+      if (m && m.nBuf) gl.deleteBuffer(m.nBuf);
+    }
+    cadMeshes = {};
+    if (edgeBuf) {
+      gl.deleteBuffer(edgeBuf.pBuf);
+      gl.deleteBuffer(edgeBuf.cBuf);
+      edgeBuf = null;
+    }
+  }
+
+  // Parametric geometry metrics (1 world unit = 100 mm axial)
+  const AXIAL_SCALE = 0.01;
+  function getGeoMetrics(p) {
+    const L = p.L * AXIAL_SCALE;
+    const rIn = Math.max(0.068, p.d * 0.5 * AXIAL_SCALE * 2.15);
+    const rOut = rIn + Math.max(0.055, p.tw * AXIAL_SCALE * 1.9);
+    const stroke = p.stroke * AXIAL_SCALE;
+    const boltLen = 0.62 + p.mb * 0.34;
+    const bufLen = 0.22;
+    const recBack = -(stroke + boltLen + bufLen + 0.16);
+    const recH = Math.max(0.35, rOut + 0.17);
+    const xGas = L * 0.66;
+    const brakeEff = p.brakeEff || 0;
+    const brakeLen = brakeEff > 0 ? (brakeEff >= 40 ? 0.56 : 0.38) : 0;
+    const chamberLen = Math.min(L * 0.23, 0.72);
+    const caseLen = Math.min(chamberLen * 0.68, 0.40);
+    const projLen = Math.max(0.22, rIn * 2.95);
+    return { L, rIn, rOut, stroke, boltLen, bufLen, recBack, recH, xGas, brakeEff, brakeLen, chamberLen, caseLen, projLen };
+  }
+
+  function rebuildCadGeometry() {
+    if (!gl) return;
+    disposeMeshes();
+    const g = getGeoMetrics(params);
+    const cut = viewState.cutaway;
+
+    // 1. Stepped Barrel + Chamber + Cutaway Section Faces + Helical Rifling!
+    const chamberLen = g.chamberLen;
+    const taperLen = Math.min(0.24, g.L * 0.08);
+    const chamberRout = g.rOut * 1.34;
+
+    const segChamber = buildHollowTubeX(0, chamberLen, g.rIn * 1.12, chamberRout, g.rIn * 1.12, chamberRout, 36, cut);
+    const segTaper = buildHollowTubeX(chamberLen, chamberLen + taperLen, g.rIn * 1.12, chamberRout, g.rIn, g.rOut, 36, cut);
+    const segBore = buildHollowTubeX(chamberLen + taperLen, g.L, g.rIn, g.rOut, g.rIn, g.rOut * 0.94, 36, cut);
+    const segMuzzleCollar = buildHollowTubeX(g.L - 0.11, g.L + 0.02, g.rIn * 1.01, g.rOut * 1.16, g.rIn * 1.01, g.rOut * 1.16, 36, cut);
+
+    cadMeshes.barrel = uploadMesh(mergeMeshes([segChamber.body, segTaper.body, segBore.body, segMuzzleCollar.body]));
+    cadMeshes.barrelSection = uploadMesh(mergeMeshes([segChamber.section, segTaper.section, segBore.section, segMuzzleCollar.section]));
+    cadMeshes.rifling = uploadMesh(buildHelicalRifling(chamberLen + taperLen, g.L - 0.04, g.rIn, 6, cut));
+
+    // 2. Gas Block, Gas Port & Gas Tube / Operating Piston
+    const gasY = g.rOut + 0.24;
+    const gasBlockParts = [
+      buildHollowTubeX(g.xGas - 0.14, g.xGas + 0.14, g.rOut * 0.96, g.rOut * 1.24, g.rOut * 0.96, g.rOut * 1.24, 24, cut).body,
+      buildBox(g.xGas - 0.13, g.xGas + 0.13, g.rOut * 0.9, gasY + 0.09, -0.10, cut ? 0.0 : 0.10)
+    ];
+    cadMeshes.gasBlock = uploadMesh(mergeMeshes(gasBlockParts));
+    cadMeshes.gasTube = uploadMesh(buildSmoothCylX(-0.08, g.xGas, 0.044, 0.044, 16));
+    cadMeshes.gasPortVertGlow = uploadMesh(buildBox(g.xGas - 0.032, g.xGas + 0.032, g.rIn * 0.92, gasY, -0.025, 0.025));
+    cadMeshes.gasTubeGlow = uploadMesh(buildSmoothCylX(-0.04, g.xGas, 0.030, 0.030, 12));
+    cadMeshes.gasPiston = uploadMesh(buildSmoothCylX(-0.35, 0.35, 0.036, 0.036, 14));
+
+    // 3. Parametric 3D Baffled Muzzle Brake (when brakeEff > 0)
+    if (g.brakeLen > 0) {
+      const chambers = g.brakeEff >= 40 ? 3 : 2;
+      const bR = g.rOut * 1.28;
+      const brakeParts = [];
+      const brakeSec = [];
+      const b0 = g.L + 0.02;
+      const cellLen = g.brakeLen / chambers;
+      const collar = buildHollowTubeX(b0 - 0.03, b0 + 0.06, g.rIn * 1.06, bR, g.rIn * 1.06, bR, 28, cut);
+      brakeParts.push(collar.body); brakeSec.push(collar.section);
+      for (let i = 0; i < chambers; i++) {
+        const cx0 = b0 + 0.06 + i * cellLen;
+        const cxMid = cx0 + cellLen * 0.62;
+        const cx1 = cx0 + cellLen;
+        brakeParts.push(buildBox(cx0, cxMid, bR * 0.56, bR, -bR * 0.72, bR * 0.72));
+        brakeParts.push(buildBox(cx0, cxMid, -bR, -bR * 0.56, -bR * 0.72, bR * 0.72));
+        const baf = buildHollowTubeX(cxMid, cx1, g.rIn * 1.08, bR, g.rIn * 1.08, bR, 28, cut);
+        brakeParts.push(baf.body); brakeSec.push(baf.section);
+      }
+      cadMeshes.muzzleBrake = uploadMesh(mergeMeshes(brakeParts));
+      cadMeshes.brakeSection = uploadMesh(mergeMeshes(brakeSec));
+    }
+
+    // 4. Machined Receiver Housing + Picatinny Rail Teeth + Trigger Guard + Magazine Well
+    const wall = 0.075;
+    const recZ = g.recH * 0.80;
+    const magX0 = -0.62, magX1 = 0.14;
+    const recParts = [
+      buildBox(g.recBack, 0.18, g.recH - wall, g.recH, -recZ, recZ),
+      buildBox(g.recBack, magX0, -g.recH, -g.recH + wall, -recZ, recZ),
+      buildBox(magX1, 0.18, -g.recH, -g.recH + wall, -recZ, recZ),
+      buildBox(g.recBack, 0.18, -g.recH, g.recH, -recZ, -recZ + wall),
+      buildBox(g.recBack - 0.09, g.recBack, -g.recH, g.recH, -recZ, recZ),
+      buildBox(g.recBack - 0.74, g.recBack - 0.09, -g.recH * 0.88, g.recH * 0.52, -0.17, 0.17),
+      // Trigger housing lower block + guard behind mag well
+      buildBox(-1.46, magX0 - 0.02, -g.recH - 0.34, -g.recH, -recZ * 0.78, cut ? -recZ * 0.45 : recZ * 0.78),
+      buildBox(-1.38, -0.72, -g.recH - 0.38, -g.recH - 0.32, -0.11, 0.11),
+      buildBox(-1.42, -1.36, -g.recH - 0.36, -g.recH, -0.11, 0.11),
+      buildBox(-0.74, -0.68, -g.recH - 0.36, -g.recH, -0.11, 0.11)
+    ];
+
+    for (let rx = g.recBack + 0.14; rx < 0.08; rx += 0.15) {
+      recParts.push(buildBox(rx, rx + 0.085, g.recH, g.recH + 0.068, -0.15, 0.15));
+    }
+
+    const recSecParts = [];
+    if (!cut) {
+      recParts.push(buildBox(g.recBack, -0.48, -g.recH, g.recH, recZ - wall, recZ));
+      recParts.push(buildBox(0.06, 0.18, -g.recH, g.recH, recZ - wall, recZ));
+      recParts.push(buildBox(-0.48, 0.06, -g.recH, -g.recH * 0.35, recZ - wall, recZ));
+      recParts.push(buildBox(-0.48, 0.06, g.recH * 0.42, g.recH, recZ - wall, recZ));
+    } else {
+      recSecParts.push(buildBox(g.recBack, 0.18, g.recH - wall, g.recH, recZ - 0.008, recZ + 0.002));
+      recSecParts.push(buildBox(g.recBack, magX0, -g.recH, -g.recH + wall, recZ - 0.008, recZ + 0.002));
+    }
+    cadMeshes.receiver = uploadMesh(mergeMeshes(recParts));
+    cadMeshes.receiverSection = uploadMesh(mergeMeshes(recSecParts));
+
+    // 5. Detachable Cutaway Magazine + Follower (generous width for full cartridge)
+    const magTop = -g.recH + 0.04;
+    const magBot = -g.recH - 0.94;
+    const magParts = [
+      buildBox(magX0, magX1, magBot, magTop, -0.17, -0.13),
+      buildBox(magX0, magX0 + 0.04, magBot, magTop, -0.17, cut ? 0.0 : 0.17),
+      buildBox(magX1 - 0.04, magX1, magBot, magTop, -0.17, cut ? 0.0 : 0.17),
+      buildBox(magX0 - 0.02, magX1 + 0.02, magBot - 0.05, magBot, -0.18, 0.18)
+    ];
+    if (!cut) magParts.push(buildBox(magX0, magX1, magBot, magTop, 0.13, 0.17));
+    cadMeshes.magazine = uploadMesh(mergeMeshes(magParts));
+
+    // 6. Detailed Bolt Carrier Assembly (origin at bolt face x = 0)
+    const boltR = Math.min(g.recH - wall - 0.032, g.rOut * 1.14);
+    const boltParts = [
+      buildSmoothCylX(-g.boltLen, 0, boltR, boltR, 28),
+      buildBox(-g.boltLen * 0.48, -0.05, boltR * 0.72, Math.min(g.recH - wall - 0.02, gasY + 0.02), -0.075, 0.075),
+      buildBox(-g.boltLen * 0.90, -0.08, -boltR * 0.52, boltR * 0.84, -boltR * 0.85, boltR * 0.56),
+      buildSmoothCylX(-0.07, 0.01, boltR * 1.07, boltR * 1.03, 18),
+      buildBox(-g.boltLen * 0.34, -g.boltLen * 0.14, 0.02, 0.13, boltR * 0.45, boltR + 0.18),
+      buildSmoothCylX(-0.02, 0.04, g.rIn * 0.28, g.rIn * 0.14, 12)
+    ];
+    cadMeshes.bolt = uploadMesh(mergeMeshes(boltParts));
+
+    // 7. Fire Control Group: Trigger, Hammer (Closed-Bolt), Sear (Open-Bolt)
+    cadMeshes.trigger = uploadMesh(mergeMeshes([
+      buildBox(-0.03, 0.03, -0.26, 0.02, -0.04, 0.04),
+      buildBox(-0.05, 0.01, -0.28, -0.18, -0.04, 0.04)
+    ]));
+    cadMeshes.hammer = uploadMesh(mergeMeshes([
+      buildSmoothCylX(-0.04, 0.04, 0.055, 0.055, 12),
+      buildBox(-0.04, 0.04, 0.0, 0.28, -0.045, 0.045),
+      buildBox(-0.02, 0.08, 0.22, 0.30, -0.05, 0.05)
+    ]));
+    cadMeshes.sear = uploadMesh(buildBox(-0.14, 0.14, -0.04, 0.07, -0.06, 0.06));
+
+    // 8. Guide Rod, Smooth 3D Helical Spring, Recoil Buffer
+    cadMeshes.guideRod = uploadMesh(buildSmoothCylX(g.recBack + g.bufLen, -0.16, 0.032, 0.032, 16));
+    cadMeshes.spring = uploadMesh(buildHelicalSpringX(15, boltR * 0.54, 0.024));
+    cadMeshes.buffer = uploadMesh(buildSmoothCylX(g.recBack, g.recBack + g.bufLen, boltR * 0.90, boltR * 0.90, 24));
+
+    // 9. Projectile (Copper Ogive) & Brass Cartridge Casing (Bottlenecked!)
+    const projLen = g.projLen;
+    cadMeshes.projectile = uploadMesh(buildRevolvedX([
+      [0.0, g.rIn * 0.88],
+      [0.09 * projLen, g.rIn * 0.95],
+      [0.52 * projLen, g.rIn * 0.95],
+      [0.74 * projLen, g.rIn * 0.74],
+      [0.90 * projLen, g.rIn * 0.38],
+      [1.00 * projLen, 0.002]
+    ], 24));
+
+    const caseLen = g.caseLen;
+    const caseR = g.rIn * 1.07;
+    cadMeshes.casing = uploadMesh(buildRevolvedX([
+      [-caseLen, caseR * 1.08],
+      [-caseLen + 0.03, caseR * 0.92],
+      [-caseLen + 0.06, caseR],
+      [-0.12, caseR * 0.97],
+      [-0.06, g.rIn * 0.98],
+      [0.02, g.rIn * 0.98]
+    ], 24));
+
+    // 10. CFD Bore Gas Column, Open-Ended Multi-Slice Muzzle Mach Plume, Brake Lateral Jets & Expanding Shockwave Sphere
+    function buildOpenConeX(r0, r1, segs, slices) {
+      const pos = [], norm = [];
+      const step = (Math.PI * 2) / segs;
+      for (let s = 0; s < slices; s++) {
+        const x0 = s / slices, x1 = (s + 1) / slices;
+        const ra = r0 + (r1 - r0) * Math.pow(x0, 0.72);
+        const rb = r0 + (r1 - r0) * Math.pow(x1, 0.72);
+        for (let i = 0; i < segs; i++) {
+          const a0 = i * step, a1 = (i + 1) * step;
+          const c0 = Math.cos(a0), s0 = Math.sin(a0), c1 = Math.cos(a1), s1 = Math.sin(a1);
+          const n0 = [0, s0, c0], n1 = [0, s1, c1];
+          pushQuadSmooth(pos, norm,
+            [x0, ra * s0, ra * c0], [x1, rb * s0, rb * c0],
+            [x1, rb * s1, rb * c1], [x0, ra * s1, ra * c1],
+            n0, n0, n1, n1
+          );
+        }
+      }
+      return { pos: new Float32Array(pos), norm: new Float32Array(norm) };
+    }
+    cadMeshes.gasCol = uploadMesh(buildGasColumnMesh(g.rIn * 0.93, 22));
+    cadMeshes.muzzlePlume = uploadMesh(buildOpenConeX(g.rIn * 0.95, g.rOut * 2.1, 24, 16));
+    cadMeshes.brakeJet = uploadMesh(buildOpenConeX(0.05, 0.24, 18, 12));
+    cadMeshes.shockSphere = uploadMesh(buildUnitSphere(16, 24));
+
+    // 11. CAD Technical Edge Overlay Lines
+    const ePos = [], eCol = [];
+    const ec = [0.46, 0.62, 0.80];
+    const addEdge = (a, b) => { ePos.push(...a, ...b); eCol.push(...ec, ...ec); };
+    if (cut) {
+      addEdge([0, chamberRout, 0], [chamberLen, chamberRout, 0]);
+      addEdge([chamberLen, chamberRout, 0], [chamberLen + taperLen, g.rOut, 0]);
+      addEdge([chamberLen + taperLen, g.rOut, 0], [g.L, g.rOut * 0.94, 0]);
+      addEdge([0, -chamberRout, 0], [chamberLen, -chamberRout, 0]);
+      addEdge([chamberLen, -chamberRout, 0], [chamberLen + taperLen, -g.rOut, 0]);
+      addEdge([chamberLen + taperLen, -g.rOut, 0], [g.L, -g.rOut * 0.94, 0]);
+      addEdge([g.recBack, g.recH, recZ], [0.18, g.recH, recZ]);
+      addEdge([g.recBack, -g.recH, recZ], [magX0, -g.recH, recZ]);
+      addEdge([g.recBack, -g.recH, recZ], [g.recBack, g.recH, recZ]);
+    }
+    edgeBuf = ePos.length ? createLineBuffer(ePos, eCol) : null;
+  }
+
+  function drawLitMesh(mesh, modelMat, vpMat, eyePos, opts) {
+    if (!mesh) return;
+    gl.useProgram(progLit);
+    const aPos = gl.getAttribLocation(progLit, 'aPos');
+    const aNorm = gl.getAttribLocation(progLit, 'aNorm');
+    gl.bindBuffer(gl.ARRAY_BUFFER, mesh.pBuf);
+    gl.enableVertexAttribArray(aPos);
+    gl.vertexAttribPointer(aPos, 3, gl.FLOAT, false, 0, 0);
+    gl.bindBuffer(gl.ARRAY_BUFFER, mesh.nBuf);
+    gl.enableVertexAttribArray(aNorm);
+    gl.vertexAttribPointer(aNorm, 3, gl.FLOAT, false, 0, 0);
+
+    const mvp = M4.multiply(vpMat, modelMat);
+    gl.uniformMatrix4fv(gl.getUniformLocation(progLit, 'uMVP'), false, mvp);
+    gl.uniformMatrix4fv(gl.getUniformLocation(progLit, 'uModel'), false, modelMat);
+    gl.uniform3fv(gl.getUniformLocation(progLit, 'uColor'), opts.color);
+    gl.uniform3fv(gl.getUniformLocation(progLit, 'uEmissive'), opts.emissive || [0, 0, 0]);
+    gl.uniform3fv(gl.getUniformLocation(progLit, 'uEyePos'), eyePos);
+    gl.uniform1f(gl.getUniformLocation(progLit, 'uMetallic'), opts.metallic ?? 0.65);
+    gl.uniform1f(gl.getUniformLocation(progLit, 'uRoughness'), opts.roughness ?? 0.35);
+    gl.uniform1f(gl.getUniformLocation(progLit, 'uAlpha'), opts.alpha ?? 1.0);
+    gl.uniform1f(gl.getUniformLocation(progLit, 'uSectionHatch'), opts.sectionHatch ? 1.0 : 0.0);
+    gl.uniform1f(gl.getUniformLocation(progLit, 'uThermalMode'), viewState.thermal ? 1.0 : 0.0);
+    gl.uniform1f(gl.getUniformLocation(progLit, 'uThermalTemp'), opts.temp ?? 26.0);
+    gl.uniform1f(gl.getUniformLocation(progLit, 'uBarrelLen'), opts.barrelLen ?? 4.0);
+    gl.uniform1f(gl.getUniformLocation(progLit, 'uIsBarrel'), opts.isBarrel ? 1.0 : 0.0);
+    gl.uniform1f(gl.getUniformLocation(progLit, 'uFresnelShell'), opts.fresnelShell ? 1.0 : 0.0);
+
+    gl.drawArrays(viewState.wireframe ? gl.LINES : gl.TRIANGLES, 0, mesh.count);
+  }
+
+  function drawGasMesh(mesh, modelMat, vpMat, pressureRatio, mode, alpha, timeS) {
+    if (!mesh) return;
+    gl.useProgram(progGas);
+    const aPos = gl.getAttribLocation(progGas, 'aPos');
+    const aNorm = gl.getAttribLocation(progGas, 'aNorm');
+    gl.bindBuffer(gl.ARRAY_BUFFER, mesh.pBuf);
+    gl.enableVertexAttribArray(aPos);
+    gl.vertexAttribPointer(aPos, 3, gl.FLOAT, false, 0, 0);
+    gl.bindBuffer(gl.ARRAY_BUFFER, mesh.nBuf);
+    gl.enableVertexAttribArray(aNorm);
+    gl.vertexAttribPointer(aNorm, 3, gl.FLOAT, false, 0, 0);
+
+    gl.uniformMatrix4fv(gl.getUniformLocation(progGas, 'uMVP'), false, M4.multiply(vpMat, modelMat));
+    gl.uniform1f(gl.getUniformLocation(progGas, 'uPressureRatio'), pressureRatio);
+    gl.uniform1f(gl.getUniformLocation(progGas, 'uTime'), timeS);
+    gl.uniform1f(gl.getUniformLocation(progGas, 'uMode'), mode);
+    gl.uniform1f(gl.getUniformLocation(progGas, 'uAlpha'), alpha);
+    gl.drawArrays(gl.TRIANGLES, 0, mesh.count);
+  }
+
+  function drawLines(buf, vpMat, primMode, ptSize) {
+    if (!buf || !buf.count) return;
+    gl.useProgram(progLine);
+    const aPos = gl.getAttribLocation(progLine, 'aPos');
+    const aCol = gl.getAttribLocation(progLine, 'aCol');
+    gl.bindBuffer(gl.ARRAY_BUFFER, buf.pBuf);
+    gl.enableVertexAttribArray(aPos);
+    gl.vertexAttribPointer(aPos, 3, gl.FLOAT, false, 0, 0);
+    gl.bindBuffer(gl.ARRAY_BUFFER, buf.cBuf);
+    gl.enableVertexAttribArray(aCol);
+    gl.vertexAttribPointer(aCol, 3, gl.FLOAT, false, 0, 0);
+    gl.uniformMatrix4fv(gl.getUniformLocation(progLine, 'uMVP'), false, vpMat);
+    gl.uniform1f(gl.getUniformLocation(progLine, 'uPointSize'), ptSize || 1.0);
+    gl.drawArrays(primMode || gl.LINES, 0, buf.count);
+  }
+
+  // =========================================================================
+  // 6. 3D CAD SCENE RENDER & 2D PROJECTED CAD DIMENSIONS/CALLOUTS
+  // =========================================================================
+  function render3D(sample) {
+    if (!gl) return;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const cw = glCanvas.clientWidth, ch = glCanvas.clientHeight;
+    const w = Math.floor(cw * dpr), h = Math.floor(ch * dpr);
+    if (glCanvas.width !== w || glCanvas.height !== h) {
+      glCanvas.width = w; glCanvas.height = h;
+    }
+    gl.viewport(0, 0, w, h);
+    gl.clearColor(0, 0, 0, 0);
+    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    gl.enable(gl.DEPTH_TEST);
+    gl.enable(gl.BLEND);
+    gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+
+    const g = getGeoMetrics(params);
+    const target = [viewState.panX + g.L * 0.25, viewState.panY, 0];
+    const cp = Math.cos(viewState.pitch), sp = Math.sin(viewState.pitch);
+    const cy = Math.cos(viewState.yaw), sy = Math.sin(viewState.yaw);
+    const eye = [
+      target[0] + viewState.distance * cp * sy,
+      target[1] + viewState.distance * sp,
+      target[2] + viewState.distance * cp * cy
+    ];
+
+    const proj = M4.perspective(0.60, Math.max(0.1, w / Math.max(1, h)), 0.1, 90.0);
+    const view = M4.lookAt(eye, target, [0, 1, 0]);
+    const vp = M4.multiply(proj, view);
+
+    drawLines(gridBuf, vp, gl.LINES, 1);
+    drawLines(axisBuf, vp, gl.LINES, 1);
+
+    const tMs = sample ? sample.tMs : 0;
+    const Fmount = sample ? sample.Fmount_N : 0;
+    const recoilNorm = Math.min(1.0, Fmount / Math.max(600, simResult ? simResult.summary.peakMountForce : 1500));
+    const asmMat = M4.multiply(M4.translate(-recoilNorm * 0.13, 0, 0), M4.rotateZ(recoilNorm * 0.028));
+
+    const pRatio = sample ? Math.min(1, sample.P_MPa / params.Pmax) : 0;
+    const T_ch = sample ? sample.T_ch : 22.0;
+    const T_rec = 22.0 + (T_ch - 22.0) * 0.32;
+    const T_bolt = 22.0 + (T_ch - 22.0) * 0.56;
+
+    // 1. Barrel + Cutaway Section Hatch + Polished Rifling
+    drawLitMesh(cadMeshes.barrel, asmMat, vp, eye, {
+      color: [0.34, 0.39, 0.46], metallic: 0.88, roughness: 0.28,
+      temp: T_ch, barrelLen: g.L, isBarrel: true,
+      emissive: [pRatio * 0.08, pRatio * 0.02, 0]
+    });
+    if (viewState.cutaway) {
+      drawLitMesh(cadMeshes.barrelSection, asmMat, vp, eye, {
+        color: [0.56, 0.62, 0.70], metallic: 0.55, roughness: 0.42,
+        sectionHatch: true, temp: T_ch, barrelLen: g.L, isBarrel: true
+      });
+    }
+    drawLitMesh(cadMeshes.rifling, asmMat, vp, eye, {
+      color: [0.76, 0.82, 0.88], metallic: 0.95, roughness: 0.16,
+      temp: T_ch * 1.05, barrelLen: g.L, isBarrel: true
+    });
+
+    // 2. Gas Block, Gas Tube, Gas Piston & Gas Pulse Glow
+    const gasY = g.rOut + 0.24;
+    drawLitMesh(cadMeshes.gasBlock, asmMat, vp, eye, { color: [0.24, 0.28, 0.34], metallic: 0.78, roughness: 0.38, temp: T_ch * 0.85 });
+    const gasTubeMat = M4.multiply(asmMat, M4.translate(0, gasY, 0));
+    drawLitMesh(cadMeshes.gasTube, gasTubeMat, vp, eye, { color: [0.72, 0.76, 0.82], metallic: 0.92, roughness: 0.22, temp: T_ch * 0.78 });
+
+    const xbWorld = (sample ? sample.xb_mm : (params.mode === 'open' ? params.stroke : 0)) * AXIAL_SCALE;
+    const pistonMat = M4.multiply(asmMat, M4.translate(g.xGas - 0.36 - Math.min(xbWorld, 0.42), gasY, 0));
+    drawLitMesh(cadMeshes.gasPiston, pistonMat, vp, eye, { color: [0.80, 0.74, 0.56], metallic: 0.90, roughness: 0.24, temp: T_ch * 0.72 });
+
+    // 3. Parametric Muzzle Brake
+    if (g.brakeLen > 0 && cadMeshes.muzzleBrake) {
+      drawLitMesh(cadMeshes.muzzleBrake, asmMat, vp, eye, { color: [0.22, 0.25, 0.30], metallic: 0.85, roughness: 0.32, temp: T_ch * 0.65 });
+      if (viewState.cutaway && cadMeshes.brakeSection) {
+        drawLitMesh(cadMeshes.brakeSection, asmMat, vp, eye, { color: [0.50, 0.56, 0.64], metallic: 0.5, roughness: 0.4, sectionHatch: true, temp: T_ch * 0.65 });
+      }
+    }
+
+    // 4. Receiver Housing & Magazine
+    drawLitMesh(cadMeshes.receiver, asmMat, vp, eye, { color: [0.19, 0.23, 0.29], metallic: 0.52, roughness: 0.48, temp: T_rec });
+    if (viewState.cutaway && cadMeshes.receiverSection) {
+      drawLitMesh(cadMeshes.receiverSection, asmMat, vp, eye, { color: [0.48, 0.54, 0.62], metallic: 0.4, roughness: 0.45, sectionHatch: true, temp: T_rec });
+    }
+    drawLitMesh(cadMeshes.magazine, asmMat, vp, eye, { color: [0.16, 0.19, 0.24], metallic: 0.45, roughness: 0.54, temp: 26 });
+
+    // Stacked live brass cartridges inside cutaway magazine!
+    const shotsFired = sample ? (sample.shotNum - 1) : 0;
+    const remRounds = Math.max(0, 5 - shotsFired);
+    const magRoundX = -0.17; // centers casing [-caseLen..0] + projectile [0..projLen] inside [-0.62..0.14]
+    for (let r = 0; r < remRounds; r++) {
+      const yRound = -g.recH - 0.15 - r * Math.max(0.15, g.rIn * 2.25);
+      if (yRound < -g.recH - 0.84) break;
+      const rMat = M4.multiply(asmMat, M4.multiply(M4.translate(magRoundX, yRound, -0.02), M4.rotateZ(0.06)));
+      drawLitMesh(cadMeshes.casing, rMat, vp, eye, { color: [0.88, 0.72, 0.30], metallic: 0.92, roughness: 0.20, temp: 26 });
+      drawLitMesh(cadMeshes.projectile, rMat, vp, eye, { color: [0.85, 0.50, 0.22], metallic: 0.90, roughness: 0.22, temp: 26 });
+    }
+
+    // 5. Animated Fire Control Group: Trigger, Hammer (Closed) / Sear (Open)
+    const trigPull = sample && sample.tMs > 0.1 && sample.tMs < (simResult.summary.totalMs - 25) ? 0.28 : 0.0;
+    const trigMat = M4.multiply(asmMat, M4.multiply(M4.translate(-1.02, -g.recH - 0.04, 0), M4.rotateZ(-trigPull)));
+    drawLitMesh(cadMeshes.trigger, trigMat, vp, eye, { color: [0.62, 0.68, 0.74], metallic: 0.86, roughness: 0.25, temp: 28 });
+
+    if (params.mode === 'closed') {
+      const hAng = (sample ? sample.hammerAngle : 1.0) * 1.15;
+      const hamMat = M4.multiply(asmMat, M4.multiply(M4.translate(-g.boltLen - 0.12, -g.recH + 0.09, -0.04), M4.rotateZ(hAng)));
+      drawLitMesh(cadMeshes.hammer, hamMat, vp, eye, { color: [0.82, 0.44, 0.16], metallic: 0.84, roughness: 0.28, temp: 34 });
+    } else {
+      const sDrop = (sample ? sample.searDrop : 0.0) * 0.12;
+      const searX = -g.stroke - g.boltLen * 0.45;
+      const searMat = M4.multiply(asmMat, M4.translate(searX, -g.recH + 0.12 - sDrop, -0.02));
+      drawLitMesh(cadMeshes.sear, searMat, vp, eye, { color: [0.95, 0.64, 0.12], metallic: 0.82, roughness: 0.28, temp: 34 });
+    }
+
+    // 6. Guide Rod, Buffer, Bolt Carrier & Compressing 3D Helical Spring
+    drawLitMesh(cadMeshes.guideRod, asmMat, vp, eye, { color: [0.64, 0.70, 0.76], metallic: 0.92, roughness: 0.18, temp: T_rec });
+    drawLitMesh(cadMeshes.buffer, asmMat, vp, eye, { color: [0.86, 0.44, 0.09], metallic: 0.18, roughness: 0.65, temp: 32 });
+
+    const boltMat = M4.multiply(asmMat, M4.translate(-xbWorld, 0, 0));
+    drawLitMesh(cadMeshes.bolt, boltMat, vp, eye, { color: [0.74, 0.80, 0.86], metallic: 0.92, roughness: 0.20, temp: T_bolt });
+
+    const springStart = g.recBack + g.bufLen;
+    const springLen = Math.max(0.08, (-xbWorld - g.boltLen) - springStart);
+    const springMat = M4.multiply(asmMat, M4.multiply(M4.translate(springStart, 0, 0), M4.scale(springLen, 1, 1)));
+    drawLitMesh(cadMeshes.spring, springMat, vp, eye, { color: [0.82, 0.72, 0.44], metallic: 0.90, roughness: 0.24, temp: T_rec });
+
+    // 7. Chambered Casing (flush with bolt face!) & 3D Ejected Brass Casings
+    if (simResult && simResult.shotEvents.length) {
+      const curShotIdx = sample ? sample.shotNum : 1;
+      const curEv = simResult.shotEvents[curShotIdx - 1];
+      if (curEv && tMs < curEv.tEjectMs) {
+        const extractOffset = tMs >= curEv.tIgnMs ? Math.min(xbWorld, g.caseLen * 0.9) : (params.mode === 'open' ? xbWorld * 0.55 : 0);
+        const caseMat = M4.multiply(asmMat, M4.translate(g.caseLen - extractOffset, 0, 0));
+        drawLitMesh(cadMeshes.casing, caseMat, vp, eye, { color: [0.92, 0.74, 0.28], metallic: 0.95, roughness: 0.16, temp: T_ch * 0.92 });
+      }
+      for (const ev of simResult.shotEvents) {
+        if (tMs >= ev.tEjectMs && tMs < ev.tEjectMs + 180) {
+          const dtEj = (tMs - ev.tEjectMs) / 1000.0;
+          const ejX = -0.18 - dtEj * 2.8;
+          const ejY = 0.12 + dtEj * 6.8 - 0.5 * 9.81 * 2.8 * dtEj * dtEj;
+          const ejZ = 0.22 + dtEj * 7.2;
+          let ejMat = M4.multiply(asmMat, M4.translate(ejX, ejY, ejZ));
+          ejMat = M4.multiply(ejMat, M4.rotateZ(dtEj * 38.0));
+          ejMat = M4.multiply(ejMat, M4.rotateY(dtEj * 22.0));
+          drawLitMesh(cadMeshes.casing, ejMat, vp, eye, { color: [0.95, 0.78, 0.30], metallic: 0.96, roughness: 0.15, temp: T_ch * 0.85 });
+        }
+      }
+    }
+
+    // 8. Projectile (seated in brass casing mouth at xp=0, travels smoothly down rifled bore -> exits at g.L!)
+    const xpWorld = (sample ? sample.xp_mm : 0) * AXIAL_SCALE;
+    const seatX = g.caseLen * 0.92;
+    const xpVisual = xpWorld <= g.L
+      ? seatX + (xpWorld / Math.max(0.1, g.L)) * (g.L - seatX)
+      : g.L + (xpWorld - g.L);
+    if (xpVisual < g.L + g.brakeLen + 3.8) {
+      const projMat = M4.multiply(asmMat, M4.translate(xpVisual, 0, 0));
+      drawLitMesh(cadMeshes.projectile, projMat, vp, eye, { color: [0.90, 0.54, 0.22], metallic: 0.92, roughness: 0.20, temp: T_ch * 0.9 });
+    }
+
+    // 9. CAD Crease Edge Lines Overlay
+    if (edgeBuf && !viewState.wireframe) {
+      drawLines(edgeBuf, M4.multiply(vp, asmMat), gl.LINES, 1);
+    }
+
+    // 10. CFD High-Pressure Bore Gas Gradient + Vertical Gas Port & Horizontal Gas Tube Pulse
+    if (sample && sample.P_MPa > 1.0) {
+      const gasStart = Math.max(-xbWorld, 0.04);
+      const gasLen = Math.max(0.08, Math.min(xpVisual, g.L) - gasStart);
+      const gasMat = M4.multiply(asmMat, M4.multiply(M4.translate(gasStart, 0, 0), M4.scale(gasLen, 1, 1)));
+      drawGasMesh(cadMeshes.gasCol, gasMat, vp, pRatio, 0.0, 0.88, tMs * 0.01);
+    }
+    if (sample && sample.gasPulse > 0.06) {
+      const gp = sample.gasPulse;
+      const gpOpts = {
+        color: [1.0, 0.65, 0.15], emissive: [gp * 0.95, gp * 0.45, gp * 0.08],
+        metallic: 0.0, roughness: 1.0, alpha: gp * 0.88, temp: 260
+      };
+      drawLitMesh(cadMeshes.gasPortVertGlow, asmMat, vp, eye, gpOpts);
+      drawLitMesh(cadMeshes.gasTubeGlow, gasTubeMat, vp, eye, gpOpts);
+    }
+
+    // 11. Supersonic Muzzle Blast: Mach Shock Diamonds + Brake Side Jets + Shockwave Shell + Sparks!
+    if (simResult && sample) {
+      for (const ev of simResult.shotEvents) {
+        const dtExit = tMs - ev.tExitMs;
+        if (dtExit >= 0 && dtExit < 2.4) {
+          const u = dtExit / 2.4;
+          const fade = Math.pow(1 - u, 1.45);
+          const brakeFrac = (params.brakeEff || 0) / 100;
+          const muzzleX = g.L + g.brakeLen;
+
+          gl.depthMask(false);
+
+          // Primary axial Mach shock diamond plume (reduced when muzzle brake redirects gas sideways!)
+          const fwdScale = 1.0 - brakeFrac * 0.52;
+          const plumeLen = (0.32 + u * 1.95) * fwdScale;
+          const plumeRad = (0.72 + u * 1.05) * (0.8 + 0.2 * fwdScale);
+          const plumeMat = M4.multiply(asmMat, M4.multiply(M4.translate(muzzleX, 0, 0), M4.scale(plumeLen, plumeRad, plumeRad)));
+          drawGasMesh(cadMeshes.muzzlePlume, plumeMat, vp, 1.0, 1.0, 0.78 * fade, tMs * 0.05);
+
+          // Lateral Muzzle Brake Baffle Jets (+Z and -Z swept slightly rearward!)
+          if (brakeFrac > 0.01) {
+            const jetLen = (0.35 + u * 1.45) * (0.45 + brakeFrac * 1.15);
+            const jetR = 0.65 + u * 0.85;
+            const bx = g.L + g.brakeLen * 0.48;
+            // +Z side jet (angled 20 deg rearward)
+            let j1 = M4.multiply(asmMat, M4.translate(bx, 0, g.rOut * 1.1));
+            j1 = M4.multiply(j1, M4.rotateY(-Math.PI * 0.60));
+            j1 = M4.multiply(j1, M4.scale(jetLen, jetR, jetR));
+            drawGasMesh(cadMeshes.brakeJet, j1, vp, 1.0, 1.0, 0.72 * fade, tMs * 0.06);
+            // -Z side jet
+            let j2 = M4.multiply(asmMat, M4.translate(bx, 0, -g.rOut * 1.1));
+            j2 = M4.multiply(j2, M4.rotateY(Math.PI * 0.60));
+            j2 = M4.multiply(j2, M4.scale(jetLen, jetR, jetR));
+            drawGasMesh(cadMeshes.brakeJet, j2, vp, 1.0, 1.0, 0.72 * fade, tMs * 0.06);
+          }
+
+          // Expanding Schlieren Spherical Pressure Shockwave Ring
+          const waveR = 0.22 + u * 2.05;
+          const waveMat = M4.multiply(asmMat, M4.multiply(M4.translate(muzzleX + 0.14, 0, 0), M4.scale(waveR, waveR, waveR)));
+          drawLitMesh(cadMeshes.shockSphere, waveMat, vp, eye, {
+            color: [0.65, 0.90, 1.0], alpha: 0.55 * Math.pow(1 - u, 1.5), fresnelShell: true
+          });
+
+          // High-velocity incandescent muzzle spark streaks (velocity-aligned lines)
+          const sPos = [], sCol = [];
+          for (const spk of SPARK_SEEDS) {
+            const dist = u * 2.65 * spk.speed * fwdScale;
+            const tail = Math.max(0, dist - 0.18 * spk.speed);
+            sPos.push(
+              muzzleX + tail, tail * spk.spread * spk.sa, tail * spk.spread * spk.ca,
+              muzzleX + dist, dist * spk.spread * spk.sa, dist * spk.spread * spk.ca
+            );
+            sCol.push(1.0, 0.42 * fade, 0.06,  1.0, 0.92 * fade + 0.08, 0.48 * fade);
+          }
+          gl.bindBuffer(gl.ARRAY_BUFFER, sparkBuf.pBuf);
+          gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(sPos), gl.DYNAMIC_DRAW);
+          gl.bindBuffer(gl.ARRAY_BUFFER, sparkBuf.cBuf);
+          gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(sCol), gl.DYNAMIC_DRAW);
+          sparkBuf.count = SPARK_SEEDS.length * 2;
+          drawLines(sparkBuf, M4.multiply(vp, asmMat), gl.LINES, 1.0);
+
+          gl.depthMask(true);
+        }
+      }
+    }
+
+    // 12. 2D Projected Engineering CAD Dimension & Callout Overlay
+    renderCadOverlay(M4.multiply(vp, asmMat), g, cw, ch, dpr);
+  }
+
+  function renderCadOverlay(mvp, g, w, h, dpr) {
+    const ow = Math.floor(w * dpr), oh = Math.floor(h * dpr);
+    if (overlayCanvas.width !== ow || overlayCanvas.height !== oh) {
+      overlayCanvas.width = ow; overlayCanvas.height = oh;
+    }
+    const ctx = overlayCanvas.getContext('2d');
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, w, h);
+
+    if (!viewState.labels) return;
+
+    const P = (x, y, z) => M4.projectPoint([x, y, z], mvp, w, h);
+
+    function drawDimLine(pA, pB, label, color) {
+      if (!pA || !pB) return;
+      ctx.save();
+      ctx.strokeStyle = color;
+      ctx.fillStyle = color;
+      ctx.lineWidth = 1.1;
+      ctx.beginPath();
+      ctx.moveTo(pA.x, pA.y);
+      ctx.lineTo(pB.x, pB.y);
+      ctx.stroke();
+
+      const ang = Math.atan2(pB.y - pA.y, pB.x - pA.x);
+      const tick = (pt, dir) => {
+        ctx.beginPath();
+        ctx.moveTo(pt.x, pt.y);
+        ctx.lineTo(pt.x + Math.cos(ang + dir * 2.65) * 6, pt.y + Math.sin(ang + dir * 2.65) * 6);
+        ctx.moveTo(pt.x, pt.y);
+        ctx.lineTo(pt.x + Math.cos(ang - dir * 2.65) * 6, pt.y + Math.sin(ang - dir * 2.65) * 6);
+        ctx.stroke();
+      };
+      tick(pA, -1);
+      tick(pB, 1);
+
+      const mx = (pA.x + pB.x) * 0.5, my = (pA.y + pB.y) * 0.5;
+      ctx.font = '600 10px ui-monospace, Menlo, monospace';
+      const tw = ctx.measureText(label).width;
+      ctx.fillStyle = 'rgba(12, 16, 21, 0.88)';
+      ctx.fillRect(mx - tw / 2 - 4, my - 9, tw + 8, 15);
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 0.75;
+      ctx.strokeRect(mx - tw / 2 - 4, my - 9, tw + 8, 15);
+      ctx.fillStyle = color;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(label, mx, my - 1);
+      ctx.restore();
+    }
+
+    function drawCallout(worldPt, dx, dy, text, accent) {
+      const p0 = P(worldPt[0], worldPt[1], worldPt[2]);
+      if (!p0 || p0.x < 10 || p0.x > w - 10 || p0.y < 10 || p0.y > h - 10) return;
+      const p1 = { x: p0.x + dx, y: p0.y + dy };
+      ctx.save();
+      ctx.strokeStyle = accent;
+      ctx.lineWidth = 1.0;
+      ctx.beginPath();
+      ctx.arc(p0.x, p0.y, 2.5, 0, Math.PI * 2);
+      ctx.fillStyle = accent;
+      ctx.fill();
+      ctx.beginPath();
+      ctx.moveTo(p0.x, p0.y);
+      ctx.lineTo(p1.x, p1.y);
+      ctx.stroke();
+
+      ctx.font = '600 10px -apple-system, BlinkMacSystemFont, sans-serif';
+      const tw = ctx.measureText(text).width;
+      const alignRight = dx < 0;
+      const bx = alignRight ? p1.x - tw - 8 : p1.x;
+      ctx.fillStyle = 'rgba(12, 16, 21, 0.84)';
+      ctx.fillRect(bx, p1.y - 8, tw + 8, 15);
+      ctx.fillStyle = '#e6edf5';
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(text, bx + 4, p1.y - 0.5);
+      ctx.restore();
+    }
+
+    // Continuous Top CAD Engineering Dimension Chain (Zero overlap with magazine!)
+    const yDimTop = g.recH + 0.54;
+    drawDimLine(P(-g.stroke, yDimTop, 0), P(0, yDimTop, 0), `Strok = ${params.stroke} mm`, '#10b981');
+    drawDimLine(P(0, yDimTop, 0), P(g.L, yDimTop, 0), `L = ${params.L} mm`, '#38bdf8');
+
+    // Key Mechanical Part Callouts (cleanly spaced!)
+    drawCallout([g.xGas, g.rOut + 0.30, 0], 18, -26, 'Gaz Bloğu & Piston', '#fbbf24');
+    drawCallout([g.L * 0.38, -g.rOut, 0], 16, 28, `Yivli Namlu (Ø${params.d.toFixed(2)} mm)`, '#7dd3fc');
+    drawCallout([g.recBack + g.bufLen + 0.25, 0.08, 0], -18, -34, '3D Geri Getirme Yayı', '#e2c078');
+    drawCallout([-0.24, -g.recH - 0.72, 0], -24, 18, 'Şarjör & Mühimmat', '#94a3b8');
+    if (g.brakeLen > 0) {
+      drawCallout([g.L + g.brakeLen * 0.5, -g.rOut * 1.25, 0], 14, 28, `Namlu Freni (${params.brakeEff}%)`, '#fb923c');
+    }
+  }
+
+  // =========================================================================
+  // 7. 2D ENGINEERING CHARTS (5 TABS: P(t), P(x), Recoil, Compare, External)
+  // =========================================================================
+  const chartCanvas = document.getElementById('chartCanvas');
+  const compareCanvas = document.getElementById('compareCanvas');
+  const extCanvas = document.getElementById('extCanvas');
+
+  function prepCanvas(canvas) {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const w = Math.max(100, Math.floor(canvas.clientWidth * dpr));
+    const h = Math.max(80, Math.floor(canvas.clientHeight * dpr));
+    if (canvas.width !== w || canvas.height !== h) {
+      canvas.width = w; canvas.height = h;
+    }
+    const ctx = canvas.getContext('2d');
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    return { ctx, w: canvas.clientWidth, h: canvas.clientHeight };
+  }
+
+  function drawDualPlot(canvas, cfg) {
+    const { ctx, w, h } = prepCanvas(canvas);
+    ctx.clearRect(0, 0, w, h);
+
+    const padL = 52, padR = 54, padT = 22, padB = 26;
+    const pw = Math.max(40, w - padL - padR);
+    const ph = Math.max(40, h - padT - padB);
+
+    ctx.strokeStyle = '#1f2836';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    for (let i = 0; i <= 4; i++) {
+      const y = padT + (ph * i) / 4;
+      ctx.moveTo(padL, y); ctx.lineTo(padL + pw, y);
+    }
+    for (let i = 0; i <= 5; i++) {
+      const x = padL + (pw * i) / 5;
+      ctx.moveTo(x, padT); ctx.lineTo(x, padT + ph);
+    }
+    ctx.stroke();
+
+    ctx.strokeStyle = '#334155';
+    ctx.strokeRect(padL, padT, pw, ph);
+
+    const xMin = cfg.xMin, xMax = Math.max(cfg.xMin + 1e-6, cfg.xMax);
+    const y1Min = cfg.y1Min ?? 0, y1Max = Math.max(y1Min + 1e-6, cfg.y1Max);
+    const y2Min = cfg.y2Min ?? 0, y2Max = Math.max(y2Min + 1e-6, cfg.y2Max);
+
+    const mapX = (x) => padL + ((x - xMin) / (xMax - xMin)) * pw;
+    const mapY1 = (y) => padT + ph - ((y - y1Min) / (y1Max - y1Min)) * ph;
+    const mapY2 = (y) => padT + ph - ((y - y2Min) / (y2Max - y2Min)) * ph;
+
+    // Optional zero line for signed Y1 (e.g. trajectory drop)
+    if (y1Min < 0 && y1Max > 0) {
+      const y0 = mapY1(0);
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.35)';
+      ctx.setLineDash([4, 4]);
+      ctx.beginPath(); ctx.moveTo(padL, y0); ctx.lineTo(padL + pw, y0); ctx.stroke();
+      ctx.setLineDash([]);
+    }
+
+    if (cfg.series1 && cfg.series1.length > 1) {
+      ctx.beginPath();
+      cfg.series1.forEach((pt, idx) => {
+        const px = mapX(pt[0]), py = mapY1(pt[1]);
+        if (idx === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      });
+      ctx.strokeStyle = cfg.color1;
+      ctx.lineWidth = 2;
+      ctx.stroke();
+    }
+
+    if (cfg.series2 && cfg.series2.length > 1) {
+      ctx.beginPath();
+      cfg.series2.forEach((pt, idx) => {
+        const px = mapX(pt[0]), py = mapY2(pt[1]);
+        if (idx === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      });
+      ctx.strokeStyle = cfg.color2;
+      ctx.lineWidth = 2;
+      ctx.stroke();
+    }
+
+    if (cfg.cursorX !== undefined && cfg.cursorX >= xMin && cfg.cursorX <= xMax) {
+      const cx = mapX(cfg.cursorX);
+      ctx.strokeStyle = 'rgba(230, 237, 245, 0.80)';
+      ctx.lineWidth = 1.25;
+      ctx.setLineDash([3, 3]);
+      ctx.beginPath(); ctx.moveTo(cx, padT); ctx.lineTo(cx, padT + ph); ctx.stroke();
+      ctx.setLineDash([]);
+    }
+
+    ctx.font = '10px ui-monospace, Menlo, monospace';
+    ctx.fillStyle = '#8b9bb0';
+    ctx.textAlign = 'center';
+    for (let i = 0; i <= 5; i++) {
+      const xv = xMin + ((xMax - xMin) * i) / 5;
+      ctx.fillText(xv.toFixed(cfg.xDecimals ?? 1), padL + (pw * i) / 5, padT + ph + 13);
+    }
+    ctx.fillText(cfg.xLabel, padL + pw * 0.5, h - 3);
+
+    ctx.textAlign = 'right';
+    ctx.fillStyle = cfg.color1;
+    for (let i = 0; i <= 4; i++) {
+      const yv = y1Min + ((y1Max - y1Min) * (4 - i)) / 4;
+      ctx.fillText(yv.toFixed(cfg.y1Decimals ?? 0), padL - 6, padT + (ph * i) / 4 + 3);
+    }
+
+    if (cfg.label2) {
+      ctx.textAlign = 'left';
+      ctx.fillStyle = cfg.color2;
+      for (let i = 0; i <= 4; i++) {
+        const yv = y2Min + ((y2Max - y2Min) * (4 - i)) / 4;
+        ctx.fillText(yv.toFixed(cfg.y2Decimals ?? 0), padL + pw + 6, padT + (ph * i) / 4 + 3);
+      }
+    }
+
+    ctx.textAlign = 'left';
+    ctx.font = '600 10.5px -apple-system, BlinkMacSystemFont, sans-serif';
+    ctx.fillStyle = cfg.color1;
+    ctx.fillText('● ' + cfg.label1, padL + 4, 14);
+    if (cfg.label2) {
+      ctx.textAlign = 'right';
+      ctx.fillStyle = cfg.color2;
+      ctx.fillText('● ' + cfg.label2, padL + pw - 4, 14);
+    }
+  }
+
+  function renderCharts(sample) {
+    if (!simResult) return;
+    const cmpOverlay = document.getElementById('compareOverlay');
+    const extOverlay = document.getElementById('extOverlay');
+    const sub = document.getElementById('chartSubtitle');
+
+    cmpOverlay.classList.remove('visible');
+    extOverlay.classList.remove('visible');
+
+    if (viewState.activeTab === 'compare') {
+      cmpOverlay.classList.add('visible');
+      sub.textContent = 'Aynı geometri & balistik parametrelerle Open-Bolt vs Closed-Bolt geri tepme + termal farkı';
+      renderCompareView();
+      return;
+    }
+
+    if (viewState.activeTab === 'ext') {
+      extOverlay.classList.add('visible');
+      const eb = simResult.externalBallistics;
+      sub.textContent = `100 m sıfırlama · C_d≈${eb.baseCd.toFixed(2)} · Süpersonik Menzil (M>1): ${eb.supersonicRangeM.toFixed(0)} m`;
+      renderExternalBallisticsView();
+      return;
+    }
+
+    const s = simResult.summary;
+    if (viewState.activeTab === 'pt') {
+      sub.textContent = `1. atış iç balistik penceresi (${s.tIgnMs.toFixed(2)} ms → ${(s.tExitMs + 1.4).toFixed(2)} ms)`;
+      const tStart = Math.max(0, s.tIgnMs - 0.15);
+      const tEnd = s.tExitMs + 1.4;
+      const filt = simResult.frames.filter(f => f.tMs >= tStart && f.tMs <= tEnd);
+      drawDualPlot(chartCanvas, {
+        xMin: tStart, xMax: tEnd, xDecimals: 2, xLabel: 'Zaman t (ms)',
+        y1Max: params.Pmax * 1.12, y1Decimals: 0, color1: '#f59e0b', label1: 'Gaz Basıncı P(t) [MPa]',
+        y2Max: s.v0 * 1.12, y2Decimals: 0, color2: '#38bdf8', label2: 'Çekirdek Hızı v(t) [m/s]',
+        series1: filt.map(f => [f.tMs, f.P_MPa]),
+        series2: filt.map(f => [f.tMs, f.vp_ms]),
+        cursorX: sample ? sample.tMs : tStart
+      });
+    } else if (viewState.activeTab === 'px') {
+      sub.textContent = `Namlu boyunca (0 → ${params.L} mm) politropik gaz genleşmesi ve hız profili`;
+      const ib = simResult.inBoreSamples;
+      drawDualPlot(chartCanvas, {
+        xMin: 0, xMax: params.L, xDecimals: 0, xLabel: 'Namlu İçi Konum x (mm)',
+        y1Max: params.Pmax * 1.12, y1Decimals: 0, color1: '#f59e0b', label1: 'Gaz Basıncı P(x) [MPa]',
+        y2Max: s.v0 * 1.12, y2Decimals: 0, color2: '#38bdf8', label2: 'Çekirdek Hızı v(x) [m/s]',
+        series1: ib.map(f => [f.x_mm, f.P_MPa]),
+        series2: ib.map(f => [f.x_mm, f.v_ms]),
+        cursorX: sample ? Math.min(sample.xp_mm, params.L) : 0
+      });
+    } else if (viewState.activeTab === 'recoil') {
+      sub.textContent = `${simResult.totalShots} atışlık kütle-yay-sönümleyici (RK4) geri tepme F(t) ve sürgü x_b(t)`;
+      drawDualPlot(chartCanvas, {
+        xMin: 0, xMax: s.totalMs, xDecimals: 0, xLabel: 'Zaman t (ms)',
+        y1Max: Math.max(500, s.peakMountForce * 1.15), y1Decimals: 0, color1: '#ef4444', label1: 'İletilen Kuvvet F(t) [N]',
+        y2Max: params.stroke * 1.15, y2Decimals: 0, color2: '#10b981', label2: 'Sürgü Konumu x_b(t) [mm]',
+        series1: simResult.frames.map(f => [f.tMs, f.Fmount_N]),
+        series2: simResult.frames.map(f => [f.tMs, f.xb_mm]),
+        cursorX: sample ? sample.tMs : 0
+      });
+    }
+  }
+
+  function renderCompareView() {
+    if (!compareResults) {
+      compareResults = {
+        closed: runSimulation(params, 'closed', 1),
+        open: runSimulation(params, 'open', 1)
+      };
+    }
+    const cl = compareResults.closed, op = compareResults.open;
+    const maxF = Math.max(cl.summary.peakMountForce, op.summary.peakMountForce, 500) * 1.15;
+    const clSeries = cl.frames.filter(f => f.tMs >= cl.summary.tIgnMs - 2).map(f => [f.tMs - cl.summary.tIgnMs, f.Fmount_N]);
+    const opSeries = op.frames.filter(f => f.tMs >= op.summary.tIgnMs - 2).map(f => [f.tMs - op.summary.tIgnMs, f.Fmount_N]);
+
+    drawDualPlot(compareCanvas, {
+      xMin: -2, xMax: 85, xDecimals: 0, xLabel: 'Ateşlemeye Göre Zaman (t − t_ign) [ms]',
+      y1Max: maxF, y1Decimals: 0, color1: '#38bdf8', label1: 'Closed-Bolt F(t) [N]',
+      y2Max: maxF, y2Decimals: 0, color2: '#f59e0b', label2: 'Open-Bolt F(t) [N]',
+      series1: clSeries, series2: opSeries
+    });
+
+    const peakDiffPct = ((op.summary.peakMountForce - cl.summary.peakMountForce) / Math.max(1, cl.summary.peakMountForce)) * 100;
+    document.getElementById('compareTableBody').innerHTML = `
+      <tr><td>Tetik Gecikmesi</td><td class="c-closed">${cl.summary.lockTimeMs.toFixed(1)} ms</td><td class="c-open">${op.summary.lockTimeMs.toFixed(1)} ms</td></tr>
+      <tr><td>İleri Sürgü p_fwd</td><td class="c-closed">0.00 N·s</td><td class="c-open">${op.summary.forwardMomentum.toFixed(2)} N·s</td></tr>
+      <tr><td>Tepe Kuvvet F_max</td><td class="c-closed">${cl.summary.peakMountForce.toFixed(0)} N</td><td class="c-open">${op.summary.peakMountForce.toFixed(0)} N</td></tr>
+      <tr><td>API Kuvvet Farkı</td><td colspan="2" style="text-align:right; color:${peakDiffPct <= 0 ? '#34d399' : '#fbbf24'}; font-weight:700;">${peakDiffPct >= 0 ? '+' : ''}${peakDiffPct.toFixed(1)}%</td></tr>
+      <tr><td>Yatak Sıcaklığı</td><td class="c-closed">${cl.summary.T_chamberEnd.toFixed(0)} °C</td><td class="c-open">${op.summary.T_chamberEnd.toFixed(0)} °C</td></tr>
+      <tr><td>Cook-Off Eşiği</td><td class="c-closed">${cl.summary.safeBurstRounds} atış</td><td class="c-open">Açık Yatak (Yok)</td></tr>
+    `;
+  }
+
+  function renderExternalBallisticsView() {
+    const eb = simResult.externalBallistics;
+    const minDrop = Math.min(-60, ...eb.samples.map(s => s.yCm)) * 1.08;
+    const maxDrop = Math.max(25, ...eb.samples.map(s => s.yCm * 1.25));
+
+    drawDualPlot(extCanvas, {
+      xMin: 0, xMax: 800, xDecimals: 0, xLabel: 'Menzil R (m)',
+      y1Min: minDrop, y1Max: maxDrop, y1Decimals: 0, color1: '#10b981', label1: 'Düşüş y(R) [cm]',
+      y2Min: 0, y2Max: simResult.summary.v0 * 1.1, y2Decimals: 0, color2: '#38bdf8', label2: 'Kalan Hız v(R) [m/s]',
+      series1: eb.samples.map(s => [s.x, s.yCm]),
+      series2: eb.samples.map(s => [s.x, s.v])
+    });
+
+    document.getElementById('extTableBody').innerHTML = eb.tableRows.map(r => `
+      <tr>
+        <td>${r.rangeM} m</td>
+        <td style="color:#38bdf8;">${r.v.toFixed(0)} m/s</td>
+        <td style="color:#10b981;">${r.dropCm >= 0 ? '+' : ''}${r.dropCm.toFixed(1)} cm</td>
+        <td>${r.Ek.toFixed(0)} J</td>
+      </tr>
+    `).join('');
+  }
+
+  // =========================================================================
+  // 8. UI SYNC, CONTROLS, CSV EXPORT & MAIN LOOP
+  // =========================================================================
+  const sliderMap = [
+    ['L', 'mm', 0], ['d', 'mm', 2], ['tw', 'mm', 1], ['stroke', 'mm', 0],
+    ['Pmax', 'MPa', 0], ['mp', 'g', 1], ['mc', 'g', 2], ['brakeEff', '%', 0],
+    ['mb', 'kg', 2], ['k', 'N/m', 0], ['c', 'N·s/m', 0], ['Msys', 'kg', 1],
+    ['preHeat', 'atış', 0]
+  ];
+
+  function formatSliderVal(key, val, unit, dec) {
+    if (key === 'brakeEff') {
+      if (val <= 0) return '0% (Fren Yok)';
+      return val >= 40 ? `${val}% (3-Odacık)` : `${val}% (2-Odacık)`;
+    }
+    return `${Number(val).toFixed(dec)} ${unit}`;
+  }
+
+  function syncSlidersFromParams() {
+    for (const [key, unit, dec] of sliderMap) {
+      document.getElementById('sl_' + key).value = params[key];
+      document.getElementById('val_' + key).textContent = formatSliderVal(key, params[key], unit, dec);
+    }
+    updateLegendBar();
+    document.getElementById('btnClosed').className = 'seg-btn' + (params.mode === 'closed' ? ' active closed-mode' : '');
+    document.getElementById('btnOpen').className = 'seg-btn' + (params.mode === 'open' ? ' active open-mode' : '');
+    document.getElementById('btnModeSingle').className = 'seg-btn' + (params.fireShots === 1 ? ' active' : '');
+    document.getElementById('btnModeBurst').className = 'seg-btn' + (params.fireShots === 3 ? ' active' : '');
+    document.getElementById('btnModeAuto').className = 'seg-btn' + (params.fireShots === 6 ? ' active' : '');
+
+    const hudMode = document.getElementById('hudModeLabel');
+    hudMode.textContent = params.mode === 'closed' ? 'CLOSED-BOLT' : 'OPEN-BOLT';
+    hudMode.className = params.mode === 'closed' ? 'c-closed' : 'c-open';
+  }
+
+  function updateLegendBar() {
+    const title = document.getElementById('legendTitle');
+    const grad = document.getElementById('legendGrad');
+    const maxEl = document.getElementById('legendMax');
+    if (viewState.thermal) {
+      title.textContent = 'Termal (FLIR)';
+      grad.className = 'legend-grad thermal';
+      maxEl.textContent = '250 °C';
+    } else {
+      title.textContent = 'Gaz Basıncı';
+      grad.className = 'legend-grad';
+      maxEl.textContent = `${params.Pmax} MPa`;
+    }
+  }
+
+  function updateKPIs() {
+    const s = simResult.summary;
+    document.getElementById('kpiV0').textContent = `${s.v0.toFixed(0)} m/s`;
+    document.getElementById('kpiMach').textContent = `Mach ${s.mach.toFixed(2)} · Δt=${s.inBoreMs.toFixed(2)} ms`;
+    document.getElementById('kpiEk').textContent = `${s.Ek.toFixed(0)} J`;
+    document.getElementById('kpiWorkErr').textContent = `İş-Enerji Δ: %${s.workErrPct.toFixed(2)}`;
+    document.getElementById('kpiRecoilI').textContent = `${s.I_total.toFixed(2)} N·s`;
+    document.getElementById('kpiRecoilE').textContent = params.brakeEff > 0
+      ? `Fren: −%${s.brakeRecoilDropPct.toFixed(1)} · E=${s.E_recoil.toFixed(1)} J`
+      : `Serbest E: ${s.E_recoil.toFixed(1)} J`;
+    document.getElementById('kpiRpm').textContent = `${s.rpm} RPM`;
+    document.getElementById('kpiPeakF').textContent = `Tepe F: ${s.peakMountForce.toFixed(0)} N · Lock ${s.lockTimeMs.toFixed(1)}ms`;
+
+    const badge = document.getElementById('kpiCycleBadge');
+    const detail = document.getElementById('kpiCycleDetail');
+    if (s.shortStroke) {
+      badge.textContent = 'Kısa Strok';
+      badge.className = 'status-badge status-warn';
+      detail.textContent = `Sürgü max ${s.maxBoltMm.toFixed(0)}/${params.stroke} mm — Yay sert veya P_max düşük`;
+    } else if (s.cookoffRisk) {
+      badge.textContent = 'COOK-OFF RİSKİ!';
+      badge.className = 'status-badge status-danger';
+      detail.textContent = `Kapalı yatak ${s.T_chamberEnd.toFixed(0)}°C > 185°C! Open-Bolt'a geçin`;
+    } else if (s.cookoffWarn) {
+      badge.textContent = 'Yüksek Isı';
+      badge.className = 'status-badge status-warn';
+      detail.textContent = `Yatak ${s.T_chamberEnd.toFixed(0)}°C · Eşik: 185°C`;
+    } else {
+      badge.textContent = params.mode === 'open' ? 'Açık · Soğuk' : 'Tam Çevrim';
+      badge.className = 'status-badge status-ok';
+      detail.textContent = `Yatak ${s.T_chamberEnd.toFixed(1)}°C · Strok ${s.maxBoltMm.toFixed(0)} mm`;
+    }
+  }
+
+  function updateHudAndScrubber(sample) {
+    if (!sample || !simResult) return;
+    document.getElementById('hudPhaseText').textContent = sample.phase;
+    document.getElementById('hudT').textContent = `${sample.shotNum}/${simResult.totalShots} · ${sample.tMs.toFixed(2)} ms`;
+    document.getElementById('hudP').textContent = `${sample.P_MPa.toFixed(1)} MPa`;
+    document.getElementById('hudV').textContent = `${sample.vp_ms.toFixed(0)} m/s`;
+    document.getElementById('hudXb').textContent = `${sample.xb_mm.toFixed(1)} mm`;
+    document.getElementById('hudF').textContent = `${sample.Fmount_N.toFixed(0)} N`;
+    document.getElementById('hudTemp').textContent = `${sample.T_ch.toFixed(1)} °C`;
+    document.getElementById('hudTemp').style.color = sample.T_ch >= 185 ? '#f87171' : (sample.T_ch >= 120 ? '#fb923c' : '#34d399');
+
+    const total = simResult.summary.totalMs;
+    document.getElementById('timeReadout').textContent = `${sample.tMs.toFixed(2)} / ${total.toFixed(1)} ms`;
+    document.getElementById('timeScrubber').value = Math.round((sample.tMs / Math.max(0.01, total)) * 1000);
+  }
+
+  function recomputeAll(autoFire) {
+    compareResults = null;
+    simResult = runSimulation(params);
+    rebuildCadGeometry();
+    updateKPIs();
+    if (autoFire) {
+      viewState.simTimeMs = 0;
+      viewState.playing = true;
+      document.getElementById('btnPlayPause').textContent = 'Duraklat';
+    } else {
+      viewState.simTimeMs = Math.min(viewState.simTimeMs, simResult.summary.totalMs);
+    }
+    const sample = sampleFrameAtTime(simResult, viewState.simTimeMs);
+    updateHudAndScrubber(sample);
+    render3D(sample);
+    renderCharts(sample);
+  }
+
+  for (const [key, unit, dec] of sliderMap) {
+    document.getElementById('sl_' + key).addEventListener('input', (e) => {
+      params[key] = parseFloat(e.target.value);
+      document.getElementById('val_' + key).textContent = formatSliderVal(key, params[key], unit, dec);
+      if (key === 'Pmax') updateLegendBar();
+      recomputeAll(false);
+    });
+  }
+
+  document.getElementById('presetSelect').addEventListener('change', (e) => {
+    const p = PRESETS[e.target.value];
+    if (!p) return;
+    Object.assign(params, p);
+    const g = getGeoMetrics(params);
+    const totalSpan = (g.L + g.brakeLen) - (g.recBack - 0.74);
+    viewState.distance = Math.max(6.4, Math.min(11.4, totalSpan * 1.12));
+    viewState.panX = ((g.L + g.brakeLen) + (g.recBack - 0.6)) * 0.36;
+    syncSlidersFromParams();
+    recomputeAll(true);
+  });
+
+  document.getElementById('btnClosed').addEventListener('click', () => { params.mode = 'closed'; syncSlidersFromParams(); recomputeAll(true); });
+  document.getElementById('btnOpen').addEventListener('click', () => { params.mode = 'open'; syncSlidersFromParams(); recomputeAll(true); });
+  document.getElementById('btnModeSingle').addEventListener('click', () => { params.fireShots = 1; syncSlidersFromParams(); recomputeAll(true); });
+  document.getElementById('btnModeBurst').addEventListener('click', () => { params.fireShots = 3; syncSlidersFromParams(); recomputeAll(true); });
+  document.getElementById('btnModeAuto').addEventListener('click', () => { params.fireShots = 6; syncSlidersFromParams(); recomputeAll(true); });
+  document.getElementById('btnFire').addEventListener('click', () => recomputeAll(true));
+
+  document.getElementById('btnPlayPause').addEventListener('click', () => {
+    if (!simResult) return;
+    if (viewState.simTimeMs >= simResult.summary.totalMs - 0.05) viewState.simTimeMs = 0;
+    viewState.playing = !viewState.playing;
+    document.getElementById('btnPlayPause').textContent = viewState.playing ? 'Duraklat' : 'Oynat';
+  });
+
+  document.getElementById('speedSelect').addEventListener('change', (e) => { viewState.playSpeed = parseFloat(e.target.value); });
+
+  document.getElementById('timeScrubber').addEventListener('input', (e) => {
+    if (!simResult) return;
+    viewState.playing = false;
+    document.getElementById('btnPlayPause').textContent = 'Oynat';
+    viewState.simTimeMs = (parseFloat(e.target.value) / 1000) * simResult.summary.totalMs;
+    const sample = sampleFrameAtTime(simResult, viewState.simTimeMs);
+    updateHudAndScrubber(sample);
+    render3D(sample);
+    renderCharts(sample);
+  });
+
+  const camPresets = {
+    iso:    { yaw: -0.46, pitch: 0.24, distance: 7.8, panX: 0.72, panY: -0.05 },
+    side:   { yaw: 0.0,   pitch: 0.01, distance: 7.0, panX: 0.75, panY: -0.08 },
+    top:    { yaw: 0.0,   pitch: 1.48, distance: 8.6, panX: 0.75, panY: 0.0 },
+    muzzle: { yaw: 1.18,  pitch: 0.16, distance: 6.4, panX: 1.35, panY: 0.0 }
+  };
+
+  document.querySelectorAll('[data-cam]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      Object.assign(viewState, camPresets[btn.dataset.cam]);
+      render3D(sampleFrameAtTime(simResult, viewState.simTimeMs));
+    });
+  });
+
+  document.getElementById('btnCutaway').addEventListener('click', (e) => {
+    viewState.cutaway = !viewState.cutaway;
+    e.target.classList.toggle('active', viewState.cutaway);
+    e.target.textContent = viewState.cutaway ? '3D Kesit: Açık' : '3D Kesit: Kapalı';
+    rebuildCadGeometry();
+    render3D(sampleFrameAtTime(simResult, viewState.simTimeMs));
+  });
+
+  document.getElementById('btnLabels').addEventListener('click', (e) => {
+    viewState.labels = !viewState.labels;
+    e.target.classList.toggle('active', viewState.labels);
+    render3D(sampleFrameAtTime(simResult, viewState.simTimeMs));
+  });
+
+  document.getElementById('btnThermal').addEventListener('click', (e) => {
+    viewState.thermal = !viewState.thermal;
+    e.target.classList.toggle('thermal-active', viewState.thermal);
+    updateLegendBar();
+    render3D(sampleFrameAtTime(simResult, viewState.simTimeMs));
+  });
+
+  document.getElementById('btnWireframe').addEventListener('click', (e) => {
+    viewState.wireframe = !viewState.wireframe;
+    e.target.classList.toggle('active', viewState.wireframe);
+    render3D(sampleFrameAtTime(simResult, viewState.simTimeMs));
+  });
+
+  document.querySelectorAll('.tab-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      viewState.activeTab = btn.dataset.tab;
+      renderCharts(sampleFrameAtTime(simResult, viewState.simTimeMs));
+    });
+  });
+
+  document.getElementById('btnCsv').addEventListener('click', () => {
+    if (!simResult) return;
+    const header = 't_ms,shot,phase,pressure_MPa,proj_pos_mm,proj_vel_ms,bolt_pos_mm,recoil_force_N,chamber_temp_C\n';
+    const rows = simResult.frames.map(f =>
+      `${f.tMs.toFixed(4)},${f.shotNum},"${f.phase}",${f.P_MPa.toFixed(3)},${f.xp_mm.toFixed(3)},${f.vp_ms.toFixed(2)},${f.xb_mm.toFixed(3)},${f.Fmount_N.toFixed(2)},${f.T_ch.toFixed(2)}`
+    ).join('\n');
+    const blob = new Blob([header + rows], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `balistik_cad_v2_${params.mode}_${params.fireShots}x_${params.d}mm.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  });
+
+  let dragMode = null, lastMx = 0, lastMy = 0;
+  glCanvas.addEventListener('contextmenu', (e) => e.preventDefault());
+  glCanvas.addEventListener('mousedown', (e) => {
+    dragMode = (e.button === 2 || e.shiftKey) ? 'pan' : 'orbit';
+    lastMx = e.clientX; lastMy = e.clientY;
+  });
+  window.addEventListener('mouseup', () => { dragMode = null; });
+  window.addEventListener('mousemove', (e) => {
+    if (!dragMode) return;
+    const dx = e.clientX - lastMx, dy = e.clientY - lastMy;
+    lastMx = e.clientX; lastMy = e.clientY;
+    if (dragMode === 'orbit') {
+      viewState.yaw -= dx * 0.008;
+      viewState.pitch = Math.max(-1.45, Math.min(1.52, viewState.pitch + dy * 0.008));
+    } else {
+      viewState.panX -= dx * 0.009;
+      viewState.panY += dy * 0.009;
+    }
+    if (!viewState.playing && simResult) render3D(sampleFrameAtTime(simResult, viewState.simTimeMs));
+  });
+  glCanvas.addEventListener('wheel', (e) => {
+    e.preventDefault();
+    viewState.distance = Math.max(2.2, Math.min(18.0, viewState.distance * (1 + Math.sign(e.deltaY) * 0.09)));
+    if (!viewState.playing && simResult) render3D(sampleFrameAtTime(simResult, viewState.simTimeMs));
+  }, { passive: false });
+
+  window.addEventListener('resize', () => {
+    if (!simResult) return;
+    const sample = sampleFrameAtTime(simResult, viewState.simTimeMs);
+    render3D(sample);
+    renderCharts(sample);
+  });
+
+  function tick(ts) {
+    if (!viewState.lastFrameTs) viewState.lastFrameTs = ts;
+    const dtRealMs = Math.min(45, ts - viewState.lastFrameTs);
+    viewState.lastFrameTs = ts;
+
+    if (viewState.playing && simResult) {
+      // Adaptive slow-motion: automatically slow down during every ultra-fast 1 ms in-bore combustion event
+      let inBore = false;
+      for (const ev of simResult.shotEvents) {
+        if (viewState.simTimeMs >= ev.tIgnMs - 0.1 && viewState.simTimeMs <= ev.tExitMs + 1.4) {
+          inBore = true;
+          break;
+        }
+      }
+      const effSpeed = inBore ? Math.min(viewState.playSpeed, 0.0022) : viewState.playSpeed;
+      viewState.simTimeMs += dtRealMs * effSpeed;
+
+      if (viewState.simTimeMs >= simResult.summary.totalMs) {
+        viewState.simTimeMs = simResult.summary.totalMs;
+        viewState.playing = false;
+        document.getElementById('btnPlayPause').textContent = 'Tekrar';
+      }
+      const sample = sampleFrameAtTime(simResult, viewState.simTimeMs);
+      updateHudAndScrubber(sample);
+      render3D(sample);
+      renderCharts(sample);
+    }
+    requestAnimationFrame(tick);
+  }
+
+  initWebGL();
+  syncSlidersFromParams();
+  recomputeAll(true);
+  requestAnimationFrame(tick);
+})();
+</script>
+</body>
+</html>
