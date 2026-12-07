@@ -719,32 +719,83 @@
   .gallery-page { max-width: 1250px; width: 100%; margin-inline: auto; }
   .gallery-preview {
     display: grid;
+    position: relative;
+    isolation: isolate;
     place-items: center;
-    height: clamp(255px, 49vh, 530px);
+    height: clamp(300px, 55vh, 580px);
     overflow: hidden;
-    perspective: 950px;
-    background: radial-gradient(ellipse at 48% 45%, #303c4a 0%, #171e28 56%, #10151d 100%);
+    perspective: 1120px;
+    background:
+      radial-gradient(ellipse at 45% 24%, #505b66 0%, #282f39 44%, transparent 78%),
+      linear-gradient(160deg, #262e37, #10151c 72%);
+  }
+  .gallery-preview::before {
+    content: "";
+    position: absolute;
+    inset: 58% 4% -14%;
+    border-radius: 50%;
+    background: radial-gradient(ellipse, #06080b 0%, #0d111844 42%, transparent 68%);
+    transform: rotateX(62deg);
+    pointer-events: none;
   }
   .gallery-model {
     position: relative;
-    width: min(76vw, 780px);
+    width: min(82vw, 870px);
     aspect-ratio: 4 / 1;
     transform-style: preserve-3d;
-    transform: rotateX(-12deg) rotateY(var(--gallery-angle, -24deg));
+    transform: translateY(-8%) rotateX(-14deg) rotateY(var(--gallery-angle, -24deg));
+    --finish: #434b52;
+    --dark-finish: #202529;
+    --stock-finish: #252b30;
+  }
+  .gallery-model[data-family="classic"] {
+    --finish: #4a4945;
+    --dark-finish: #272b2c;
+    --stock-finish: #473a30;
+  }
+  .gallery-model[data-family="long"] {
+    --finish: #4c5359;
+    --dark-finish: #22282e;
+    --stock-finish: #373e40;
   }
   .gallery-face {
     position: absolute;
     inset: 0;
+    overflow: hidden;
     clip-path: var(--silhouette);
     transform: translateZ(var(--layer));
+    background:
+      linear-gradient(173deg, #ffffff40 0%, transparent 31%, #ffffff17 42%, transparent 53%, #0008 86%),
+      repeating-linear-gradient(0deg, #ffffff0b 0 1px, #00000009 1px 3px, transparent 3px 5px),
+      linear-gradient(90deg, var(--stock-finish) 0 31%, var(--finish) 32% 71%, var(--dark-finish) 72% 100%);
   }
-  .gallery-face[data-side] {
-    background: linear-gradient(180deg, #8995a2, #343e4b 44%, #677380 47%, #292f39 78%, #171d25);
+  .gallery-face::before, .gallery-face::after {
+    content: "";
+    position: absolute;
+    pointer-events: none;
+  }
+  .gallery-face::before {
+    inset: 29% 10% 44% 30%;
+    border-radius: 12% 2% 6% 13%;
+    background:
+      linear-gradient(180deg, #e4ebf34a, #0000 13%, #0006 46%, #ced8df2e 53%, #0003 59%, #050709ab),
+      repeating-linear-gradient(90deg, #ffffff14 0 1px, #00000028 1px 3px, transparent 3px 9px),
+      var(--finish);
+    box-shadow: 0 2px 7px #05080bb5, inset 0 -1px #ccd9de57;
+  }
+  .gallery-face::after {
+    inset: 57% 4% 7% 3%;
+    background:
+      repeating-linear-gradient(132deg, #ffffff11 0 1px, transparent 1px 3px, #0003 3px 4px, transparent 4px 6px),
+      linear-gradient(175deg, #ffffff16, #0007);
+    opacity: .7;
+    clip-path: polygon(0 0, 68% 0, 59% 100%, 15% 100%);
   }
   .gallery-edge {
     position: absolute;
     height: 26px;
-    background: linear-gradient(#556170, #252d37);
+    background: linear-gradient(180deg, #6a737b, var(--edge-color), #151a20);
+    box-shadow: inset 0 1px #e9f1f85e, inset 0 -1px #0203049c;
     transform-origin: 0 50%;
     transform: translateY(-50%) rotateZ(var(--bearing)) rotateX(90deg);
   }
@@ -1122,7 +1173,7 @@
     <div class="page-heading">
       <div>
         <h2 id="galleryTitle">3B Galeri</h2>
-        <p>Ölçeksiz dış silüetler. Galeri seçimi simülasyon profilinden bağımsızdır.</p>
+        <p>Stüdyo ışığında 3B dış görünümler. Modeli aşağıdaki denetimle döndürebilirsin.</p>
       </div>
     </div>
     <div class="gallery-preview">
@@ -3858,7 +3909,11 @@
 
   const galleryModel = document.getElementById('galleryModel');
   // Unitless outline coordinates for display geometry.
-  const galleryOutlines = {"compact":[[8,30],[74,30],[74,43],[93,43],[93,55],[64,55],[62,88],[45,88],[43,59],[30,59],[24,84],[12,84],[15,56],[8,56]],"classic":[[3,43],[27,35],[50,35],[51,27],[71,27],[72,39],[97,39],[97,48],[72,48],[70,57],[43,57],[34,79],[21,79],[17,68],[3,76]],"long":[[2,39],[27,38],[31,30],[45,30],[45,21],[61,21],[61,31],[73,31],[73,39],[99,39],[99,45],[71,45],[69,57],[48,57],[40,82],[28,82],[29,58],[17,65],[2,65]]};
+  const galleryOutlines = {
+    compact: [[8,39],[17,39],[19,34],[28,34],[28,23],[31,23],[32,31],[63,31],[65,25],[68,25],[69,32],[76,34],[78,40],[90,40],[94,43],[94,51],[90,54],[73,54],[72,59],[61,60],[60,68],[64,91],[58,96],[47,96],[43,70],[39,63],[34,63],[31,68],[28,85],[24,88],[17,86],[19,66],[17,59],[8,63],[6,58],[6,45]],
+    classic: [[3,42],[15,40],[24,35],[40,34],[45,30],[54,30],[58,22],[63,22],[64,33],[72,35],[75,39],[92,39],[92,30],[94,30],[95,40],[98,40],[98,47],[75,47],[72,55],[57,56],[55,62],[58,78],[55,83],[45,84],[41,65],[37,59],[32,59],[28,76],[24,82],[19,82],[18,69],[10,72],[3,77],[1,72],[1,46]],
+    long: [[3,39],[17,38],[25,33],[34,33],[38,28],[44,28],[45,23],[41,20],[41,13],[46,10],[61,10],[65,14],[65,20],[61,23],[61,28],[70,31],[74,37],[91,37],[92,34],[98,34],[99,38],[99,45],[93,47],[90,44],[75,44],[72,49],[68,56],[51,56],[47,62],[45,78],[40,82],[32,80],[32,65],[28,60],[20,67],[13,67],[8,63],[3,67],[1,63],[1,44]]
+  };
   function updateGalleryModel(select) {
     const outline = galleryOutlines[select.value];
     galleryModel.style.setProperty('--silhouette', 'polygon(' + outline.map(([x, y]) => x + '% ' + y + '%').join(',') + ')');
@@ -3873,7 +3928,9 @@
       edge.style.left = x + '%';
       edge.style.top = y + '%';
       edge.style.width = Math.hypot(dx, dy) + '%';
-      edge.style.setProperty('--bearing', Math.atan2(dy, dx) + 'rad');
+      const bearing = Math.atan2(dy, dx);
+      edge.style.setProperty('--bearing', bearing + 'rad');
+      edge.style.setProperty('--edge-color', 'hsl(210 12% ' + (28 + Math.cos(bearing - 0.6) * 14) + '%)');
       galleryModel.append(edge);
     }
     galleryModel.dataset.family = select.value;
