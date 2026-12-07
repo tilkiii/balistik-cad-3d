@@ -642,6 +642,124 @@
     .split-overlay { grid-template-columns: 1fr; }
     .split-table-wrap { border-left: none; border-top: 1px solid var(--border); }
   }
+
+  [hidden] { display: none !important; }
+  .app-shell {
+    grid-template-rows: auto minmax(0, 1fr);
+    height: 100dvh;
+    width: 100%;
+  }
+  header.topbar {
+    min-height: 64px;
+    padding: 10px clamp(14px, 3vw, 36px);
+    background: #121821;
+  }
+  .route-nav { display: flex; flex-wrap: wrap; gap: 4px; }
+  .route-nav a {
+    color: var(--text-muted);
+    padding: 8px 13px;
+    border-radius: 7px;
+    text-decoration: none;
+    font-weight: 600;
+  }
+  .route-nav a:hover, .route-nav a[aria-current="page"] {
+    background: var(--surface-2);
+    color: var(--text);
+  }
+  .route-nav a[aria-current="page"] { box-shadow: inset 0 -2px var(--accent); }
+  :focus-visible { outline: 2px solid var(--accent-hover); outline-offset: 3px; }
+  .workspace {
+    grid-template-columns: minmax(215px, 265px) minmax(0, 1fr);
+    padding: 14px;
+    gap: 14px;
+    overflow: auto;
+  }
+  .sidebar, .main-stage, .telemetry-pane, .gallery-preview {
+    border: 1px solid var(--border);
+    border-radius: 12px;
+  }
+  .sidebar { padding: 14px; }
+  .sidebar h2 { margin: 0 0 4px; font-size: 15px; }
+  .sidebar .panel-title { cursor: pointer; margin: 0; padding: 4px 0; }
+  .sidebar details[open] .panel-title { margin-bottom: 9px; }
+  .main-stage { grid-template-rows: auto minmax(440px, 1fr); overflow: visible; }
+  .main-stage .top-controls {
+    justify-content: flex-start;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 10px;
+    background: var(--surface);
+    border-radius: 12px 12px 0 0;
+  }
+  .viewport-wrap { border-radius: 0 0 12px 12px; }
+  .results-page, .gallery-page {
+    overflow: auto;
+    padding: clamp(14px, 3vw, 36px);
+  }
+  .page-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 16px;
+  }
+  .page-heading h2 { font-size: clamp(22px, 3vw, 30px); margin: 0; }
+  .page-heading p { margin: 3px 0 0; color: var(--text-muted); }
+  .page-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+  .telemetry-pane { grid-template-columns: 1fr; overflow: visible; }
+  .kpi-col {
+    grid-template-columns: repeat(auto-fit, minmax(155px, 1fr));
+    border-right: 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .kpi-card.wide { grid-column: auto; }
+  .charts-col { min-height: 420px; }
+  .chart-body { min-height: 350px; }
+  .gallery-page { max-width: 1250px; width: 100%; margin-inline: auto; }
+  .gallery-preview {
+    display: grid;
+    place-items: center;
+    height: clamp(255px, 49vh, 530px);
+    overflow: hidden;
+    perspective: 950px;
+    background: radial-gradient(ellipse at 48% 45%, #303c4a 0%, #171e28 56%, #10151d 100%);
+  }
+  .gallery-model {
+    position: relative;
+    width: min(76vw, 780px);
+    aspect-ratio: 4 / 1;
+    transform-style: preserve-3d;
+    transform: rotateX(-12deg) rotateY(var(--gallery-angle, -24deg));
+  }
+  .gallery-face {
+    position: absolute;
+    inset: 0;
+    clip-path: var(--silhouette);
+    transform: translateZ(var(--layer));
+  }
+  .gallery-face[data-side] {
+    background: linear-gradient(180deg, #8995a2, #343e4b 44%, #677380 47%, #292f39 78%, #171d25);
+  }
+  .gallery-edge {
+    position: absolute;
+    height: 26px;
+    background: linear-gradient(#556170, #252d37);
+    transform-origin: 0 50%;
+    transform: translateY(-50%) rotateZ(var(--bearing)) rotateX(90deg);
+  }
+  .sidebar summary.panel-title { display: list-item; }
+  .sidebar summary.panel-title span + span { display: none; }
+  .gallery-controls { display: flex; flex-wrap: wrap; gap: 12px 24px; margin-top: 16px; }
+  .gallery-controls label { display: grid; gap: 5px; min-width: 160px; }
+  @media (max-width: 880px) {
+    .app-shell { height: auto; min-height: 100dvh; }
+    header.topbar { align-items: flex-start; flex-direction: column; }
+    .workspace { grid-template-columns: minmax(0, 1fr); }
+    .main-stage { grid-row: 1; grid-template-rows: auto minmax(440px, 62vh); }
+    .charts-col { min-height: 600px; }
+    .playback-dock { flex-wrap: wrap; }
+  }
 </style>
 </head>
 <body>
@@ -657,39 +775,21 @@
       </div>
       <div>
         <h1>BalistikCAD 3D <span class="ver">v2.1</span></h1>
-        <div class="sub">Parametrik 3D CAD · İç/Dış Balistik · ISA Atmosfer &amp; Yan Rüzgâr · T1–T6 Doğrulama</div>
       </div>
     </div>
 
-    <div class="top-controls">
-      <select id="presetSelect" title="Hazır Mühendislik Tasarım Profili">
-        <option value="smg9">1. Kompakt Hafif (9mm / 180 mm)</option>
-        <option value="rifle556" selected>2. Standart Piyade (5.56mm / 406 mm)</option>
-        <option value="lmg762">3. Ağır Destek (7.62mm / 550 mm)</option>
-        <option value="dmr762">4. Hassas Uzun Namlu (7.62mm / 660 mm)</option>
-      </select>
-
-      <div class="seg-group" role="group" aria-label="Mekanizma Tipi">
-        <button id="btnClosed" class="seg-btn active closed-mode" type="button">Closed-Bolt</button>
-        <button id="btnOpen" class="seg-btn" type="button">Open-Bolt</button>
-      </div>
-
-      <div class="seg-group" role="group" aria-label="Atış Modu">
-        <button id="btnModeSingle" class="seg-btn active" type="button">Tekli</button>
-        <button id="btnModeBurst" class="seg-btn" type="button">3'lü</button>
-        <button id="btnModeAuto" class="seg-btn" type="button">Seri (6)</button>
-      </div>
-
-      <button id="btnFire" class="btn-primary" type="button">Ateşle</button>
-      <button id="btnRunTests" class="btn-verify" type="button" title="T1–T6 Şartname Kabul Testlerini Koştur">Test (T1–T6)</button>
-      <button id="btnCsv" type="button" title="Simülasyon zaman serisini CSV olarak indir">CSV</button>
-    </div>
+    <nav class="route-nav" aria-label="Ana menü">
+      <a href="#simulasyon" aria-current="page">Simülasyon</a>
+      <a href="#sonuclar">Sonuçlar</a>
+      <a href="#galeri">3B Galeri</a>
+    </nav>
   </header>
 
-  <div class="workspace">
-    <aside class="sidebar">
-      <section class="panel-section">
-        <h2 class="panel-title"><span>Parametrik CAD Geometri</span><span>mm</span></h2>
+  <div class="workspace" id="page-simulasyon">
+    <aside class="sidebar" aria-labelledby="settingsTitle">
+      <h2 id="settingsTitle">Simülasyon ayarları</h2>
+      <details class="panel-section">
+        <summary class="panel-title"><span>Parametrik CAD Geometri</span><span>mm</span></summary>
 
         <div class="param-row">
           <div class="param-head">
@@ -722,10 +822,10 @@
           </div>
           <input id="sl_stroke" type="range" min="55" max="120" step="1" value="85" />
         </div>
-      </section>
+      </details>
 
-      <section class="panel-section">
-        <h2 class="panel-title"><span>İç Balistik &amp; Namlu Freni</span><span>SI</span></h2>
+      <details class="panel-section">
+        <summary class="panel-title"><span>İç Balistik &amp; Namlu Freni</span><span>SI</span></summary>
 
         <div class="param-row">
           <div class="param-head">
@@ -758,10 +858,10 @@
           </div>
           <input id="sl_brakeEff" type="range" min="0" max="60" step="5" value="35" />
         </div>
-      </section>
+      </details>
 
-      <section class="panel-section">
-        <h2 class="panel-title"><span>Mekanizma &amp; Geri Tepme</span><span>RK4</span></h2>
+      <details class="panel-section">
+        <summary class="panel-title"><span>Mekanizma &amp; Geri Tepme</span><span>RK4</span></summary>
 
         <div class="param-row">
           <div class="param-head">
@@ -794,10 +894,10 @@
           </div>
           <input id="sl_Msys" type="range" min="1.5" max="12.0" step="0.1" value="3.4" />
         </div>
-      </section>
+      </details>
 
-      <section class="panel-section">
-        <h2 class="panel-title"><span>Termal Yük &amp; Cook-Off</span><span>°C</span></h2>
+      <details class="panel-section">
+        <summary class="panel-title"><span>Termal Yük &amp; Cook-Off</span><span>°C</span></summary>
 
         <div class="param-row">
           <div class="param-head">
@@ -806,10 +906,10 @@
           </div>
           <input id="sl_preHeat" type="range" min="0" max="150" step="5" value="0" />
         </div>
-      </section>
+      </details>
 
-      <section class="panel-section">
-        <h2 class="panel-title"><span>Atmosfer &amp; Dış Balistik</span><span>ISA / 3D</span></h2>
+      <details class="panel-section">
+        <summary class="panel-title"><span>Atmosfer &amp; Dış Balistik</span><span>ISA / 3D</span></summary>
 
         <div class="param-row">
           <div class="param-head">
@@ -842,10 +942,31 @@
           </div>
           <input id="sl_zeroDist" type="range" min="50" max="300" step="25" value="100" />
         </div>
-      </section>
+      </details>
     </aside>
 
-    <main class="main-stage">
+    <main class="main-stage" aria-label="Simülasyon">
+      <div class="top-controls">
+        <select id="presetSelect" aria-label="Simülasyon profili" title="Hazır Mühendislik Tasarım Profili">
+          <option value="smg9">1. Kompakt Hafif (9mm / 180 mm)</option>
+          <option value="rifle556" selected>2. Standart Piyade (5.56mm / 406 mm)</option>
+          <option value="lmg762">3. Ağır Destek (7.62mm / 550 mm)</option>
+          <option value="dmr762">4. Hassas Uzun Namlu (7.62mm / 660 mm)</option>
+        </select>
+  
+        <div class="seg-group" role="group" aria-label="Mekanizma Tipi">
+          <button id="btnClosed" class="seg-btn active closed-mode" type="button">Closed-Bolt</button>
+          <button id="btnOpen" class="seg-btn" type="button">Open-Bolt</button>
+        </div>
+  
+        <div class="seg-group" role="group" aria-label="Atış Modu">
+          <button id="btnModeSingle" class="seg-btn active" type="button">Tekli</button>
+          <button id="btnModeBurst" class="seg-btn" type="button">3'lü</button>
+          <button id="btnModeAuto" class="seg-btn" type="button">Seri (6)</button>
+        </div>
+  
+        <button id="btnFire" class="btn-primary" type="button">Ateşle</button>
+      </div>
       <div class="viewport-wrap">
         <canvas id="glCanvas"></canvas>
         <canvas id="overlayCanvas"></canvas>
@@ -893,11 +1014,25 @@
             <option value="0.09">0.09x (Seri Çevrim)</option>
             <option value="0.25">0.25x (Hızlı Seri)</option>
           </select>
-          <input id="timeScrubber" type="range" min="0" max="1000" value="0" />
+          <input id="timeScrubber" aria-label="Simülasyon zamanı" type="range" min="0" max="1000" value="0" />
           <span class="time-readout" id="timeReadout">0.00 / 95.0 ms</span>
         </div>
       </div>
 
+    </main>
+  </div>
+
+  <main id="page-sonuclar" class="results-page" aria-labelledby="resultsTitle" hidden>
+    <div class="page-heading">
+      <div>
+        <h2 id="resultsTitle">Sonuçlar</h2>
+        <p id="resultsProfile"></p>
+      </div>
+      <div class="page-actions">
+      <button id="btnRunTests" class="btn-verify" type="button" title="T1–T6 Şartname Kabul Testlerini Koştur">Test (T1–T6)</button>
+      <button id="btnCsv" type="button" title="Simülasyon zaman serisini CSV olarak indir">CSV</button>
+      </div>
+    </div>
       <section class="telemetry-pane">
         <div class="kpi-col">
           <div class="kpi-card">
@@ -981,8 +1116,34 @@
           </div>
         </div>
       </section>
-    </main>
-  </div>
+  </main>
+
+  <main id="page-galeri" class="gallery-page" aria-labelledby="galleryTitle" hidden>
+    <div class="page-heading">
+      <div>
+        <h2 id="galleryTitle">3B Galeri</h2>
+        <p>Ölçeksiz dış silüetler. Galeri seçimi simülasyon profilinden bağımsızdır.</p>
+      </div>
+    </div>
+    <div class="gallery-preview">
+      <div id="galleryModel" class="gallery-model" data-family="compact" role="img" aria-label="Kompakt dış silüet">
+        <span class="gallery-face" data-side style="--layer:-13px"></span>
+        <span class="gallery-face" data-side style="--layer:13px"></span>
+      </div>
+    </div>
+    <div class="gallery-controls">
+      <label for="galleryFamily">Gövde tipi
+        <select id="galleryFamily">
+          <option value="compact">Kompakt</option>
+          <option value="classic">Klasik dipçikli</option>
+          <option value="long">Uzun gövdeli</option>
+        </select>
+      </label>
+      <label for="galleryAngle">Döndürme açısı
+        <input id="galleryAngle" type="range" min="-180" max="180" value="-24" />
+      </label>
+    </div>
+  </main>
 </div>
 
 <div id="testModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
@@ -2628,7 +2789,7 @@
   // 6. 3D CAD SCENE RENDER & 2D PROJECTED CAD DIMENSIONS/CALLOUTS
   // =========================================================================
   function render3D(sample) {
-    if (!gl) return;
+    if (!gl || document.getElementById('page-simulasyon').hidden) return;
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     const cw = glCanvas.clientWidth, ch = glCanvas.clientHeight;
     const w = Math.floor(cw * dpr), h = Math.floor(ch * dpr);
@@ -3100,6 +3261,7 @@
   }
 
   function renderCharts(sample) {
+    if (document.getElementById('page-sonuclar').hidden) return;
     if (!simResult) return;
     const cmpOverlay = document.getElementById('compareOverlay');
     const extOverlay = document.getElementById('extOverlay');
@@ -3651,7 +3813,7 @@
     const dtRealMs = Math.min(45, ts - viewState.lastFrameTs);
     viewState.lastFrameTs = ts;
 
-    if (viewState.playing && simResult) {
+    if (viewState.playing && simResult && document.getElementById('page-galeri').hidden) {
       // Adaptive slow-motion: automatically slow down during every ultra-fast 1 ms in-bore combustion event
       let inBore = false;
       for (const ev of simResult.shotEvents) {
@@ -3676,9 +3838,59 @@
     requestAnimationFrame(tick);
   }
 
+  const pageLinks = [...document.querySelectorAll('.route-nav a')];
+  function updatePage() {
+    const activeLink = pageLinks.find(link => link.hash === location.hash) || pageLinks[0];
+    for (const link of pageLinks) {
+      const active = link === activeLink;
+      document.getElementById('page-' + link.hash.slice(1)).hidden = !active;
+      if (active) link.setAttribute('aria-current', 'page');
+      else link.removeAttribute('aria-current');
+    }
+    const selected = document.getElementById('presetSelect').selectedOptions[0];
+    document.getElementById('resultsProfile').textContent = selected.textContent;
+    if (simResult) {
+      const sample = sampleFrameAtTime(simResult, viewState.simTimeMs);
+      render3D(sample);
+      renderCharts(sample);
+    }
+  }
+
+  const galleryModel = document.getElementById('galleryModel');
+  // Unitless outline coordinates for display geometry.
+  const galleryOutlines = {"compact":[[8,30],[74,30],[74,43],[93,43],[93,55],[64,55],[62,88],[45,88],[43,59],[30,59],[24,84],[12,84],[15,56],[8,56]],"classic":[[3,43],[27,35],[50,35],[51,27],[71,27],[72,39],[97,39],[97,48],[72,48],[70,57],[43,57],[34,79],[21,79],[17,68],[3,76]],"long":[[2,39],[27,38],[31,30],[45,30],[45,21],[61,21],[61,31],[73,31],[73,39],[99,39],[99,45],[71,45],[69,57],[48,57],[40,82],[28,82],[29,58],[17,65],[2,65]]};
+  function updateGalleryModel(select) {
+    const outline = galleryOutlines[select.value];
+    galleryModel.style.setProperty('--silhouette', 'polygon(' + outline.map(([x, y]) => x + '% ' + y + '%').join(',') + ')');
+    galleryModel.querySelectorAll('.gallery-edge').forEach(edge => edge.remove());
+    for (const [index, [x, y]] of outline.entries()) {
+      const [nextX, nextY] = outline[(index + 1) % outline.length];
+      // The model plane is four times wider than it is tall.
+      const dx = nextX - x;
+      const dy = (nextY - y) / 4;
+      const edge = document.createElement('span');
+      edge.className = 'gallery-edge';
+      edge.style.left = x + '%';
+      edge.style.top = y + '%';
+      edge.style.width = Math.hypot(dx, dy) + '%';
+      edge.style.setProperty('--bearing', Math.atan2(dy, dx) + 'rad');
+      galleryModel.append(edge);
+    }
+    galleryModel.dataset.family = select.value;
+    galleryModel.setAttribute('aria-label', select.selectedOptions[0].textContent + ' dış silüet');
+  }
+  const galleryFamily = document.getElementById('galleryFamily');
+  updateGalleryModel(galleryFamily);
+  galleryFamily.addEventListener('change', event => updateGalleryModel(event.currentTarget));
+  document.getElementById('galleryAngle').addEventListener('input', event => {
+    galleryModel.style.setProperty('--gallery-angle', event.currentTarget.value + 'deg');
+  });
+  window.addEventListener('hashchange', updatePage);
+
   initWebGL();
   syncSlidersFromParams();
-  recomputeAll(true);
+  updatePage();
+  recomputeAll(false);
   requestAnimationFrame(tick);
 })();
 </script>

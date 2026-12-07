@@ -128,6 +128,14 @@ $$T_{\text{ch}}(N_{\text{pre}}) = T_{\text{amb}} + \tau_s \left(1 - e^{-N_{\text
 
 ---
 
+### 6.1 Ekranlar ve gezinme
+
+- Uygulama tek çevrimdışı HTML dosyası olarak açılır. Üst menü Simülasyon, Sonuçlar ve 3B Galeri görünümlerine adres parçası üzerinden geçer. Bilinmeyen adres parçası Simülasyon görünümünü açar.
+- Simülasyon görünümü duraklatılmış başlar. 3B kesit ve oynatma denetimleri ana alanda, ayrıntılı ayarlar açılır gruplarda bulunur. Sonuçlar görünümü mevcut göstergeleri, grafik sekmelerini, CSV dışa aktarmayı ve kabul testleri düğmesini içerir.
+- Görünümler arasında geçiş profil, parametre ve zaman konumunu sıfırlamaz. 3B Galeri açıkken simülasyon zamanı ilerlemez.
+- 3B Galeri, klavyeyle seçilip döndürülebilen ölçeksiz dış silüetler gösterir. Galeri seçimi simülasyon girdilerine bağlı değildir. Galeri çevrimdışı çalışır ve imalat çıktısı üretmez.
+- Kabul kontrolü yerel `index.html` dosyasından üç görünümü açmayı, tarayıcı geri düğmesini, ayarların korunmasını ve galeri seçimi ile döndürme denetimini doğrular.
+
 ## 7. Doğrulama, Test Senaryoları ve Kabul Kriterleri
 
 | Test No | Test Senaryosu | Kabul Kriteri / Doğrulanan Sonuç |
