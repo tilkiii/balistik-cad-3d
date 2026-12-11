@@ -1,6 +1,6 @@
 # Şartname Oluşturma Promptları (SDD Süreci)
 
-> **Not:** Bu belge yalnızca teknik şartnamenin (`.md`) oluşturulması ve v2.0 geliştirmesi sürecinde yapay zekâya yöneltilen kullanıcı komutlarını (prompt) içermektedir. Yapay zekâ çıktıları dâhil edilmemiştir.
+> **Not:** Bu belge yalnızca teknik şartnamenin (`.md`) oluşturulması ve v2.0/v2.1 geliştirmeleri sürecinde yapay zekâya yöneltilen kullanıcı komutlarını (prompt) içermektedir. Yapay zekâ çıktıları dâhil edilmemiştir.
 
 ---
 
@@ -47,3 +47,17 @@ Amacımız gerçek bir silahın üretime yönelik mekanik parça çizimlerini (S
 
 1. **Doğrulama ve Kabul Kriterleri:** Namlu boyu etkisi, iş–enerji tutarlılığı ($< \%1$), yay–kütle doğal periyodu, Open-Bolt vs Closed-Bolt API kuvvet azalımı ve cook-off sıcaklık farkı, namlu freni geri tepme düşüşü, dış balistik enerji azalımı ve uç değerlerde sayısal kararlılık testleri.
 2. **Model Varsayımları ve Akademik Sınırlamalar:** 1D iç balistik, sabit politropik üs, nokta-kütle dış balistik (rüzgâr/Coriolis hariç), toplu-parametre (lumped-capacitance) eksenel profilli termal yaklaşım ve şematik 3D CAD geometrisi kabullerini açıkça belirt.
+
+---
+
+## Prompt 5 — v2.1 Geliştirmeleri (T3 Düzeltmesi, Atmosfer Modeli, Yan Rüzgâr, Sıfırlama, Parametre Tarama ve Test Paneli)
+
+Şartnameyi ve simülatörü v2.1 sürümüne yükseltmek için şu 6 yeni gereksinimi önce teknik şartnameye (`2_teknik_sartname.md`), ardından tek dosya uygulamaya (`index.html`) ekle (harici bağımlılık eklemeden):
+
+1. **T3 Namlu Ağız Freni Düzeltmesi:** Namlu ağız freni verimliliği ($\eta_{\text{brake}}$) arttığında yalnızca toplam geri tepme itkisi değil, gövdeye iletilen tepe geri tepme kuvveti ($F_{\text{peak}}$) de anlamlı biçimde düşmeli; ancak mekanizma sürgü çevrimi ve tam strok tamamlanması bozulmamalı.
+2. **Yan Rüzgâr Sapması:** Dış balistik modelini 3 boyutlu nokta-kütle hareketine genişleterek yan rüzgâr hızına ($w_{\text{wind}}$) bağlı yanal sapma $z(R)$ hesabını ve grafiğini ekle.
+3. **Atmosfer Modeli (ISA):** Ortam sıcaklığı ($T_{\text{amb}}$) ve irtifaya ($h_{\text{alt}}$) göre barometrik hava yoğunluğu $\rho(h, T)$ ve ses hızı $a(T)$ hesabını dış balistik çözücüsüne entegre et.
+4. **Ayarlanabilir Sıfırlama Mesafesi:** Sabit 100 m yerine kullanıcının seçebileceği sıfırlama mesafesi ($R_{\text{zero}} \in [50, 300]\text{ m}$) için nişan açısı çözücüsü ekle.
+5. **Parametre Tarama Grafiği:** Namlu boyuna ($L \in [150, 750]\text{ mm}$) karşı mermi çıkış hızı $v_0(L)$ ve kinetik enerji $E_k(L)$ eğrilerini gösteren yeni bir grafik sekmesi ekle.
+6. **Tek Tuşla Otomatik Doğrulama Paneli:** Tarayıcı içinde tek tuşla T1–T6 şartname kabul testlerini koşturup başarı/hata durumlarını özetleyen bir doğrulama paneli ekle.
+
