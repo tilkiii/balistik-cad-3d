@@ -4,14 +4,13 @@
 
 **Parametrik 3D İç/Dış Balistik, ISA Atmosfer Modeli, Yan Rüzgâr, Parametre Tarama, Termal Cook-Off ve Mekanizma Kinematik Simülatörü**
 
-*Fizik Mühendisliği — Specification-Driven Development (SDD) Projesi*
+*Açık kaynak fizik simülasyonu — portfolyo projesi*
 
 ![Platform](https://img.shields.io/badge/Platform-HTML5%20%7C%20WebGL1%20GLSL%20%7C%20Canvas%202D-0f172a?style=flat-square&logo=webgl&logoColor=38bdf8)
 [![Canlı Demo](https://img.shields.io/badge/Canl%C4%B1%20Demo-tilkiii.github.io%2Fbalistik--cad--3d-0284c7?style=flat-square&logo=githubpages&logoColor=white)](https://tilkiii.github.io/balistik-cad-3d/)
 ![Bağımlılık](https://img.shields.io/badge/Harici%20Ba%C4%9F%C4%B1ml%C4%B1l%C4%B1k-S%C4%B1f%C4%B1r%20(Offline)-14532d?style=flat-square)
 ![Çözücü](https://img.shields.io/badge/Say%C4%B1sal%20%C3%87%C3%B6z%C3%BCc%C3%BC-RK4%20(4.%20Mertebe)-78350f?style=flat-square)
 ![Kabul Testleri](https://img.shields.io/badge/Kabul%20Testleri%20(T1--T6)-6%2F6%20PASS%20(%E2%9C%93)-14532d?style=flat-square)
-![Metodoloji](https://img.shields.io/badge/Metodoloji-SDD%20v2.1-1e3a8a?style=flat-square)
 
 <br />
 
@@ -23,7 +22,7 @@
 
 ## Proje Hakkında
 
-**BalistikCAD 3D v2.1**, yapay zekâ destekli **Şartname Odaklı Geliştirme (Specification-Driven Development — SDD)** metodolojisi ile tasarlanmış, **sıfır harici bağımlılıkla** doğrudan tarayıcıda çevrimdışı çalışan SolidWorks/ANSYS tarzı etkileşimli bir 3D mühendislik CAD ve balistik simülatörüdür.
+**BalistikCAD 3D v2.1**, **sıfır harici bağımlılıkla** doğrudan tarayıcıda çevrimdışı çalışan SolidWorks/ANSYS tarzı etkileşimli bir 3D mühendislik CAD ve balistik simülatörüdür.
 
 Uygulama, üretime yönelik parça/kalıp çizimi yapmak yerine **Fizik Mühendisliği** odağıyla parametrik 3D mekanizma kesiti üzerinde şu fiziksel süreçleri gerçek zamanlı ve süper ağır çekimde modelleyip görselleştirir:
 
@@ -33,7 +32,7 @@ Uygulama, üretime yönelik parça/kalıp çizimi yapmak yerine **Fizik Mühendi
 - **FLIR Termal Kamera & Cook-Off Analizi:** 4140 çelik namlu ısı kapasitesi ve ön seri atış yükü ($N_{\text{pre}}$) ile eksenel namlu sıcaklık haritası; Closed-Bolt ($T_{\text{cook-off}} = 185^\circ\text{C}$) ve Open-Bolt baca etkisi soğuma farkı.
 - **ISA Atmosfer Modeli & 3D Dış Balistik (0–800 m):** Yerel sıcaklık ($T_{\text{amb}} \in [-20, +50]^\circ\text{C}$, irtifa gradyanı ikinci kez uygulanmaz), irtifa ($h_{\text{alt}} \in [0, 4000]\text{ m}$), barometrik hava yoğunluğu $\rho(h, T)$, sıcaklığa bağlı ses hızı $a(T)$, ayarlanabilir sıfırlama mesafesi ($R_{\text{zero}} \in [50, 300]\text{ m}$, 4 adımlı sekant çözücü) ve Didion yan rüzgâr sapması ($z(R)$). Sürüklenme, standart **G7/G1 Cd–Mach referans tabloları** × form faktörü $i$ ile hesaplanır ($BC = m_p/(i d^2)$).
 - **Parametre Tarama Grafiği:** $L \in [150, 750]\text{ mm}$ namlu boyuna karşı çıkış hızı $v_0(L)$ ve kinetik enerji $E_k(L)$ eşzamanlı çift eksenli taraması (Sekme 6).
-- **Tek Tuşla Otomatik Doğrulama Paneli (T1–T6):** Şartname kabul kriterlerini tarayıcı içinde tek tıkla koşturan dinamik modal test paneli.
+- **Tek Tuşla Otomatik Doğrulama Paneli (T1–T6):** Kabul kriterlerini (aşağıdaki tablo) tarayıcı içinde tek tıkla koşturan dinamik modal test paneli.
 
 ---
 
@@ -70,7 +69,7 @@ flowchart LR
     C --> D
     D --> E["3D→2D CAD Ölçü & Etiket Katmanı"]
     C --> F["6 Sekmeli Senkronize 2D Grafikler & CSV<br/>(İç Balistik / Basınç-Yol / Geri Tepme / Termal / Dış Balistik / Parametre Tarama)"]
-    C --> G["Tek Tuşla Otomatik Doğrulama Paneli<br/>(T1–T6 Şartname Kabul Kriterleri)"]
+    C --> G["Tek Tuşla Otomatik Doğrulama Paneli<br/>(T1–T6 Kabul Kriterleri)"]
 ```
 
 ---
@@ -84,7 +83,22 @@ flowchart LR
 - **Uluslararası Standart Atmosfer (ISA) & Didion 3D Dış Balistik:**
   $$T_k = T_{\text{amb}} + 273.15 \;\text{(yerel ölçüm)}, \qquad P = P_0\left(1 - \frac{0.0065 h_{\text{alt}}}{288.15}\right)^{5.2561}, \qquad \rho = \frac{P}{287.058 T_k}, \qquad a = \sqrt{1.40 \cdot 287.058 T_k}$$
   $$\frac{d\mathbf{v}}{dt} = \mathbf{g} - \frac{\rho C_d(M) A}{2 m_p} |\mathbf{v} - \mathbf{w}|(\mathbf{v} - \mathbf{w}), \qquad C_d(M) = i \cdot C_{d,G7/G1}(M)$$
-  G7 (84 nokta) ve G1 (79 nokta) tabloları BRL kökenli standart referans verileridir; açık kaynak py-ballisticcalc `drag_tables.py` dosyasından alınmıştır. Profillerin form faktörleri (9mm G1 $i$=0.94, 5.56 G7 $i$=1.22, 7.62 G7 $i$=1.19 / 1.14) sınıf düzeyinde temsili değerlerdir, belirli bir ürünü temsil etmez.
+  G7 (84 nokta) ve G1 (79 nokta) tabloları BRL kökenli standart referans verileridir; açık kaynak py-ballisticcalc `drag_tables.py` dosyasından alınmıştır. Profillerin form faktörleri (9mm G1 $i$=0.94, 5.56 G7 $i$=1.22, 7.62 G7 $i$=1.19 / 1.14) sınıf düzeyinde temsili değerlerdir, belirli bir ürünü temsil etmez. Ölçülmüş eğrilerle doğrulama için açık kaynaklar McCoy BRL-MR-3476 (5.56 mm) ve BRL-MR-3733 (7.62 mm) raporlarıdır.
+
+---
+
+## Kabul Testleri (T1–T6)
+
+`Test (T1–T6)` düğmesi veya tarayıcı konsolunda `runAllTests()` aşağıdaki kriterleri koşturur:
+
+| Test | Senaryo | Kabul kriteri |
+|---|---|---|
+| **T1** | Namlu boyu etkisi | $L$ arttıkça $v_0$ monoton artar, $\Delta v_0/\Delta L$ azalır. |
+| **T2** | İş–enerji tutarlılığı | $\eta \int_0^L P A\,dx$ ile $\frac{1}{2} m_{\text{eff}} v_0^2$ arası bağıl hata $< \%1$. |
+| **T3** | Namlu ağız freni | Fren %0 → %50: $I_{\text{toplam}}$ $> \%5$, $F_{\text{peak}}$ $> \%15$ düşer; strok $\ge \%95$. |
+| **T4** | Open vs Closed & cook-off | Closed tetik gecikmesi daha kısa; 5.56mm, $N_{\text{pre}} = 110$ + 6 atışta Closed $\ge 185^\circ\text{C}$, Open $< 185^\circ\text{C}$. |
+| **T5** | Çoklu atış | 6 atış kesintisiz çevrim, RPM 400–1800 arası. |
+| **T6** | Uç değer kararlılığı | Min/max parametrelerde `NaN`/`Infinity` yok. |
 
 ---
 
@@ -114,7 +128,7 @@ Kurulum, derleme veya internet bağlantısı gerektirmez:
 
 1. Depoyu klonlayın veya ZIP olarak indirin.
 2. [`index.html`](index.html) dosyasını Chrome, Edge, Firefox veya Safari ile doğrudan açın.
-3. Üst menüden **Test (T1–T6)** butonuna basarak tüm şartname kabul testlerini saniyeler içinde otomatik olarak doğrulayın.
+3. Üst menüden **Test (T1–T6)** butonuna basarak tüm kabul testlerini saniyeler içinde otomatik olarak doğrulayın.
 4. Profil, mekanizma (**Closed-Bolt / Open-Bolt**) ve atış modunu (**Tekli / 3'lü / Seri 6**) seçip **Ateşle** butonuna tıklayın.
 5. Sol panelden **Atmosfer & Dış Balistik** ($T_{\text{amb}}, h_{\text{alt}}, w_{\text{wind}}, R_{\text{zero}}$) ve **Namlu Ağız Freni** ayarlarını değiştirerek grafikleri ve 3D kesiti inceleyin.
 6. Grafik alanından **Parametre Tarama** sekmesine geçerek namlu boyu $L \in [150, 750]\text{ mm}$ değişiminin çıkış hızı ve enerjisine etkisini tek ekranda analiz edin.
@@ -126,12 +140,9 @@ Kurulum, derleme veya internet bağlantısı gerektirmez:
 ```text
 balistik-cad-3d/
 ├── README.md                     # Proje dokümantasyonu, ekran görüntüleri ve doğrulama tablosu (v2.1)
-├── CONTRIBUTING.md               # Katkı rehberi (SDD akışı, kurallar, doğrulama kontrol listesi)
-├── 1_sartname_promptlari.md      # SDD Teslim Belgesi 1 — Şartname oluşturma promptları
-├── 2_teknik_sartname.md          # SDD Teslim Belgesi 2 — v2.1 detaylı teknik şartname
+├── CONTRIBUTING.md               # Katkı rehberi (kurallar, doğrulama kontrol listesi)
 ├── index.html                    # Tek dosya 3D WebGL CAD & İç/Dış Balistik Simülatörü (v2.1)
 └── docs/
-    ├── sozlu_sinav_soru_cevap.md # Sözlü sınav hazırlık soru-cevapları (v2.1 güncellemeli, kod referanslı)
     ├── hero_cutaway.jpg          # Konsept 3D kesit kapak görseli
     ├── live_combustion.png       # Canlı ekran görüntüsü — İç balistik & 3D kesit
     ├── live_muzzle_blast.png     # Canlı ekran görüntüsü — Namlu freni & şok dalgası
@@ -140,4 +151,4 @@ balistik-cad-3d/
 
 ---
 
-> **Akademik Uyarı:** Bu proje yalnızca Fizik Mühendisliği eğitimi kapsamında iç/dış balistik, gaz dinamiği, ısı transferi ve mekanizma kinematiğini görselleştirmek için geliştirilmiş şematik bir simülasyon aracıdır; gerçek üretim ölçüsü veya imalat dosyası içermez.
+> **Kapsam Uyarısı:** Bu proje iç/dış balistik, gaz dinamiği, ısı transferi ve mekanizma kinematiğini görselleştirmek için geliştirilmiş şematik bir simülasyon aracıdır; gerçek üretim ölçüsü veya imalat dosyası içermez.
