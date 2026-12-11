@@ -880,10 +880,29 @@
 
         <div class="param-row">
           <div class="param-head">
-            <span class="param-label">Tepe Gaz Basıncı (P_max)</span>
-            <span class="param-val" id="val_Pmax">380 MPa</span>
+            <label class="param-label" for="sel_powder">Barut Sınıfı</label>
+            <select id="sel_powder" aria-label="Barut sınıfı">
+              <option value="SB">Tek bazlı (M6 sınıfı)</option>
+              <option value="DB">Çift bazlı (JA2 sınıfı)</option>
+            </select>
           </div>
-          <input id="sl_Pmax" type="range" min="120" max="500" step="5" value="380" />
+        </div>
+
+        <div class="param-row">
+          <div class="param-head">
+            <span class="param-label">Yanma Hızı (u₁₀₀)</span>
+            <span class="param-val" id="val_burnRate">730 1/s</span>
+          </div>
+          <input id="sl_burnRate" type="range" min="200" max="5000" step="10" value="730" />
+        </div>
+
+        <div class="param-row">
+          <div class="param-head">
+            <span class="param-label">Yükleme Yoğunluğu (Δ)</span>
+            <span class="param-val" id="val_loadDensity">0.88 g/cm³</span>
+          </div>
+          <input id="sl_loadDensity" type="range" min="0.40" max="0.95" step="0.01" value="0.88" />
+          <div class="param-sub" id="ibReadout" style="font-size:10.5px; color:#94a3b8; margin-top:3px;">P_max = — MPa (hesaplanan)</div>
         </div>
 
         <div class="param-row">
@@ -1295,7 +1314,7 @@
       name: 'Kompakt Hafif Sistem (9mm)',
       mode: 'open', fireShots: 3,
       L: 180, d: 9.0, tw: 4.5, stroke: 75,
-      Pmax: 235, mp: 8.0, mc: 0.38, brakeEff: 15,
+      powder: 'SB', burnRate: 2910, loadDensity: 0.7, mp: 8.0, mc: 0.38, brakeEff: 15,
       mb: 0.45, k: 650, c: 18, Msys: 2.6, preHeat: 0,
       Tamb: 15, alt: 0, wind: 4.0, zeroDist: 100,
       dragModel: 'G1', formFactor: 0.94,
@@ -1305,7 +1324,7 @@
       name: 'Standart Piyade Sistemi (5.56mm)',
       mode: 'closed', fireShots: 1,
       L: 406, d: 5.56, tw: 5.5, stroke: 85,
-      Pmax: 380, mp: 4.0, mc: 1.65, brakeEff: 35,
+      powder: 'SB', burnRate: 740, loadDensity: 0.88, mp: 4.0, mc: 1.65, brakeEff: 35,
       mb: 0.38, k: 900, c: 28, Msys: 3.4, preHeat: 0,
       Tamb: 15, alt: 0, wind: 4.0, zeroDist: 100,
       dragModel: 'G7', formFactor: 1.21,
@@ -1315,7 +1334,7 @@
       name: 'Ağır Destek Sistemi (7.62mm)',
       mode: 'open', fireShots: 6,
       L: 550, d: 7.62, tw: 7.5, stroke: 105,
-      Pmax: 415, mp: 9.7, mc: 2.95, brakeEff: 40,
+      powder: 'SB', burnRate: 720, loadDensity: 0.88, mp: 9.7, mc: 2.95, brakeEff: 40,
       mb: 0.85, k: 1400, c: 45, Msys: 7.8, preHeat: 45,
       Tamb: 15, alt: 0, wind: 4.0, zeroDist: 100,
       dragModel: 'G7', formFactor: 1.28,
@@ -1325,7 +1344,7 @@
       name: 'Hassas Uzun Namlu (7.62mm)',
       mode: 'closed', fireShots: 1,
       L: 660, d: 7.62, tw: 8.5, stroke: 95,
-      Pmax: 425, mp: 11.3, mc: 3.10, brakeEff: 50,
+      powder: 'SB', burnRate: 645, loadDensity: 0.9, mp: 11.3, mc: 3.10, brakeEff: 50,
       mb: 0.55, k: 1100, c: 36, Msys: 5.2, preHeat: 0,
       Tamb: 15, alt: 0, wind: 4.0, zeroDist: 100,
       dragModel: 'G7', formFactor: 1.16,
@@ -1558,6 +1577,97 @@
     return sweep;
   }
 
+  // Barut sınıfları (kapalı kap termokimyası; Kirshenbaum ve ark. 1983, ARLCD-TR-83005, Tablo 4)
+  // F: kuvvet/impetus [J/kg], eta: Noble-Abel kovolümü [m³/kg], gamma: özgül ısı oranı, rho: katı yoğunluk [kg/m³]
+  const PROPELLANTS = {
+    SB: { name: 'Tek bazlı (M6 sınıfı)', F: 927e3, eta: 1.071e-3, gamma: 1.2598, rho: 1580 },
+    DB: { name: 'Çift bazlı (JA2 sınıfı)', F: 1140e3, eta: 0.996e-3, gamma: 1.225, rho: 1600 }
+  };
+
+  // Toplu-parametre iç balistik (Corner 1950; AMCP 706-150; STANAG 4367 yaklaşımı)
+  //  Noble-Abel + Résal enerji denklemi: P·V_serbest = (1−ε)·F·C·ψ − (γ−1)·½·φ·m_p·v²
+  //  V_serbest = V0 + A·x − (C/ρ_b)(1−ψ) − η·C·ψ,  V0 = C / Δ
+  //  Yanma (Vieille): df/dt = u100·(P/100 MPa)^n,  form fonksiyonu ψ = (1+θ)f − θf²
+  //  Hareket: φ·m_p·dv/dt = A·P,  φ = 1 + θ_ek + C/(3·m_p);  P_taban = P/(1+C/(3m_p)), P_kama = P_taban·(1+C/(2m_p))
+  function solveInteriorBallistics(p) {
+    const L = p.L / 1000;
+    const d = p.d / 1000;
+    const A = Math.PI * d * d / 4;
+    const mp = p.mp / 1000;
+    const C = p.mc / 1000;
+    const prop = PROPELLANTS[p.powder] || PROPELLANTS.SB;
+    const u100 = Math.max(1, p.burnRate || 700);          // 1/s, 100 MPa'da yanma oranı
+    const delta = Math.max(0.2, p.loadDensity || 0.85);   // g/cm³
+    const nExp = 0.8;                                     // Vieille üssü (AMCP 706-150)
+    const thetaForm = p.grainTheta !== undefined ? p.grainTheta : 0.0; // 0 = nötr tane
+    const epsHeat = 0.135;                                // ısı kaybı payı (termal modelle aynı oran)
+    const thetaSec = 0.05;                                // dönme + sürtünme ikincil işi
+    const Pign = 4e6;                                     // kapsül basıncı [Pa]
+    const Pss = 30e6;                                     // harekete başlama (oturma) basıncı [Pa]
+    const V0 = C / (delta * 1000);
+    const phi = 1 + thetaSec + C / (3 * mp);
+    const baseFac = 1 / (1 + C / (3 * mp));
+    const breechFac = baseFac * (1 + C / (2 * mp));
+    const Feff = (1 - epsHeat) * prop.F * C;
+    const gm1 = prop.gamma - 1;
+
+    const psiOf = f => (f >= 1 ? 1 : Math.max(0, (1 + thetaForm) * f - thetaForm * f * f));
+    function meanP(f, x, v) {
+      const psi = psiOf(f);
+      const Vf = Math.max(0.02 * V0, V0 + A * x - (C / prop.rho) * (1 - psi) - prop.eta * C * psi);
+      return Math.max(0, (Feff * psi - gm1 * 0.5 * phi * mp * v * v) / Vf);
+    }
+
+    let moving = false;
+    function deriv(f, x, v) {
+      const P = meanP(f, x, v);
+      const df = f < 1 ? u100 * Math.pow(P / 1e8, nExp) : 0;
+      const mv = moving || P * baseFac >= Pss;
+      return [df, mv ? v : 0, mv ? (A * P) / (phi * mp) : 0];
+    }
+
+    let f = (Pign * V0) / Feff / (1 + thetaForm);
+    let x = 0, v = 0, t = 0;
+    const dt = 2.5e-7;
+    const tS = [0], xS = [0], vS = [0];
+    let P0 = meanP(f, x, v);
+    const PS = [P0 * breechFac], PmS = [P0];
+    let work = 0, PbrMax = P0 * breechFac, xAtPmax = 0, tAtPmax = 0, burnoutX = -1;
+    for (let i = 0; i < 160000 && x < L; i++) {
+      const k1 = deriv(f, x, v);
+      const k2 = deriv(f + 0.5 * dt * k1[0], x + 0.5 * dt * k1[1], v + 0.5 * dt * k1[2]);
+      const k3 = deriv(f + 0.5 * dt * k2[0], x + 0.5 * dt * k2[1], v + 0.5 * dt * k2[2]);
+      const k4 = deriv(f + dt * k3[0], x + dt * k3[1], v + dt * k3[2]);
+      let fN = f + (dt / 6) * (k1[0] + 2 * k2[0] + 2 * k3[0] + k4[0]);
+      let xN = x + (dt / 6) * (k1[1] + 2 * k2[1] + 2 * k3[1] + k4[1]);
+      let vN = v + (dt / 6) * (k1[2] + 2 * k2[2] + 2 * k3[2] + k4[2]);
+      let tN = t + dt;
+      if (fN >= 1 && f < 1) burnoutX = xN;
+      if (xN > L) { // namlu ağzına doğrusal ara değer
+        const fr = (L - x) / Math.max(1e-12, xN - x);
+        fN = f + fr * (fN - f); vN = v + fr * (vN - v); tN = t + fr * dt; xN = L;
+      }
+      const PN = meanP(fN, xN, vN);
+      if (!moving && PN * baseFac >= Pss) moving = true;
+      work += 0.5 * (PN + P0) * A * (xN - x);
+      f = fN; x = xN; v = vN; t = tN; P0 = PN;
+      if (PN * breechFac > PbrMax) { PbrMax = PN * breechFac; xAtPmax = x; tAtPmax = t; }
+      if (i % 4 === 3 || x >= L) { tS.push(t); xS.push(x); vS.push(v); PS.push(PN * breechFac); PmS.push(PN); }
+    }
+    const exited = x >= L;
+    return {
+      tS, xS, vS, PS, PmS,
+      tExit: t, v0: v, exited,
+      PmaxPa: PbrMax, xAtPmax, tAtPmax,
+      PmuzzlePa: P0,
+      burntFrac: Math.min(1, psiOf(f)),
+      burnoutX,
+      workIntegral: work,
+      EkEff: 0.5 * phi * mp * v * v,
+      phi, prop, V0
+    };
+  }
+
   function runSimulation(p, modeOverride, shotsOverride) {
     const mode = modeOverride || p.mode;
     const totalShots = Math.max(1, shotsOverride || p.fireShots || 1);
@@ -1566,7 +1676,6 @@
     const tw = p.tw / 1000;
     const A = Math.PI * d * d / 4;
     const xStroke = p.stroke / 1000;
-    const Pmax = p.Pmax * 1e6;
     const mp = p.mp / 1000;
     const mc = p.mc / 1000;
     const mb = p.mb;
@@ -1576,12 +1685,8 @@
     const brakeEff = (p.brakeEff || 0) / 100;
     const preHeatShots = p.preHeat || 0;
 
-    const eta = 0.88;
-    const gamma = 1.25;
     const beta0 = 1.35;
     const betaEff = beta0 * (1 - brakeEff);
-    const alphaV = 0.16;
-    const meff = mp + mc / 3.0;
     const Fpre = k * 0.035;
     const kappaBolt = 0.78;
     const apiEff = 0.45;
@@ -1590,10 +1695,22 @@
     const cBuf = 380.0;
     const xGas = 0.66 * L; // gas port position along barrel
 
-    const xpPeak = 0.10 * L;
-    const V0 = alphaV * A * L;
-    const Vp = V0 + A * xpPeak;
-    const Pstart = 0.08 * Pmax;
+    // İç balistik çözüm (zamana bağlı; her atışta aynı)
+    const ib = solveInteriorBallistics(p);
+    const Pmax = ib.PmaxPa;
+    function ibAt(tau) {
+      const ts = ib.tS, n = ts.length;
+      if (tau <= 0) return { x: 0, v: 0, P: ib.PS[0] };
+      if (tau >= ts[n - 1]) return { x: ib.xS[n - 1], v: ib.vS[n - 1], P: ib.PS[n - 1] };
+      let lo = 0, hi = n - 1;
+      while (hi - lo > 1) { const mid = (lo + hi) >> 1; if (ts[mid] <= tau) lo = mid; else hi = mid; }
+      const fr = (tau - ts[lo]) / (ts[hi] - ts[lo]);
+      return {
+        x: ib.xS[lo] + fr * (ib.xS[hi] - ib.xS[lo]),
+        v: ib.vS[lo] + fr * (ib.vS[hi] - ib.vS[lo]),
+        P: ib.PS[lo] + fr * (ib.PS[hi] - ib.PS[lo])
+      };
+    }
 
     // Thermal barrel/chamber parameters (4140 ordnance steel + chamber extension mass)
     const rIn = d * 0.5;
@@ -1612,25 +1729,8 @@
     const coolRatio = mode === 'open' ? 0.72 : 1.0;
     let T_chamber = T_AMB + effPreShots * dTavgPerShot * throatFactor * coolRatio;
 
-    function pressureAtX(x) {
-      if (x < 0) return Pstart;
-      if (x <= xpPeak) {
-        return Pstart + (Pmax - Pstart) * Math.sin(0.5 * Math.PI * (x / xpPeak));
-      }
-      if (x <= L) {
-        const Vx = V0 + A * x;
-        return Pmax * Math.pow(Vp / Vx, gamma);
-      }
-      return 0;
-    }
-
-    // Work-energy integral check (T2)
-    let workIntegral = 0;
-    const nW = 400;
-    const dxW = L / nW;
-    for (let i = 0; i < nW; i++) {
-      workIntegral += eta * pressureAtX((i + 0.5) * dxW) * A * dxW;
-    }
+    // İş–enerji kontrolü (T2): ∫A·P dx  ↔  ½·φ·m_p·v0²
+    const workIntegral = ib.workIntegral;
 
     const frames = [];
     const inBoreSamples = [];
@@ -1742,7 +1842,7 @@
             }
             pCounterRem = pFwd * apiEff;
             vb = 0;
-            pushFrame(sIdx, 'Ateşleme (API)', pressureAtX(0), Math.max(0, Fpre), pressureAtX(0) * A, 0);
+            pushFrame(sIdx, 'Ateşleme (API)', ib.PS[0], Math.max(0, Fpre), ib.PS[0] * A, 0);
             break;
           } else {
             xb = nextXb;
@@ -1761,8 +1861,9 @@
       let step1 = 0;
       const tempBeforeShot = T_chamber;
 
-      while (xp < L && step1 < 2500) {
-        const Pcur = pressureAtX(xp);
+      let tau = 0;
+      while (tau < ib.tExit && step1 < 20000) {
+        const Pcur = ibAt(tau).P;
         const rawDrive = kappaBolt * Pcur * A;
         let effDrive = rawDrive;
         let counterActive = false;
@@ -1780,42 +1881,42 @@
         }
 
         const driveScale = rawDrive > 1e-6 ? effDrive / rawDrive : 0;
-        const deriv = (sXp, sVp, sXb, sVb) => {
-          const P = pressureAtX(sXp);
-          const Fbreech = P * A;
+        const h1 = Math.min(dt1, ib.tExit - tau);
+        const deriv = (tt, sXb, sVb) => {
+          const Fbreech = ibAt(tt).P * A;
           const Fdrive = kappaBolt * Fbreech * driveScale;
           return [
-            sVp,
-            (eta * Fbreech) / meff,
             counterActive && effDrive === 0 ? 0 : sVb,
             counterActive && effDrive === 0 ? 0 : boltAccel(sXb, sVb, Fdrive)
           ];
         };
 
-        const d1 = deriv(xp, vp, xb, vb);
-        const d2 = deriv(xp + 0.5 * dt1 * d1[0], vp + 0.5 * dt1 * d1[1], xb + 0.5 * dt1 * d1[2], vb + 0.5 * dt1 * d1[3]);
-        const d3 = deriv(xp + 0.5 * dt1 * d2[0], vp + 0.5 * dt1 * d2[1], xb + 0.5 * dt1 * d2[2], vb + 0.5 * dt1 * d2[3]);
-        const d4 = deriv(xp + dt1 * d3[0], vp + dt1 * d3[1], xb + dt1 * d3[2], vb + dt1 * d3[3]);
+        const d1 = deriv(tau, xb, vb);
+        const d2 = deriv(tau + 0.5 * h1, xb + 0.5 * h1 * d1[0], vb + 0.5 * h1 * d1[1]);
+        const d3 = deriv(tau + 0.5 * h1, xb + 0.5 * h1 * d2[0], vb + 0.5 * h1 * d2[1]);
+        const d4 = deriv(tau + h1, xb + h1 * d3[0], vb + h1 * d3[1]);
 
-        xp += (dt1 / 6) * (d1[0] + 2 * d2[0] + 2 * d3[0] + d4[0]);
-        vp += (dt1 / 6) * (d1[1] + 2 * d2[1] + 2 * d3[1] + d4[1]);
-        xb += (dt1 / 6) * (d1[2] + 2 * d2[2] + 2 * d3[2] + d4[2]);
-        vb += (dt1 / 6) * (d1[3] + 2 * d2[3] + 2 * d3[3] + d4[3]);
+        xb += (h1 / 6) * (d1[0] + 2 * d2[0] + 2 * d3[0] + d4[0]);
+        vb += (h1 / 6) * (d1[1] + 2 * d2[1] + 2 * d3[1] + d4[1]);
+        tau += h1;
+        const st = ibAt(tau);
+        xp = st.x;
+        vp = st.v;
         if (xb < 0) { xb = 0; if (vb < 0) vb = 0; }
         if (xb > maxBoltTravel) maxBoltTravel = xb;
-        t += dt1;
+        t += h1;
         step1++;
 
         const fracL = Math.min(1, xp / L);
         T_chamber = tempBeforeShot + fracL * dTavgPerShot * throatFactor;
-        const Pnow = pressureAtX(Math.min(xp, L));
+        const Pnow = st.P;
         const Fbreech = Pnow * A;
         const apiFrameFactor = counterActive ? 0.35 : 1.0;
         const Fframe = (1 - kappaBolt) * Fbreech * 0.16 * apiFrameFactor;
         const Fmount = computeMountForce(xb, vb, Fframe);
         gasPulse = xp >= xGas ? Math.min(1.0, (Pnow / Pmax) * 2.8) : 0;
 
-        if (step1 % 3 === 0 || xp >= L) {
+        if (step1 % 3 === 0 || tau >= ib.tExit) {
           pushFrame(sIdx, 'İç Balistik Yanma', Pnow, Fmount, Fbreech, gasPulse);
           if (sIdx === 1) {
             inBoreSamples.push({ x_mm: Math.min(xp, L) * 1000, P_MPa: Pnow / 1e6, v_ms: vp });
@@ -1826,7 +1927,7 @@
       const tExit = t;
       const v0 = vp;
       if (sIdx === 1) { v0First = v0; tExitFirst = tExit; }
-      const Pmuzzle = pressureAtX(L);
+      const Pmuzzle = ib.PmuzzlePa;
       const I_gasRaw = beta0 * mc * v0;
       const I_gasBraked = betaEff * mc * v0;
 
@@ -1946,7 +2047,7 @@
 
     const v0 = v0First;
     const Ek = 0.5 * mp * v0 * v0;
-    const EkEff = 0.5 * meff * v0 * v0;
+    const EkEff = ib.EkEff;
     const workErrPct = Math.abs(EkEff - workIntegral) / Math.max(1e-6, workIntegral) * 100;
 
     const I_proj = mp * v0;
@@ -1992,6 +2093,11 @@
         mach: v0 / externalBallistics.aSound,
         Ek,
         workErrPct,
+        PmaxMPa: Pmax / 1e6,
+        PmuzzleMPa: ib.PmuzzlePa / 1e6,
+        burntFrac: ib.burntFrac,
+        xAtPmaxMm: ib.xAtPmax * 1000,
+        propName: ib.prop.name,
         I_total,
         I_proj,
         I_gas,
@@ -3019,7 +3125,7 @@
     const recoilNorm = Math.min(1.0, Fmount / Math.max(600, simResult ? simResult.summary.peakMountForce : 1500));
     const asmMat = M4.multiply(M4.translate(-recoilNorm * 0.13, 0, 0), M4.rotateZ(recoilNorm * 0.028));
 
-    const pRatio = sample ? Math.min(1, sample.P_MPa / params.Pmax) : 0;
+    const pRatio = sample ? Math.min(1, sample.P_MPa / Math.max(1, simResult.summary.PmaxMPa)) : 0;
     const T_ch = sample ? sample.T_ch : 22.0;
     const T_rec = 22.0 + (T_ch - 22.0) * 0.32;
     const T_bolt = 22.0 + (T_ch - 22.0) * 0.56;
@@ -3503,18 +3609,18 @@
       const filt = simResult.frames.filter(f => f.tMs >= tStart && f.tMs <= tEnd);
       drawDualPlot(chartCanvas, {
         xMin: tStart, xMax: tEnd, xDecimals: 2, xLabel: 'Zaman t (ms)',
-        y1Max: params.Pmax * 1.12, y1Decimals: 0, color1: '#f59e0b', label1: 'Gaz Basıncı P(t) [MPa]',
+        y1Max: s.PmaxMPa * 1.12, y1Decimals: 0, color1: '#f59e0b', label1: 'Kama Basıncı P(t) [MPa]',
         y2Max: s.v0 * 1.12, y2Decimals: 0, color2: '#38bdf8', label2: 'Çekirdek Hızı v(t) [m/s]',
         series1: filt.map(f => [f.tMs, f.P_MPa]),
         series2: filt.map(f => [f.tMs, f.vp_ms]),
         cursorX: sample ? sample.tMs : tStart
       });
     } else if (viewState.activeTab === 'px') {
-      sub.textContent = `Namlu boyunca (0 → ${params.L} mm) politropik gaz genleşmesi ve hız profili`;
+      sub.textContent = `Namlu boyunca (0 → ${params.L} mm) Noble-Abel gaz basıncı ve hız profili · P_max ${s.PmaxMPa.toFixed(0)} MPa @ ${s.xAtPmaxMm.toFixed(1)} mm`;
       const ib = simResult.inBoreSamples;
       drawDualPlot(chartCanvas, {
         xMin: 0, xMax: params.L, xDecimals: 0, xLabel: 'Namlu İçi Konum x (mm)',
-        y1Max: params.Pmax * 1.12, y1Decimals: 0, color1: '#f59e0b', label1: 'Gaz Basıncı P(x) [MPa]',
+        y1Max: s.PmaxMPa * 1.12, y1Decimals: 0, color1: '#f59e0b', label1: 'Kama Basıncı P(x) [MPa]',
         y2Max: s.v0 * 1.12, y2Decimals: 0, color2: '#38bdf8', label2: 'Çekirdek Hızı v(x) [m/s]',
         series1: ib.map(f => [f.x_mm, f.P_MPa]),
         series2: ib.map(f => [f.x_mm, f.v_ms]),
@@ -3593,7 +3699,7 @@
   // =========================================================================
   const sliderMap = [
     ['L', 'mm', 0], ['d', 'mm', 2], ['tw', 'mm', 1], ['stroke', 'mm', 0],
-    ['Pmax', 'MPa', 0], ['mp', 'g', 1], ['mc', 'g', 2], ['brakeEff', '%', 0],
+    ['burnRate', '1/s', 0], ['loadDensity', 'g/cm³', 2], ['mp', 'g', 1], ['mc', 'g', 2], ['brakeEff', '%', 0],
     ['mb', 'kg', 2], ['k', 'N/m', 0], ['c', 'N·s/m', 0], ['Msys', 'kg', 1],
     ['preHeat', 'atış', 0],
     ['Tamb', '°C', 0], ['alt', 'm', 0], ['wind', 'm/s', 1], ['zeroDist', 'm', 0],
@@ -3623,6 +3729,7 @@
       document.getElementById('val_' + key).textContent = formatSliderVal(key, params[key], unit, dec);
     }
     document.getElementById('sel_dragModel').value = params.dragModel === 'G1' ? 'G1' : 'G7';
+    document.getElementById('sel_powder').value = params.powder === 'DB' ? 'DB' : 'SB';
     updateLegendBar();
     document.getElementById('btnClosed').className = 'seg-btn' + (params.mode === 'closed' ? ' active closed-mode' : '');
     document.getElementById('btnOpen').className = 'seg-btn' + (params.mode === 'open' ? ' active open-mode' : '');
@@ -3646,7 +3753,7 @@
     } else {
       title.textContent = 'Gaz Basıncı';
       grad.className = 'legend-grad';
-      maxEl.textContent = `${params.Pmax} MPa`;
+      maxEl.textContent = simResult ? `${simResult.summary.PmaxMPa.toFixed(0)} MPa` : '— MPa';
     }
   }
 
@@ -3661,7 +3768,9 @@
     sgEl.textContent = `Miller Sg = ${ebK.sg.toFixed(2)} · ${sgTxt}${ebK.spinOn ? '' : ' · spin sapması kapalı'}`;
     sgEl.style.color = ebK.sg < 1.0 ? '#f87171' : ebK.sg < 1.3 ? '#fbbf24' : '#94a3b8';
     document.getElementById('kpiEk').textContent = `${s.Ek.toFixed(0)} J`;
-    document.getElementById('kpiWorkErr').textContent = `İş-Enerji Δ: %${s.workErrPct.toFixed(2)}`;
+    document.getElementById('kpiWorkErr').textContent = `P_max ${s.PmaxMPa.toFixed(0)} MPa · İş-Enerji Δ %${s.workErrPct.toFixed(3)}`;
+    document.getElementById('ibReadout').textContent = `P_max = ${s.PmaxMPa.toFixed(0)} MPa (hesaplanan) · ağızda ${s.PmuzzleMPa.toFixed(0)} MPa · yanan %${(s.burntFrac * 100).toFixed(0)}`;
+    updateLegendBar();
     document.getElementById('kpiRecoilI').textContent = `${s.I_total.toFixed(2)} N·s`;
     document.getElementById('kpiRecoilE').textContent = params.brakeEff > 0
       ? `Fren: −%${s.brakeRecoilDropPct.toFixed(1)} · E=${s.E_recoil.toFixed(1)} J`
@@ -3674,7 +3783,7 @@
     if (s.shortStroke) {
       badge.textContent = 'Kısa Strok';
       badge.className = 'status-badge status-warn';
-      detail.textContent = `Sürgü max ${s.maxBoltMm.toFixed(0)}/${params.stroke} mm — Yay sert veya P_max düşük`;
+      detail.textContent = `Sürgü max ${s.maxBoltMm.toFixed(0)}/${params.stroke} mm — Yay sert veya gaz basıncı düşük`;
     } else if (s.cookoffRisk) {
       badge.textContent = 'COOK-OFF RİSKİ!';
       badge.className = 'status-badge status-danger';
@@ -3728,10 +3837,14 @@
     document.getElementById('sl_' + key).addEventListener('input', (e) => {
       params[key] = parseFloat(e.target.value);
       document.getElementById('val_' + key).textContent = formatSliderVal(key, params[key], unit, dec);
-      if (key === 'Pmax') updateLegendBar();
       recomputeAll(false);
     });
   }
+
+  document.getElementById('sel_powder').addEventListener('change', (e) => {
+    params.powder = e.target.value === 'DB' ? 'DB' : 'SB';
+    recomputeAll(false);
+  });
 
   document.getElementById('sel_dragModel').addEventListener('change', (e) => {
     params.dragModel = e.target.value === 'G1' ? 'G1' : 'G7';
@@ -3913,8 +4026,8 @@
     // T6: Uç Değer Kararlılığı
     let t6Ok = true;
     for (const extremes of [
-      { L: 120, Pmax: 120, mp: 20.0, k: 300, twistMm: 150, bulletLen: 8, lat: -90, azimuth: 355, alt: 4000, Tamb: 50, formFactor: 0.7 },
-      { L: 750, Pmax: 500, mp: 2.5, k: 2500, twistMm: 450, bulletLen: 45, lat: 90, azimuth: 0, wind: 20, Tamb: -20, formFactor: 1.6, dragModel: 'G1' }
+      { L: 120, burnRate: 200, loadDensity: 0.40, mp: 20.0, k: 300, twistMm: 150, bulletLen: 8, lat: -90, azimuth: 355, alt: 4000, Tamb: 50, formFactor: 0.7 },
+      { L: 750, burnRate: 5000, loadDensity: 0.95, powder: 'DB', mp: 2.5, mc: 5.0, k: 2500, twistMm: 450, bulletLen: 45, lat: 90, azimuth: 0, wind: 20, Tamb: -20, formFactor: 1.6, dragModel: 'G1' }
     ]) {
       const rx = runSimulation({ ...p556, ...extremes });
       const s = rx.summary;

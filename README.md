@@ -26,8 +26,8 @@
 
 Uygulama, üretime yönelik parça/kalıp çizimi yapmak yerine **Fizik Mühendisliği** odağıyla parametrik 3D mekanizma kesiti üzerinde şu fiziksel süreçleri gerçek zamanlı ve süper ağır çekimde modelleyip görselleştirir:
 
-- **İç Balistik & CFD Gaz Basıncı:** Yanma odasından namlu ağzına kadar $P(x)$ ve $P(t)$ basınç profilleri, politropik gaz genleşmesi ($\gamma = 1.25$), Lagrange eksenel basınç gradyanı shader'ı ve gaz portu/piston darbesi.
-- **Namlu Ağız Freni & Geri Tepme Dinamiği (T3 Çözümü):** Parametrik 2 veya 3 odacıklı 3D namlu ağız freni ($\eta_{\text{brake}} \in [0\%, 60\%]$), yan gaz jetleri, Mach şok halkaları, genişleyen Fresnel basınç dalgası; fren gaz itkisi ve gövde kütle ataleti ile tepe gövde kuvvetinde ($F_{\text{peak}}$) %43.4'e varan düşüş sağlanırken mekanizma tam çevrimi (strok) korunur.
+- **İç Balistik & CFD Gaz Basıncı:** Toplu-parametre termodinamik model (Noble-Abel durum denklemi, Vieille yanma yasası, Résal enerji denklemi); tepe basınç $P_{\max}$ ve çıkış hızı $v_0$ girdi değil **sonuçtur**. $P(x)$ ve $P(t)$ basınç profilleri, Lagrange eksenel basınç gradyanı shader'ı ve gaz portu/piston darbesi.
+- **Namlu Ağız Freni & Geri Tepme Dinamiği (T3 Çözümü):** Parametrik 2 veya 3 odacıklı 3D namlu ağız freni ($\eta_{\text{brake}} \in [0\%, 60\%]$), yan gaz jetleri, Mach şok halkaları, genişleyen Fresnel basınç dalgası; fren gaz itkisi ve gövde kütle ataleti ile tepe gövde kuvvetinde ($F_{\text{peak}}$) %43.6'ya varan düşüş sağlanırken mekanizma tam çevrimi (strok) korunur.
 - **Çoklu Atış (Tekli / 3'lü Burst / 6'lı Seri) & Kovan Fırlatma:** Çevrimsel atış hızı (RPM), Open-Bolt / Closed-Bolt API geri tepme karşılaştırması, tetik/horoz/tırnak mekanizması ve her atışta parabolik 3D yörüngeyle dönerek fırlayan pirinç kovan.
 - **FLIR Termal Kamera & Cook-Off Analizi:** 4140 çelik namlu ısı kapasitesi ve ön seri atış yükü ($N_{\text{pre}}$) ile eksenel namlu sıcaklık haritası; Closed-Bolt ($T_{\text{cook-off}} = 185^\circ\text{C}$) ve Open-Bolt baca etkisi soğuma farkı.
 - **ISA Atmosfer Modeli & 3D Dış Balistik (0–800 m):** Yerel sıcaklık ($T_{\text{amb}} \in [-20, +50]^\circ\text{C}$, irtifa gradyanı ikinci kez uygulanmaz), irtifa ($h_{\text{alt}} \in [0, 4000]\text{ m}$), barometrik hava yoğunluğu $\rho(h, T)$, sıcaklığa bağlı ses hızı $a(T)$, ayarlanabilir sıfırlama mesafesi ($R_{\text{zero}} \in [50, 300]\text{ m}$, 4 adımlı sekant çözücü) ve Didion yan rüzgâr sapması ($z(R)$). Sürüklenme, standart **G7/G1 Cd–Mach referans tabloları** × form faktörü $i$ ile hesaplanır ($BC = m_p/(i d^2)$).
@@ -64,7 +64,7 @@ Uygulama, üretime yönelik parça/kalıp çizimi yapmak yerine **Fizik Mühendi
 
 ```mermaid
 flowchart LR
-    A["Parametrik Girdiler<br/>(L, d, t_w, η_brake, P_max, m_b, k, c, N_pre)<br/>+ Atmosfer (T_amb, h_alt, w_wind, R_zero)"] --> B["3D Prosedürel CAD Kernel<br/>(Yivli Namlu, Gaz Pistonu, Fren, Şarjör, 3D Yay)"]
+    A["Parametrik Girdiler<br/>(L, d, t_w, η_brake, barut, u₁₀₀, Δ, m_b, k, c, N_pre)<br/>+ Atmosfer (T_amb, h_alt, w_wind, R_zero)"] --> B["3D Prosedürel CAD Kernel<br/>(Yivli Namlu, Gaz Pistonu, Fren, Şarjör, 3D Yay)"]
     A --> C["Çoklu Atış RK4 + ISA Atmosfer + 3D Yörünge Motoru<br/>(SI Birimleri, 4. Mertebe RK4, Sekant Sıfırlama)"]
     B --> D["Native WebGL1 (3 GLSL Shader)<br/>(Studio PBR / FLIR Termal / CFD Mach Gaz)"]
     C --> D
@@ -77,8 +77,11 @@ flowchart LR
 
 ## Fiziksel Modelleme Özeti
 
-- **İç Balistik Gaz Basıncı & Çekirdek Kinematiği (Lagrange Yaklaşımı):**
-  $$P(x) = \begin{cases} P_{\text{start}} + (P_{\max} - P_{\text{start}})\sin\!\left(\frac{\pi x}{2 x_p}\right), & 0 \le x \le x_p \\ P_{\max}\left(\frac{V_0 + A x_p}{V_0 + A x}\right)^{\gamma}, & x_p < x \le L \end{cases}, \qquad \frac{dv_p}{dt} = \frac{\eta \, P(x_p) \, A}{m_p + \frac{1}{3}m_c}$$
+- **İç Balistik — Toplu-Parametre Termodinamik Model (Corner 1950; AMCP 706-150; STANAG 4367 yaklaşımı):**
+  $$P\,\Big(V_0 + A x - \tfrac{C}{\rho_b}(1-\psi) - \eta\, C \psi\Big) = (1-\varepsilon)\,F\,C\,\psi - (\gamma - 1)\,\tfrac{1}{2}\varphi\, m_p v^2, \qquad V_0 = C/\Delta$$
+  $$\frac{df}{dt} = u_{100}\left(\frac{P}{100\text{ MPa}}\right)^{n}, \qquad \psi = (1+\theta) f - \theta f^2, \qquad \varphi\, m_p \frac{dv}{dt} = A\,P, \qquad \varphi = 1 + 0.05 + \frac{C}{3 m_p}$$
+  $C$ barut kütlesi, $\psi$ yanmış kesir, $F$ barut kuvveti, $\eta$ kovolüm, $\varepsilon = 0.135$ ısı kaybı payı, $n = 0.8$ (AMCP 706-150). Kama basıncı $P_{\text{kama}} = P\,\frac{1 + C/(2m_p)}{1 + C/(3m_p)}$ (Lagrange gradyanı); mermi taban basıncı 30 MPa'yı geçince harekete başlar. RK4, $\Delta t = 0.25\ \mu\text{s}$.
+  Barut sınıfları (kapalı kap termokimyası, Kirshenbaum ve ark. 1983, ARLCD-TR-83005): tek bazlı M6 sınıfı $F = 927$ J/g, $\eta = 1.071$ cm³/g, $\gamma = 1.260$; çift bazlı JA2 sınıfı $F = 1140$ J/g, $\eta = 0.996$ cm³/g, $\gamma = 1.225$. Küçük silah barutları için açık yanma hızı verisi bulunamadığından her profilin $u_{100}$ değeri, kalibrenin yaygın kabul gören tepe basıncına (9mm 235, 5.56 380, 7.62 415–425 MPa) **kalibre edilmiştir**; $\Delta$ (yükleme yoğunluğu) sınıf düzeyindedir. Gerçek fişek dolum tarifi içermez.
 - **Namlu Ağız Freni & Geri Tepme Dinamiği (T3 Çözümlü RK4):**
   $$\beta_{\text{eff}} = \beta_0(1 - \eta_{\text{brake}}), \qquad I_{\text{toplam}} = m_p v_0 + \beta_{\text{eff}} m_c v_0, \qquad m_b \ddot{x}_b + c\dot{x}_b + k x_b + F_{\text{pre}} = F_{\text{drive}}(t) - F_{\text{stop}}$$
 - **Uluslararası Standart Atmosfer (ISA) & Didion 3D Dış Balistik:**
@@ -108,7 +111,7 @@ M118 ve M852 tablolarındaki $C_D$ ölçülen sapma açısını (yaw) da içerdi
 | Test | Senaryo | Kabul kriteri |
 |---|---|---|
 | **T1** | Namlu boyu etkisi | $L$ arttıkça $v_0$ monoton artar, $\Delta v_0/\Delta L$ azalır. |
-| **T2** | İş–enerji tutarlılığı | $\eta \int_0^L P A\,dx$ ile $\frac{1}{2} m_{\text{eff}} v_0^2$ arası bağıl hata $< \%1$. |
+| **T2** | İş–enerji tutarlılığı | $\int_0^L A P\,dx$ ile $\frac{1}{2} \varphi\, m_p v_0^2$ arası bağıl hata $< \%1$. |
 | **T3** | Namlu ağız freni | Fren %0 → %50: $I_{\text{toplam}}$ $> \%5$, $F_{\text{peak}}$ $> \%15$ düşer; strok $\ge \%95$. |
 | **T4** | Open vs Closed & cook-off | Closed tetik gecikmesi daha kısa; 5.56mm, $N_{\text{pre}} = 110$ + 6 atışta Closed $\ge 185^\circ\text{C}$, Open $< 185^\circ\text{C}$. |
 | **T5** | Çoklu atış | 6 atış kesintisiz çevrim, RPM 400–1800 arası. |
@@ -121,21 +124,21 @@ M118 ve M852 tablolarındaki $C_D$ ölçülen sapma açısını (yaw) da içerdi
 
 ## Doğrulanmış Profil Sonuçları (RK4 Çıktıları)
 
-Tüm profillerde iş–enerji tutarlılığı bağıl hatası $< \%0.05$ ve tüm uç değerlerde sıfır `NaN`/`Infinity` olarak doğrulanmıştır:
+Tüm profillerde iş–enerji tutarlılığı bağıl hatası $< \%0.001$ ve tüm uç değerlerde sıfır `NaN`/`Infinity` olarak doğrulanmıştır:
 
-| Hazır Profil | Mod & Fren | $v_0$ | $E_k$ | RPM | Closed $F_{\text{peak}}$ | Open $F_{\text{peak}}$ (API) | 300 m Düşüş | 300 m Yan Sapma (4 m/s + spin + Coriolis, φ=40°, kuzey) | Süpersonik Menzil |
-|---|---|---:|---:|---:|---:|---:|---:|---:|---:|
-| **1. Kompakt Hafif (9mm)** | 3'lü · %15 Fren | 477 m/s | 912 J | 1175 | 603 N | 586 N (**−%2.7**) | −265.2 cm | 115.5 cm | 121 m |
-| **2. Standart Piyade (5.56mm)** | Tekli · %35 Fren | 753 m/s | 1133 J | 645 | 1343 N | 1321 N (**−%1.7**) | −76.3 cm | 41.6 cm | 515 m |
-| **3. Ağır Destek (7.62mm)** | 6'lı Seri · %40 Fren | 819 m/s | 3250 J | 1023 | 2414 N | 2374 N (**−%1.6**) | −58.9 cm | 28.8 cm | 709 m |
-| **4. Hassas Uzun Namlu (7.62mm)** | Tekli · %50 Fren | 845 m/s | 4034 J | 593 | 2401 N | 2373 N (**−%1.2**) | −51.5 cm | 21.0 cm | 804 m |
+| Hazır Profil | Mod & Fren | $P_{\max}$ (hesaplanan) | $v_0$ | $E_k$ | RPM | Closed $F_{\text{peak}}$ | Open $F_{\text{peak}}$ (API) | 300 m Düşüş | 300 m Yan Sapma (4 m/s + spin + Coriolis, φ=40°, kuzey) | Süpersonik Menzil |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| **1. Kompakt Hafif (9mm)** | 3'lü · %15 Fren | 235 MPa | 383 m/s | 586 J | 1042 | 576 N | 560 N (**−%2.6**) | −340.6 cm | 101.8 cm | 47 m |
+| **2. Standart Piyade (5.56mm)** | Tekli · %35 Fren | 381 MPa | 886 m/s | 1572 J | 645 | 1573 N | 1550 N (**−%1.4**) | −53.2 cm | 32.1 cm | 647 m |
+| **3. Ağır Destek (7.62mm)** | 6'lı Seri · %40 Fren | 416 MPa | 852 m/s | 3517 J | 1011 | 2496 N | 2456 N (**−%1.6**) | −54.3 cm | 27.2 cm | 749 m |
+| **4. Hassas Uzun Namlu (7.62mm)** | Tekli · %50 Fren | 423 MPa | 830 m/s | 3893 J | 593 | 2339 N | 2310 N (**−%1.2**) | −53.4 cm | 21.5 cm | 804 m |
 
 *T3 Namlu Ağız Freni Doğrulaması (5.56mm Standart Piyade):*
-- Fren Yok (%0 Fren): $F_{\text{peak}} = 1930\text{ N}$, $I_{\text{toplam}} = 4.688\text{ N}\cdot\text{s}$
-- %35 Fren (Varsayılan): $F_{\text{peak}} = 1343\text{ N}$ (**−%30.4**), $I_{\text{toplam}} = 4.101\text{ N}\cdot\text{s}$ (**−%12.5**)
-- %50 Fren (3-Odacık): $F_{\text{peak}} = 1092\text{ N}$ (**−%43.4**), $I_{\text{toplam}} = 3.850\text{ N}\cdot\text{s}$ (**−%17.9**), Strok tamamlama: **%102** (strok kesintisi yok).
+- Fren Yok (%0 Fren): $F_{\text{peak}} = 2264\text{ N}$, $I_{\text{toplam}} = 5.521\text{ N}\cdot\text{s}$
+- %35 Fren (Varsayılan): $F_{\text{peak}} = 1573\text{ N}$ (**−%30.5**), $I_{\text{toplam}} = 4.829\text{ N}\cdot\text{s}$ (**−%12.5**)
+- %50 Fren (3-Odacık): $F_{\text{peak}} = 1277\text{ N}$ (**−%43.6**), $I_{\text{toplam}} = 4.533\text{ N}\cdot\text{s}$ (**−%17.9**), Strok tamamlama: **%104** (strok kesintisi yok).
 
-*Termal Cook-Off Doğrulaması (5.56mm, $N_{\text{pre}} = 110$ ön atış + 6'lı seri):* **Closed-Bolt** yatak sıcaklığı **252.1 °C** ile Cook-Off eşiği ($185^\circ\text{C}$) üstünde alarm verirken, **Open-Bolt** açık yatak baca soğutmasıyla **153.9 °C** seviyesinde güvenli kalır (ortam 15 °C).
+*Termal Cook-Off Doğrulaması (5.56mm, $N_{\text{pre}} = 110$ ön atış + 6'lı seri):* **Closed-Bolt** yatak sıcaklığı **252.3 °C** ile Cook-Off eşiği ($185^\circ\text{C}$) üstünde alarm verirken, **Open-Bolt** açık yatak baca soğutmasıyla **154.2 °C** seviyesinde güvenli kalır (ortam 15 °C).
 
 ---
 
@@ -147,7 +150,7 @@ Kurulum, derleme veya internet bağlantısı gerektirmez:
 2. [`index.html`](index.html) dosyasını Chrome, Edge, Firefox veya Safari ile doğrudan açın.
 3. Üst menüden **Test (T1–T9)** butonuna basarak tüm kabul testlerini saniyeler içinde otomatik olarak doğrulayın.
 4. Profil, mekanizma (**Closed-Bolt / Open-Bolt**) ve atış modunu (**Tekli / 3'lü / Seri 6**) seçip **Ateşle** butonuna tıklayın.
-5. Sol panelden **Atmosfer & Dış Balistik** ($T_{\text{amb}}, h_{\text{alt}}, w_{\text{wind}}, R_{\text{zero}}$) ve **Namlu Ağız Freni** ayarlarını değiştirerek grafikleri ve 3D kesiti inceleyin.
+5. Sol panelden **Atmosfer & Dış Balistik** ($T_{\text{amb}}, h_{\text{alt}}, w_{\text{wind}}, R_{\text{zero}}$) ile **İç Balistik** (barut sınıfı, yanma hızı, yükleme yoğunluğu) ve **Namlu Ağız Freni** ayarlarını değiştirerek grafikleri ve 3D kesiti inceleyin.
 6. Grafik alanından **Parametre Tarama** sekmesine geçerek namlu boyu $L \in [150, 750]\text{ mm}$ değişiminin çıkış hızı ve enerjisine etkisini tek ekranda analiz edin.
 
 ---
