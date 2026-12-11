@@ -10,7 +10,7 @@
 [![Canlı Demo](https://img.shields.io/badge/Canl%C4%B1%20Demo-tilkiii.github.io%2Fbalistik--cad--3d-0284c7?style=flat-square&logo=githubpages&logoColor=white)](https://tilkiii.github.io/balistik-cad-3d/)
 ![Bağımlılık](https://img.shields.io/badge/Harici%20Ba%C4%9F%C4%B1ml%C4%B1l%C4%B1k-S%C4%B1f%C4%B1r%20(Offline)-14532d?style=flat-square)
 ![Çözücü](https://img.shields.io/badge/Say%C4%B1sal%20%C3%87%C3%B6z%C3%BCc%C3%BC-RK4%20(4.%20Mertebe)-78350f?style=flat-square)
-![Kabul Testleri](https://img.shields.io/badge/Kabul%20Testleri%20(T1--T6)-6%2F6%20PASS%20(%E2%9C%93)-14532d?style=flat-square)
+![Kabul Testleri](https://img.shields.io/badge/Kabul%20Testleri%20(T1--T9)-9%2F9%20PASS%20(%E2%9C%93)-14532d?style=flat-square)
 
 <br />
 
@@ -31,8 +31,9 @@ Uygulama, üretime yönelik parça/kalıp çizimi yapmak yerine **Fizik Mühendi
 - **Çoklu Atış (Tekli / 3'lü Burst / 6'lı Seri) & Kovan Fırlatma:** Çevrimsel atış hızı (RPM), Open-Bolt / Closed-Bolt API geri tepme karşılaştırması, tetik/horoz/tırnak mekanizması ve her atışta parabolik 3D yörüngeyle dönerek fırlayan pirinç kovan.
 - **FLIR Termal Kamera & Cook-Off Analizi:** 4140 çelik namlu ısı kapasitesi ve ön seri atış yükü ($N_{\text{pre}}$) ile eksenel namlu sıcaklık haritası; Closed-Bolt ($T_{\text{cook-off}} = 185^\circ\text{C}$) ve Open-Bolt baca etkisi soğuma farkı.
 - **ISA Atmosfer Modeli & 3D Dış Balistik (0–800 m):** Yerel sıcaklık ($T_{\text{amb}} \in [-20, +50]^\circ\text{C}$, irtifa gradyanı ikinci kez uygulanmaz), irtifa ($h_{\text{alt}} \in [0, 4000]\text{ m}$), barometrik hava yoğunluğu $\rho(h, T)$, sıcaklığa bağlı ses hızı $a(T)$, ayarlanabilir sıfırlama mesafesi ($R_{\text{zero}} \in [50, 300]\text{ m}$, 4 adımlı sekant çözücü) ve Didion yan rüzgâr sapması ($z(R)$). Sürüklenme, standart **G7/G1 Cd–Mach referans tabloları** × form faktörü $i$ ile hesaplanır ($BC = m_p/(i d^2)$).
+- **Spin Sapması & Coriolis:** Miller jiroskopik stabilite sayısı $S_g$ (yiv adımı, mermi boyu, hız ve hava yoğunluğu düzeltmeli), Litz ampirik spin sapması ve enlem/azimuta bağlı tam 3D Coriolis ivmesi $-2\boldsymbol{\Omega}\times\mathbf{v}$ (yatay sapma ve doğu/batı Eötvös etkisi).
 - **Parametre Tarama Grafiği:** $L \in [150, 750]\text{ mm}$ namlu boyuna karşı çıkış hızı $v_0(L)$ ve kinetik enerji $E_k(L)$ eşzamanlı çift eksenli taraması (Sekme 6).
-- **Tek Tuşla Otomatik Doğrulama Paneli (T1–T6):** Kabul kriterlerini (aşağıdaki tablo) tarayıcı içinde tek tıkla koşturan dinamik modal test paneli.
+- **Tek Tuşla Otomatik Doğrulama Paneli (T1–T9):** Kabul kriterlerini (aşağıdaki tablo) tarayıcı içinde tek tıkla koşturan dinamik modal test paneli.
 
 ---
 
@@ -69,7 +70,7 @@ flowchart LR
     C --> D
     D --> E["3D→2D CAD Ölçü & Etiket Katmanı"]
     C --> F["6 Sekmeli Senkronize 2D Grafikler & CSV<br/>(İç Balistik / Basınç-Yol / Geri Tepme / Termal / Dış Balistik / Parametre Tarama)"]
-    C --> G["Tek Tuşla Otomatik Doğrulama Paneli<br/>(T1–T6 Kabul Kriterleri)"]
+    C --> G["Tek Tuşla Otomatik Doğrulama Paneli<br/>(T1–T9 Kabul Kriterleri)"]
 ```
 
 ---
@@ -83,13 +84,26 @@ flowchart LR
 - **Uluslararası Standart Atmosfer (ISA) & Didion 3D Dış Balistik:**
   $$T_k = T_{\text{amb}} + 273.15 \;\text{(yerel ölçüm)}, \qquad P = P_0\left(1 - \frac{0.0065 h_{\text{alt}}}{288.15}\right)^{5.2561}, \qquad \rho = \frac{P}{287.058 T_k}, \qquad a = \sqrt{1.40 \cdot 287.058 T_k}$$
   $$\frac{d\mathbf{v}}{dt} = \mathbf{g} - \frac{\rho C_d(M) A}{2 m_p} |\mathbf{v} - \mathbf{w}|(\mathbf{v} - \mathbf{w}), \qquad C_d(M) = i \cdot C_{d,G7/G1}(M)$$
-  G7 (84 nokta) ve G1 (79 nokta) tabloları BRL kökenli standart referans verileridir; açık kaynak py-ballisticcalc `drag_tables.py` dosyasından alınmıştır. Profillerin form faktörleri (9mm G1 $i$=0.94, 5.56 G7 $i$=1.22, 7.62 G7 $i$=1.19 / 1.14) sınıf düzeyinde temsili değerlerdir, belirli bir ürünü temsil etmez. Ölçülmüş eğrilerle doğrulama için açık kaynaklar McCoy BRL-MR-3476 (5.56 mm) ve BRL-MR-3733 (7.62 mm) raporlarıdır.
+  G7 (84 nokta) ve G1 (79 nokta) tabloları BRL kökenli standart referans verileridir; açık kaynak py-ballisticcalc `drag_tables.py` dosyasından alınmıştır. Profillerin G7 form faktörleri, açık erişimli serbest uçuş (spark range) ölçümlerinden hesaplanmıştır: süpersonik ölçüm noktalarında $i = C_{D0}/C_{d,G7}(M)$ ortalaması alınmış ve raporun referans çapı (mermi çapı) uygulamanın kalibre girdisine ölçeklenmiştir ($i_{\text{kod}} = i \cdot (d_{\text{ref}}/d)^2$).
+
+| Profil | Model | $i$ | Kaynak (açık erişim) |
+|---|---|---:|---|
+| 5.56mm (4.0 g) | G7 | 1.21 | Silton & Howell, ARL-TR-5182 (2010), M855, Tablo 8 ($C_{X0}$, M 1.18–2.62) |
+| 7.62mm (9.7 g) | G7 | 1.28 | AD0815788, M80 top mermi, Tablo II ($C_D$, M 1.30–2.77, medyan) |
+| 7.62mm (11.3 g) | G7 | 1.16 | McCoy, BRL-MR-3733 (1988), M118, Tablo 2 (alt zarf, M 1.40–2.18) |
+| 9mm (8.0 g) | G1 | 0.94 | Doğrulanmamış temsili değer (açık ölçüm bulunamadı) |
+
+M118 ve M852 tablolarındaki $C_D$ ölçülen sapma açısını (yaw) da içerdiği için bu değerler hafif yukarı yönlü olabilir.
+
+- **Spin sapması ve Coriolis:**
+  $$S_g = \frac{30\,m}{t^2 d^3 l (1+l^2)}\left(\frac{v}{2800}\right)^{1/3}\frac{T_F + 460}{519}\,\frac{29.92}{P_{\text{inHg}}}, \qquad z_{\text{spin}} = 1.25\,(S_g + 1.2)\,t_{\text{uçuş}}^{1.83}\ \text{[in]}, \qquad \mathbf{a}_{\text{Cor}} = -2\,\boldsymbol{\Omega}\times\mathbf{v}$$
+  ($m$ grain, $d$ inç, $t$ ve $l$ kalibre; Miller 2005 ve Litz 2009 ampirik bağıntıları.) Yiv adımları (5.56: 178 mm/tur; 7.62: 305 mm/tur) ve mermi boyları sınıf düzeyindedir; 5.56 mermi boyu (23.1 mm) ARL-TR-5182'den alınmıştır. Litz bağıntısı tüfek mermileri için türetildiğinden 9mm profilinde spin sapması kapalıdır. $\Omega = 7.292\times10^{-5}$ rad/s; eksenler $x$ atış yönü, $y$ yukarı, $z$ sağ.
 
 ---
 
-## Kabul Testleri (T1–T6)
+## Kabul Testleri (T1–T9)
 
-`Test (T1–T6)` düğmesi veya tarayıcı konsolunda `runAllTests()` aşağıdaki kriterleri koşturur:
+`Test (T1–T9)` düğmesi veya tarayıcı konsolunda `runAllTests()` aşağıdaki kriterleri koşturur:
 
 | Test | Senaryo | Kabul kriteri |
 |---|---|---|
@@ -99,6 +113,9 @@ flowchart LR
 | **T4** | Open vs Closed & cook-off | Closed tetik gecikmesi daha kısa; 5.56mm, $N_{\text{pre}} = 110$ + 6 atışta Closed $\ge 185^\circ\text{C}$, Open $< 185^\circ\text{C}$. |
 | **T5** | Çoklu atış | 6 atış kesintisiz çevrim, RPM 400–1800 arası. |
 | **T6** | Uç değer kararlılığı | Min/max parametrelerde `NaN`/`Infinity` yok. |
+| **T7** | Atmosfer & yan rüzgâr | $\rho(0\text{ m}, 15^\circ\text{C}) = 1.2250 \pm 0.0005$, $\rho(4000\text{ m}, -11^\circ\text{C}) = 0.8191 \pm 0.001$ kg/m³; irtifa ↑ ⇒ süpersonik menzil ↑; rüzgâr ↑ ⇒ yan sapma monoton ↑. |
+| **T8** | Sıfırlama doğruluğu | $R_{\text{zero}}$ = 50/100/200/300 m'de $|y(R_{\text{zero}})| < 0.5$ mm. |
+| **T9** | Spin sapması & Coriolis | 5.56 için $1.3 < S_g < 3$, spin sapması sağa ve monoton; Coriolis kuzey yarıkürede sağa, güneyde sola; doğuya atış batıya göre daha yüksek. |
 
 ---
 
@@ -106,12 +123,12 @@ flowchart LR
 
 Tüm profillerde iş–enerji tutarlılığı bağıl hatası $< \%0.05$ ve tüm uç değerlerde sıfır `NaN`/`Infinity` olarak doğrulanmıştır:
 
-| Hazır Profil | Mod & Fren | $v_0$ | $E_k$ | RPM | Closed $F_{\text{peak}}$ | Open $F_{\text{peak}}$ (API) | 300 m Düşüş | 300 m Yan Sapma (4 m/s) | Süpersonik Menzil |
+| Hazır Profil | Mod & Fren | $v_0$ | $E_k$ | RPM | Closed $F_{\text{peak}}$ | Open $F_{\text{peak}}$ (API) | 300 m Düşüş | 300 m Yan Sapma (4 m/s + spin + Coriolis, φ=40°, kuzey) | Süpersonik Menzil |
 |---|---|---:|---:|---:|---:|---:|---:|---:|---:|
-| **1. Kompakt Hafif (9mm)** | 3'lü · %15 Fren | 477 m/s | 912 J | 1175 | 603 N | 586 N (**−%2.7**) | −263.5 cm | 114.3 cm | 121 m |
-| **2. Standart Piyade (5.56mm)** | Tekli · %35 Fren | 753 m/s | 1133 J | 645 | 1343 N | 1321 N (**−%1.7**) | −75.4 cm | 38.2 cm | 511 m |
-| **3. Ağır Destek (7.62mm)** | 6'lı Seri · %40 Fren | 819 m/s | 3250 J | 1023 | 2414 N | 2374 N (**−%1.6**) | −57.0 cm | 24.1 cm | 763 m |
-| **4. Hassas Uzun Namlu (7.62mm)** | Tekli · %50 Fren | 845 m/s | 4034 J | 593 | 2401 N | 2373 N (**−%1.2**) | −51.0 cm | 18.4 cm | 804 m |
+| **1. Kompakt Hafif (9mm)** | 3'lü · %15 Fren | 477 m/s | 912 J | 1175 | 603 N | 586 N (**−%2.7**) | −265.2 cm | 115.5 cm | 121 m |
+| **2. Standart Piyade (5.56mm)** | Tekli · %35 Fren | 753 m/s | 1133 J | 645 | 1343 N | 1321 N (**−%1.7**) | −76.3 cm | 41.6 cm | 515 m |
+| **3. Ağır Destek (7.62mm)** | 6'lı Seri · %40 Fren | 819 m/s | 3250 J | 1023 | 2414 N | 2374 N (**−%1.6**) | −58.9 cm | 28.8 cm | 709 m |
+| **4. Hassas Uzun Namlu (7.62mm)** | Tekli · %50 Fren | 845 m/s | 4034 J | 593 | 2401 N | 2373 N (**−%1.2**) | −51.5 cm | 21.0 cm | 804 m |
 
 *T3 Namlu Ağız Freni Doğrulaması (5.56mm Standart Piyade):*
 - Fren Yok (%0 Fren): $F_{\text{peak}} = 1930\text{ N}$, $I_{\text{toplam}} = 4.688\text{ N}\cdot\text{s}$
@@ -128,7 +145,7 @@ Kurulum, derleme veya internet bağlantısı gerektirmez:
 
 1. Depoyu klonlayın veya ZIP olarak indirin.
 2. [`index.html`](index.html) dosyasını Chrome, Edge, Firefox veya Safari ile doğrudan açın.
-3. Üst menüden **Test (T1–T6)** butonuna basarak tüm kabul testlerini saniyeler içinde otomatik olarak doğrulayın.
+3. Üst menüden **Test (T1–T9)** butonuna basarak tüm kabul testlerini saniyeler içinde otomatik olarak doğrulayın.
 4. Profil, mekanizma (**Closed-Bolt / Open-Bolt**) ve atış modunu (**Tekli / 3'lü / Seri 6**) seçip **Ateşle** butonuna tıklayın.
 5. Sol panelden **Atmosfer & Dış Balistik** ($T_{\text{amb}}, h_{\text{alt}}, w_{\text{wind}}, R_{\text{zero}}$) ve **Namlu Ağız Freni** ayarlarını değiştirerek grafikleri ve 3D kesiti inceleyin.
 6. Grafik alanından **Parametre Tarama** sekmesine geçerek namlu boyu $L \in [150, 750]\text{ mm}$ değişiminin çıkış hızı ve enerjisine etkisini tek ekranda analiz edin.

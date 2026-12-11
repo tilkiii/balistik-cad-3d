@@ -19,7 +19,7 @@ BalistikCAD 3D'ye katkı vermek istediğin için teşekkürler! Lütfen başlama
 ```mermaid
 flowchart LR
     A["Issue aç / görev seç"] --> C["index.html içinde uygula"]
-    C --> D["T1–T6 + yeni testleri kontrol et"]
+    C --> D["T1–T9 + yeni testleri kontrol et"]
     D --> E["README / ekran görüntülerini güncelle"]
     E --> F["Pull Request"]
 ```
@@ -63,7 +63,7 @@ flowchart LR
 PR açmadan önce aşağıdakileri kontrol et:
 
 - [ ] `index.html` dosyası Chrome **ve** Firefox'ta doğrudan (`file://`) açılıyor, konsolda hata yok.
-- [ ] **Otomatik Doğrulama:** Üst menüdeki `Test (T1–T6)` butonuna basıldığında tüm testler yeşil (**✓ TÜM KABUL TESTLERİ BAŞARILI (6/6 PASS)**) veriyor (veya DevTools konsolunda `runAllTests().allPass === true`).
+- [ ] **Otomatik Doğrulama:** Üst menüdeki `Test (T1–T9)` butonuna basıldığında tüm testler yeşil (**✓ TÜM KABUL TESTLERİ BAŞARILI (9/9 PASS)**) veriyor (veya DevTools konsolunda `runAllTests().allPass === true`).
 - [ ] 4 hazır profilin hepsi `Ateşle` ile çalışıyor; Tekli / 3'lü / Seri (6) ve Closed / Open modlarının hepsi deneniyor.
 - [ ] **T1:** $L$ arttıkça $v_0$ artıyor ve Parametre Tarama grafiğinde azalan marjinal getiri görünüyor.
 - [ ] **T2:** KPI panelindeki iş–enerji hatası %1'in altında.

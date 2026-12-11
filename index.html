@@ -1013,6 +1013,43 @@
           <div class="param-sub" id="bcReadout" style="font-size:10.5px; color:#94a3b8; margin-top:3px;">BC_G7 = 0.151 lb/in²</div>
         </div>
       </details>
+
+      <details class="panel-section">
+        <summary class="panel-title"><span>Spin Sapması &amp; Coriolis</span><span>Sg / Ω</span></summary>
+
+        <div class="param-row">
+          <div class="param-head">
+            <span class="param-label">Yiv Adımı (mm/tur, sağ)</span>
+            <span class="param-val" id="val_twistMm">178</span>
+          </div>
+          <input id="sl_twistMm" type="range" min="150" max="450" step="1" value="178" />
+        </div>
+
+        <div class="param-row">
+          <div class="param-head">
+            <span class="param-label">Mermi Boyu (mm)</span>
+            <span class="param-val" id="val_bulletLen">23.1</span>
+          </div>
+          <input id="sl_bulletLen" type="range" min="8" max="45" step="0.1" value="23.1" />
+        </div>
+
+        <div class="param-row">
+          <div class="param-head">
+            <span class="param-label">Enlem (φ)</span>
+            <span class="param-val" id="val_lat">40</span>
+          </div>
+          <input id="sl_lat" type="range" min="-90" max="90" step="1" value="40" />
+        </div>
+
+        <div class="param-row">
+          <div class="param-head">
+            <span class="param-label">Atış Azimutu (kuzeyden)</span>
+            <span class="param-val" id="val_azimuth">0</span>
+          </div>
+          <input id="sl_azimuth" type="range" min="0" max="355" step="5" value="0" />
+        </div>
+        <div class="param-sub" id="sgReadout" style="font-size:10.5px; color:#94a3b8; margin:2px 0 4px;">Sg = —</div>
+      </details>
     </aside>
 
     <main class="main-stage" aria-label="Simülasyon">
@@ -1099,7 +1136,7 @@
         <p id="resultsProfile"></p>
       </div>
       <div class="page-actions">
-      <button id="btnRunTests" class="btn-verify" type="button" title="T1–T6 Kabul Testlerini Koştur">Test (T1–T6)</button>
+      <button id="btnRunTests" class="btn-verify" type="button" title="T1–T9 Kabul Testlerini Koştur">Test (T1–T9)</button>
       <button id="btnCsv" type="button" title="Simülasyon zaman serisini CSV olarak indir">CSV</button>
       </div>
     </div>
@@ -1221,7 +1258,7 @@
     <div class="modal-head">
       <div style="display:flex; align-items:center; gap:8px;">
         <span style="font-size:16px;">🔬</span>
-        <h3 id="modalTitle" style="margin:0; font-size:13.5px; font-weight:700; color:#f8fafc;">Kabul Testleri Doğrulama Paneli (T1–T6)</h3>
+        <h3 id="modalTitle" style="margin:0; font-size:13.5px; font-weight:700; color:#f8fafc;">Kabul Testleri Doğrulama Paneli (T1–T9)</h3>
       </div>
       <button id="btnCloseModal" type="button" style="padding:2px 8px; font-size:14px; line-height:1;">✕</button>
     </div>
@@ -1261,7 +1298,8 @@
       Pmax: 235, mp: 8.0, mc: 0.38, brakeEff: 15,
       mb: 0.45, k: 650, c: 18, Msys: 2.6, preHeat: 0,
       Tamb: 15, alt: 0, wind: 4.0, zeroDist: 100,
-      dragModel: 'G1', formFactor: 0.94
+      dragModel: 'G1', formFactor: 0.94,
+      twistMm: 254, bulletLen: 15.6, lat: 40, azimuth: 0, spinDrift: false
     },
     rifle556: {
       name: 'Standart Piyade Sistemi (5.56mm)',
@@ -1270,7 +1308,8 @@
       Pmax: 380, mp: 4.0, mc: 1.65, brakeEff: 35,
       mb: 0.38, k: 900, c: 28, Msys: 3.4, preHeat: 0,
       Tamb: 15, alt: 0, wind: 4.0, zeroDist: 100,
-      dragModel: 'G7', formFactor: 1.22
+      dragModel: 'G7', formFactor: 1.21,
+      twistMm: 178, bulletLen: 23.1, lat: 40, azimuth: 0, spinDrift: true
     },
     lmg762: {
       name: 'Ağır Destek Sistemi (7.62mm)',
@@ -1279,7 +1318,8 @@
       Pmax: 415, mp: 9.7, mc: 2.95, brakeEff: 40,
       mb: 0.85, k: 1400, c: 45, Msys: 7.8, preHeat: 45,
       Tamb: 15, alt: 0, wind: 4.0, zeroDist: 100,
-      dragModel: 'G7', formFactor: 1.19
+      dragModel: 'G7', formFactor: 1.28,
+      twistMm: 305, bulletLen: 28.6, lat: 40, azimuth: 0, spinDrift: true
     },
     dmr762: {
       name: 'Hassas Uzun Namlu (7.62mm)',
@@ -1288,7 +1328,8 @@
       Pmax: 425, mp: 11.3, mc: 3.10, brakeEff: 50,
       mb: 0.55, k: 1100, c: 36, Msys: 5.2, preHeat: 0,
       Tamb: 15, alt: 0, wind: 4.0, zeroDist: 100,
-      dragModel: 'G7', formFactor: 1.14
+      dragModel: 'G7', formFactor: 1.16,
+      twistMm: 305, bulletLen: 31.2, lat: 40, azimuth: 0, spinDrift: true
     }
   };
 
@@ -1339,6 +1380,22 @@
     }
   };
   const BC_LB_IN2_TO_KG_M2 = 703.0696;
+  const OMEGA_EARTH = 7.2921159e-5; // rad/s
+
+  // Miller jiroskopik stabilite (Miller 2005): Sg = 30·m / (t²·d³·l·(1+l²)) · f_v · f_atm
+  // m [grain], d [in], t = yiv adımı [kalibre/tur], l = mermi boyu [kalibre]
+  function millerStability(p, v0, atm) {
+    const dIn = p.d / 25.4;
+    const mGr = p.mp / 0.06479891;
+    const tCal = (p.twistMm || 254) / p.d;
+    const lCal = (p.bulletLen || 4 * p.d) / p.d;
+    const sg0 = 30 * mGr / (tCal * tCal * dIn * dIn * dIn * lCal * (1 + lCal * lCal));
+    const fv = Math.cbrt(Math.max(1, v0) / 0.3048 / 2800);
+    const tF = atm.Tk * 1.8 - 459.67;
+    const pInHg = atm.Pbaro / 3386.389;
+    const fAtm = ((tF + 460) / (59 + 460)) * (29.92 / pInHg);
+    return sg0 * fv * fAtm;
+  }
 
   function dragTableCd(model, M) {
     const tbl = DRAG_TABLES[model] || DRAG_TABLES.G7;
@@ -1386,20 +1443,69 @@
       return formFactor * dragTableCd(dragModel, speed / aSound);
     }
 
-    // Solve elevation angle to zero at user-selected zeroDist (4 iterations)
-    let theta = 0.0015;
-    for (let it = 0; it < 4; it++) {
-      let x = 0, y = 0, vx = v0 * Math.cos(theta), vy = v0 * Math.sin(theta);
-      const dt = 0.002;
-      while (x < zeroDist && vx > 20) {
-        const v = Math.hypot(vx, vy);
-        const kD = 0.5 * rho * dragCd(v) * A / mp;
-        vx -= kD * v * vx * dt;
-        vy -= (g + kD * v * vy) * dt;
-        x += vx * dt;
-        y += vy * dt;
+    // Coriolis (-2Ω×v): yerel eksenler x = atış yönü (kuzeyden saat yönünde azimut), y = yukarı, z = sağ
+    const latRad = ((p.lat !== undefined ? p.lat : 40) * Math.PI) / 180;
+    const azRad = ((p.azimuth !== undefined ? p.azimuth : 0) * Math.PI) / 180;
+    const coriolisOn = p.coriolis !== false;
+    const Ox = coriolisOn ? OMEGA_EARTH * Math.cos(latRad) * Math.cos(azRad) : 0;
+    const Oy = coriolisOn ? OMEGA_EARTH * Math.sin(latRad) : 0;
+    const Oz = coriolisOn ? -OMEGA_EARTH * Math.cos(latRad) * Math.sin(azRad) : 0;
+
+    function deriv(sx, sy, sz, svx, svy, svz) {
+      const vrelx = svx;
+      const vrely = svy;
+      const vrelz = svz - wind;
+      const vair = Math.hypot(vrelx, vrely, vrelz);
+      const kD = 0.5 * rho * dragCd(vair) * A / mp;
+      const cx = -2 * (Oy * svz - Oz * svy);
+      const cy = -2 * (Oz * svx - Ox * svz);
+      const cz = -2 * (Ox * svy - Oy * svx);
+      return [svx, svy, svz, -kD * vair * svx + cx, -g - kD * vair * svy + cy, -kD * vair * vrelz + cz];
+    }
+
+    function rk4Step(st, h) {
+      const d1 = deriv(st[0], st[1], st[2], st[3], st[4], st[5]);
+      const d2 = deriv(st[0] + 0.5 * h * d1[0], st[1] + 0.5 * h * d1[1], st[2] + 0.5 * h * d1[2], st[3] + 0.5 * h * d1[3], st[4] + 0.5 * h * d1[4], st[5] + 0.5 * h * d1[5]);
+      const d3 = deriv(st[0] + 0.5 * h * d2[0], st[1] + 0.5 * h * d2[1], st[2] + 0.5 * h * d2[2], st[3] + 0.5 * h * d2[3], st[4] + 0.5 * h * d2[4], st[5] + 0.5 * h * d2[5]);
+      const d4 = deriv(st[0] + h * d3[0], st[1] + h * d3[1], st[2] + h * d3[2], st[3] + h * d3[3], st[4] + h * d3[4], st[5] + h * d3[5]);
+      const out = new Array(6);
+      for (let i = 0; i < 6; i++) out[i] = st[i] + (h / 6) * (d1[i] + 2 * d2[i] + 2 * d3[i] + d4[i]);
+      return out;
+    }
+
+    // Yörünge yüksekliği y(R): aynı RK4 ve aynı kuvvetlerle, son adımda doğrusal ara değer
+    function heightAt(th, R) {
+      let st = [0, 0, 0, v0 * Math.cos(th), v0 * Math.sin(th), 0];
+      const h = 0.0025;
+      for (let i = 0; i < 4000 && st[3] > 20; i++) {
+        const nx = rk4Step(st, h);
+        if (nx[0] >= R) {
+          const f = (R - st[0]) / (nx[0] - st[0]);
+          return st[1] + f * (nx[1] - st[1]);
+        }
+        st = nx;
       }
-      theta -= y / zeroDist;
+      return st[1];
+    }
+
+    // Sıfırlama açısı: sekant yöntemi, |y(R_zero)| < 0.5 mm
+    let theta = 0.0015;
+    let thPrev = 0.0, yPrev = heightAt(thPrev, zeroDist);
+    let yCur = heightAt(theta, zeroDist);
+    for (let it = 0; it < 8 && Math.abs(yCur) > 1e-5; it++) {
+      const slope = (yCur - yPrev) / (theta - thPrev);
+      const next = Math.abs(slope) > 1e-9 ? theta - yCur / slope : theta - yCur / zeroDist;
+      thPrev = theta; yPrev = yCur;
+      theta = next;
+      yCur = heightAt(theta, zeroDist);
+    }
+    const zeroErrM = yCur;
+
+    // Spin sapması (Litz ampirik bağıntısı): SD[in] = 1.25·(Sg + 1.2)·t^1.83, sağ yiv → sağa (+z)
+    const sg = millerStability(p, v0, { Tk, Pbaro });
+    const spinOn = p.spinDrift !== false && sg >= 1.0;
+    function spinDriftM(tof) {
+      return spinOn ? 0.0254 * 1.25 * (sg + 1.2) * Math.pow(tof, 1.83) : 0;
     }
 
     // 3D Point-mass RK4 trajectory with crosswind out to 800 m
@@ -1415,48 +1521,30 @@
     let vx = v0 * Math.cos(theta), vy = v0 * Math.sin(theta), vz = 0;
     const dt = 0.0025;
 
-    function deriv(sx, sy, sz, svx, svy, svz) {
-      const vrelx = svx;
-      const vrely = svy;
-      const vrelz = svz - wind;
-      const vair = Math.hypot(vrelx, vrely, vrelz);
-      const kD = 0.5 * rho * dragCd(vair) * A / mp;
-      return [svx, svy, svz, -kD * vair * svx, -g - kD * vair * svy, -kD * vair * vrelz];
-    }
-
     for (let step = 0; step < 3000 && x <= 805 && vx > 25; step++) {
       const v = Math.hypot(vx, vy, vz);
       if (v >= aSound) supersonicRangeM = x;
       if (step % 4 === 0) {
-        samples.push({ x, yCm: y * 100, zCm: z * 100, v, Ek: 0.5 * mp * v * v, t });
+        samples.push({ x, yCm: y * 100, zCm: (z + spinDriftM(t)) * 100, v, Ek: 0.5 * mp * v * v, t });
       }
       if (nextMarkIdx < tableMarks.length && x >= tableMarks[nextMarkIdx]) {
         tableRows.push({
           rangeM: tableMarks[nextMarkIdx],
           v,
           dropCm: y * 100,
-          driftCm: z * 100,
+          driftCm: (z + spinDriftM(t)) * 100,
+          spinCm: spinDriftM(t) * 100,
           Ek: 0.5 * mp * v * v,
           tMs: t * 1000
         });
         nextMarkIdx++;
       }
 
-      const d1 = deriv(x, y, z, vx, vy, vz);
-      const d2 = deriv(x + 0.5 * dt * d1[0], y + 0.5 * dt * d1[1], z + 0.5 * dt * d1[2], vx + 0.5 * dt * d1[3], vy + 0.5 * dt * d1[4], vz + 0.5 * dt * d1[5]);
-      const d3 = deriv(x + 0.5 * dt * d2[0], y + 0.5 * dt * d2[1], z + 0.5 * dt * d2[2], vx + 0.5 * dt * d2[3], vy + 0.5 * dt * d2[4], vz + 0.5 * dt * d2[5]);
-      const d4 = deriv(x + dt * d3[0], y + dt * d3[1], z + dt * d3[2], vx + dt * d3[3], vy + dt * d3[4], vz + dt * d3[5]);
-
-      x += (dt / 6) * (d1[0] + 2 * d2[0] + 2 * d3[0] + d4[0]);
-      y += (dt / 6) * (d1[1] + 2 * d2[1] + 2 * d3[1] + d4[1]);
-      z += (dt / 6) * (d1[2] + 2 * d2[2] + 2 * d3[2] + d4[2]);
-      vx += (dt / 6) * (d1[3] + 2 * d2[3] + 2 * d3[3] + d4[3]);
-      vy += (dt / 6) * (d1[4] + 2 * d2[4] + 2 * d3[4] + d4[4]);
-      vz += (dt / 6) * (d1[5] + 2 * d2[5] + 2 * d3[5] + d4[5]);
+      [x, y, z, vx, vy, vz] = rk4Step([x, y, z, vx, vy, vz], dt);
       t += dt;
     }
 
-    return { samples, tableRows, supersonicRangeM, dragModel, formFactor, bcSI, bcImperial, rho, aSound, Tk, Pbaro, zeroDist, wind, zeroAngleRad: theta };
+    return { samples, tableRows, supersonicRangeM, dragModel, formFactor, bcSI, bcImperial, sg, spinOn, zeroErrM, rho, aSound, Tk, Pbaro, zeroDist, wind, zeroAngleRad: theta };
   }
 
   function computeParameterSweep(p) {
@@ -3402,7 +3490,7 @@
     if (viewState.activeTab === 'ext') {
       extOverlay.classList.add('visible');
       const eb = simResult.externalBallistics;
-      sub.textContent = `${params.zeroDist || 100} m sıfırlama · Yan Rüzgâr: ${params.wind || 0} m/s · ρ=${eb.rho.toFixed(3)} kg/m³ · a=${eb.aSound.toFixed(1)} m/s · ${eb.dragModel} BC=${eb.bcImperial.toFixed(3)} · Süpersonik (M>1): ${eb.supersonicRangeM.toFixed(0)} m`;
+      sub.textContent = `${params.zeroDist || 100} m sıfırlama · Yan Rüzgâr: ${params.wind || 0} m/s · ρ=${eb.rho.toFixed(3)} kg/m³ · a=${eb.aSound.toFixed(1)} m/s · ${eb.dragModel} BC=${eb.bcImperial.toFixed(3)} · Sg=${eb.sg.toFixed(2)} · φ=${params.lat}° · Süpersonik (M>1): ${eb.supersonicRangeM.toFixed(0)} m`;
       renderExternalBallisticsView();
       return;
     }
@@ -3509,7 +3597,8 @@
     ['mb', 'kg', 2], ['k', 'N/m', 0], ['c', 'N·s/m', 0], ['Msys', 'kg', 1],
     ['preHeat', 'atış', 0],
     ['Tamb', '°C', 0], ['alt', 'm', 0], ['wind', 'm/s', 1], ['zeroDist', 'm', 0],
-    ['formFactor', '', 2]
+    ['formFactor', '', 2],
+    ['twistMm', 'mm/tur', 0], ['bulletLen', 'mm', 1], ['lat', '°', 0], ['azimuth', '°', 0]
   ];
 
   function formatSliderVal(key, val, unit, dec) {
@@ -3522,6 +3611,9 @@
     if (key === 'alt') return `${Number(val).toFixed(0)} m`;
     if (key === 'Tamb') return `${Number(val).toFixed(0)} °C`;
     if (key === 'formFactor') return Number(val).toFixed(2);
+    if (key === 'twistMm') return `${Number(val).toFixed(0)} mm/tur (1:${(val / 25.4).toFixed(1)}")`;
+    if (key === 'lat') return `${Number(val).toFixed(0)}° ${val >= 0 ? 'K' : 'G'}`;
+    if (key === 'azimuth') return `${Number(val).toFixed(0)}°`;
     return `${Number(val).toFixed(dec)} ${unit}`;
   }
 
@@ -3564,6 +3656,10 @@
     document.getElementById('kpiMach').textContent = `Mach ${s.mach.toFixed(2)} · Δt=${s.inBoreMs.toFixed(2)} ms`;
     const ebK = simResult.externalBallistics;
     document.getElementById('bcReadout').textContent = `BC_${ebK.dragModel} = ${ebK.bcImperial.toFixed(3)} lb/in² (${ebK.bcSI.toFixed(0)} kg/m²)`;
+    const sgEl = document.getElementById('sgReadout');
+    const sgTxt = ebK.sg < 1.0 ? 'kararsız (Sg < 1)' : ebK.sg < 1.3 ? 'sınırda (Sg < 1.3)' : 'kararlı';
+    sgEl.textContent = `Miller Sg = ${ebK.sg.toFixed(2)} · ${sgTxt}${ebK.spinOn ? '' : ' · spin sapması kapalı'}`;
+    sgEl.style.color = ebK.sg < 1.0 ? '#f87171' : ebK.sg < 1.3 ? '#fbbf24' : '#94a3b8';
     document.getElementById('kpiEk').textContent = `${s.Ek.toFixed(0)} J`;
     document.getElementById('kpiWorkErr').textContent = `İş-Enerji Δ: %${s.workErrPct.toFixed(2)}`;
     document.getElementById('kpiRecoilI').textContent = `${s.I_total.toFixed(2)} N·s`;
@@ -3817,12 +3913,14 @@
     // T6: Uç Değer Kararlılığı
     let t6Ok = true;
     for (const extremes of [
-      { L: 120, Pmax: 120, mp: 20.0, k: 300 },
-      { L: 750, Pmax: 500, mp: 2.5, k: 2500 }
+      { L: 120, Pmax: 120, mp: 20.0, k: 300, twistMm: 150, bulletLen: 8, lat: -90, azimuth: 355, alt: 4000, Tamb: 50, formFactor: 0.7 },
+      { L: 750, Pmax: 500, mp: 2.5, k: 2500, twistMm: 450, bulletLen: 45, lat: 90, azimuth: 0, wind: 20, Tamb: -20, formFactor: 1.6, dragModel: 'G1' }
     ]) {
       const rx = runSimulation({ ...p556, ...extremes });
       const s = rx.summary;
       if (isNaN(s.v0) || isNaN(s.Ek) || isNaN(s.I_total) || !isFinite(s.v0) || isNaN(s.peakMountForce)) t6Ok = false;
+      const ebx = rx.externalBallistics;
+      if (!isFinite(ebx.sg) || !isFinite(ebx.zeroErrM) || ebx.tableRows.some(r => !isFinite(r.dropCm) || !isFinite(r.driftCm) || !isFinite(r.v))) t6Ok = false;
     }
     results.push({
       id: 'T6',
@@ -3830,6 +3928,52 @@
       crit: 'Tüm min/max sınırlarda sıfır NaN / Infinity',
       val: t6Ok ? 'Tüm sınır değerler sayısal kararlı' : 'Sayısal taşma!',
       pass: t6Ok
+    });
+
+    // T7: Atmosfer & Yan Rüzgâr
+    const ebSea = runSimulation({ ...p556, alt: 0, Tamb: 15 }).externalBallistics;
+    const ebHigh = runSimulation({ ...p556, alt: 4000, Tamb: -11 }).externalBallistics;
+    const drift500 = w => runSimulation({ ...p556, wind: w, spinDrift: false, coriolis: false }).externalBallistics.tableRows.find(r => r.rangeM === 500).driftCm;
+    const dW = [0, 4, 8, 12].map(drift500);
+    const t7Rho = Math.abs(ebSea.rho - 1.2250) < 0.0005 && Math.abs(ebHigh.rho - 0.8191) < 0.001;
+    const t7Sup = ebHigh.supersonicRangeM > ebSea.supersonicRangeM;
+    const t7Wind = Math.abs(dW[0]) < 0.01 && dW[1] > 0 && dW[2] > dW[1] && dW[3] > dW[2];
+    results.push({
+      id: 'T7',
+      name: 'Atmosfer & Yan Rüzgâr',
+      crit: 'ρ(0 m,15 °C)=1.2250, ρ(4 km,−11 °C)=0.8191; h ↑ ⇒ süpersonik menzil ↑; w ↑ ⇒ z ↑',
+      val: `ρ: ${ebSea.rho.toFixed(4)} / ${ebHigh.rho.toFixed(4)} | M>1: ${ebSea.supersonicRangeM.toFixed(0)} → ${ebHigh.supersonicRangeM.toFixed(0)} m | z₅₀₀: ${dW.map(v => v.toFixed(0)).join('/')} cm`,
+      pass: t7Rho && t7Sup && t7Wind
+    });
+
+    // T8: Sıfırlama Doğruluğu
+    let t8Max = 0;
+    for (const zd of [50, 100, 200, 300]) {
+      t8Max = Math.max(t8Max, Math.abs(runSimulation({ ...p556, zeroDist: zd }).externalBallistics.zeroErrM));
+    }
+    results.push({
+      id: 'T8',
+      name: 'Sıfırlama Doğruluğu',
+      crit: '|y(R_zero)| < 0.5 mm (50–300 m)',
+      val: `maks |y| = ${(t8Max * 1000).toExponential(1)} mm`,
+      pass: t8Max < 0.0005
+    });
+
+    // T9: Spin Sapması & Coriolis
+    const ebSpin = runSimulation({ ...p556, wind: 0, coriolis: false }).externalBallistics;
+    const spinRows = ebSpin.tableRows.filter(r => r.rangeM > 0);
+    const t9Spin = ebSpin.sg > 1.3 && ebSpin.sg < 3.0 && spinRows.every((r, i) => r.spinCm > 0 && (i === 0 || r.spinCm > spinRows[i - 1].spinCm));
+    const corZ = lat => runSimulation({ ...p556, wind: 0, spinDrift: false, lat }).externalBallistics.tableRows.find(r => r.rangeM === 500).driftCm;
+    const zN = corZ(45), zS = corZ(-45);
+    const corY = az => runSimulation({ ...p556, wind: 0, spinDrift: false, lat: 0, azimuth: az }).externalBallistics.tableRows.find(r => r.rangeM === 500).dropCm;
+    const yE = corY(90), yW = corY(270);
+    const t9Cor = zN > 0 && zS < 0 && Math.abs(zN + zS) < 0.2 * zN && yE > yW;
+    results.push({
+      id: 'T9',
+      name: 'Spin Sapması & Coriolis',
+      crit: '1.3 < Sg < 3, spin sapması sağa ve monoton; K yarıkürede sağa, G\'de sola; doğuya atış daha yüksek',
+      val: `Sg=${ebSpin.sg.toFixed(2)}, spin₅₀₀=${spinRows.find(r => r.rangeM === 500).spinCm.toFixed(1)} cm | Cor z₅₀₀: ${zN.toFixed(1)} / ${zS.toFixed(1)} cm | y D/B: ${yE.toFixed(1)} / ${yW.toFixed(1)} cm`,
+      pass: t9Spin && t9Cor
     });
 
     const elapsedMs = (performance.now() - tStart).toFixed(1);
@@ -3846,7 +3990,7 @@
       banner.style.background = 'rgba(16, 185, 129, 0.15)';
       banner.style.border = '1px solid rgba(16, 185, 129, 0.45)';
       banner.innerHTML = `
-        <div style="color:#34d399; font-weight:700; font-size:12.5px;">✓ TÜM KABUL TESTLERİ BAŞARILI (6/6 PASS)</div>
+        <div style="color:#34d399; font-weight:700; font-size:12.5px;">✓ TÜM KABUL TESTLERİ BAŞARILI (${report.results.length}/${report.results.length} PASS)</div>
         <div style="color:#94a3b8; font-size:11px;">Çözüm süresi: ${report.elapsedMs} ms</div>
       `;
     } else {
