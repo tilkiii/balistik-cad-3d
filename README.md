@@ -31,7 +31,7 @@ Uygulama, üretime yönelik parça/kalıp çizimi yapmak yerine **Fizik Mühendi
 - **Namlu Ağız Freni & Geri Tepme Dinamiği (T3 Çözümü):** Parametrik 2 veya 3 odacıklı 3D namlu ağız freni ($\eta_{\text{brake}} \in [0\%, 60\%]$), yan gaz jetleri, Mach şok halkaları, genişleyen Fresnel basınç dalgası; fren gaz itkisi ve gövde kütle ataleti ile tepe gövde kuvvetinde ($F_{\text{peak}}$) %43.4'e varan düşüş sağlanırken mekanizma tam çevrimi (strok) korunur.
 - **Çoklu Atış (Tekli / 3'lü Burst / 6'lı Seri) & Kovan Fırlatma:** Çevrimsel atış hızı (RPM), Open-Bolt / Closed-Bolt API geri tepme karşılaştırması, tetik/horoz/tırnak mekanizması ve her atışta parabolik 3D yörüngeyle dönerek fırlayan pirinç kovan.
 - **FLIR Termal Kamera & Cook-Off Analizi:** 4140 çelik namlu ısı kapasitesi ve ön seri atış yükü ($N_{\text{pre}}$) ile eksenel namlu sıcaklık haritası; Closed-Bolt ($T_{\text{cook-off}} = 185^\circ\text{C}$) ve Open-Bolt baca etkisi soğuma farkı.
-- **ISA Atmosfer Modeli & 3D Dış Balistik (0–800 m):** Sıcaklık ($T_{\text{amb}} \in [-20, +45]^\circ\text{C}$), irtifa ($h_{\text{alt}} \in [0, 4000]\text{ m}$), barometrik hava yoğunluğu $\rho(h, T)$, sıcaklığa bağlı ses hızı $a(T)$, ayarlanabilir sıfırlama mesafesi ($R_{\text{zero}} \in [50, 300]\text{ m}$, 4 adımlı sekant çözücü) ve Didion yan rüzgâr sapması ($z(R)$).
+- **ISA Atmosfer Modeli & 3D Dış Balistik (0–800 m):** Yerel sıcaklık ($T_{\text{amb}} \in [-20, +50]^\circ\text{C}$, irtifa gradyanı ikinci kez uygulanmaz), irtifa ($h_{\text{alt}} \in [0, 4000]\text{ m}$), barometrik hava yoğunluğu $\rho(h, T)$, sıcaklığa bağlı ses hızı $a(T)$, ayarlanabilir sıfırlama mesafesi ($R_{\text{zero}} \in [50, 300]\text{ m}$, 4 adımlı sekant çözücü) ve Didion yan rüzgâr sapması ($z(R)$). Sürüklenme, standart **G7/G1 Cd–Mach referans tabloları** × form faktörü $i$ ile hesaplanır ($BC = m_p/(i d^2)$).
 - **Parametre Tarama Grafiği:** $L \in [150, 750]\text{ mm}$ namlu boyuna karşı çıkış hızı $v_0(L)$ ve kinetik enerji $E_k(L)$ eşzamanlı çift eksenli taraması (Sekme 6).
 - **Tek Tuşla Otomatik Doğrulama Paneli (T1–T6):** Şartname kabul kriterlerini tarayıcı içinde tek tıkla koşturan dinamik modal test paneli.
 
@@ -82,28 +82,29 @@ flowchart LR
 - **Namlu Ağız Freni & Geri Tepme Dinamiği (T3 Çözümlü RK4):**
   $$\beta_{\text{eff}} = \beta_0(1 - \eta_{\text{brake}}), \qquad I_{\text{toplam}} = m_p v_0 + \beta_{\text{eff}} m_c v_0, \qquad m_b \ddot{x}_b + c\dot{x}_b + k x_b + F_{\text{pre}} = F_{\text{drive}}(t) - F_{\text{stop}}$$
 - **Uluslararası Standart Atmosfer (ISA) & Didion 3D Dış Balistik:**
-  $$T_k = (T_{\text{amb}} + 273.15) - 0.0065 h_{\text{alt}}, \qquad P = P_0\left(1 - \frac{0.0065 h_{\text{alt}}}{288.15}\right)^{5.2561}, \qquad \rho = \frac{P}{287.058 T_k}, \qquad a = \sqrt{1.40 \cdot 287.058 T_k}$$
-  $$\frac{d\mathbf{v}}{dt} = \mathbf{g} - \frac{\rho C_d(M) A}{2 m_p} |\mathbf{v} - \mathbf{w}|(\mathbf{v} - \mathbf{w})$$
+  $$T_k = T_{\text{amb}} + 273.15 \;\text{(yerel ölçüm)}, \qquad P = P_0\left(1 - \frac{0.0065 h_{\text{alt}}}{288.15}\right)^{5.2561}, \qquad \rho = \frac{P}{287.058 T_k}, \qquad a = \sqrt{1.40 \cdot 287.058 T_k}$$
+  $$\frac{d\mathbf{v}}{dt} = \mathbf{g} - \frac{\rho C_d(M) A}{2 m_p} |\mathbf{v} - \mathbf{w}|(\mathbf{v} - \mathbf{w}), \qquad C_d(M) = i \cdot C_{d,G7/G1}(M)$$
+  G7 (84 nokta) ve G1 (79 nokta) tabloları BRL kökenli standart referans verileridir; açık kaynak py-ballisticcalc `drag_tables.py` dosyasından alınmıştır. Profillerin form faktörleri (9mm G1 $i$=0.94, 5.56 G7 $i$=1.22, 7.62 G7 $i$=1.19 / 1.14) sınıf düzeyinde temsili değerlerdir, belirli bir ürünü temsil etmez.
 
 ---
 
-## Doğrulanmış Profil Sonuçları (v2.1 RK4 Çıktıları)
+## Doğrulanmış Profil Sonuçları (RK4 Çıktıları)
 
 Tüm profillerde iş–enerji tutarlılığı bağıl hatası $< \%0.05$ ve tüm uç değerlerde sıfır `NaN`/`Infinity` olarak doğrulanmıştır:
 
 | Hazır Profil | Mod & Fren | $v_0$ | $E_k$ | RPM | Closed $F_{\text{peak}}$ | Open $F_{\text{peak}}$ (API) | 300 m Düşüş | 300 m Yan Sapma (4 m/s) | Süpersonik Menzil |
 |---|---|---:|---:|---:|---:|---:|---:|---:|---:|
-| **1. Kompakt Hafif (9mm)** | 3'lü · %15 Fren | 477 m/s | 912 J | 1175 | 603 N | 586 N (**−%2.7**) | −222.2 cm | 89.6 cm | 172 m |
-| **2. Standart Piyade (5.56mm)** | Tekli · %35 Fren | 753 m/s | 1133 J | 645 | 1343 N | 1321 N (**−%1.7**) | −72.5 cm | 33.0 cm | 623 m |
-| **3. Ağır Destek (7.62mm)** | 6'lı Seri · %40 Fren | 819 m/s | 3250 J | 1023 | 2414 N | 2374 N (**−%1.6**) | −54.3 cm | 19.0 cm | 804 m |
-| **4. Hassas Uzun Namlu (7.62mm)** | Tekli · %50 Fren | 845 m/s | 4034 J | 593 | 2401 N | 2373 N (**−%1.2**) | −48.7 cm | 14.5 cm | 804 m |
+| **1. Kompakt Hafif (9mm)** | 3'lü · %15 Fren | 477 m/s | 912 J | 1175 | 603 N | 586 N (**−%2.7**) | −263.5 cm | 114.3 cm | 121 m |
+| **2. Standart Piyade (5.56mm)** | Tekli · %35 Fren | 753 m/s | 1133 J | 645 | 1343 N | 1321 N (**−%1.7**) | −75.4 cm | 38.2 cm | 511 m |
+| **3. Ağır Destek (7.62mm)** | 6'lı Seri · %40 Fren | 819 m/s | 3250 J | 1023 | 2414 N | 2374 N (**−%1.6**) | −57.0 cm | 24.1 cm | 763 m |
+| **4. Hassas Uzun Namlu (7.62mm)** | Tekli · %50 Fren | 845 m/s | 4034 J | 593 | 2401 N | 2373 N (**−%1.2**) | −51.0 cm | 18.4 cm | 804 m |
 
 *T3 Namlu Ağız Freni Doğrulaması (5.56mm Standart Piyade):*
 - Fren Yok (%0 Fren): $F_{\text{peak}} = 1930\text{ N}$, $I_{\text{toplam}} = 4.688\text{ N}\cdot\text{s}$
 - %35 Fren (Varsayılan): $F_{\text{peak}} = 1343\text{ N}$ (**−%30.4**), $I_{\text{toplam}} = 4.101\text{ N}\cdot\text{s}$ (**−%12.5**)
 - %50 Fren (3-Odacık): $F_{\text{peak}} = 1092\text{ N}$ (**−%43.4**), $I_{\text{toplam}} = 3.850\text{ N}\cdot\text{s}$ (**−%17.9**), Strok tamamlama: **%102** (strok kesintisi yok).
 
-*Termal Cook-Off Doğrulaması (5.56mm, $N_{\text{pre}} = 110$ ön atış + 6'lı seri):* **Closed-Bolt** yatak sıcaklığı **259.1 °C** ile Cook-Off eşiği ($185^\circ\text{C}$) üstünde alarm verirken, **Open-Bolt** açık yatak baca soğutmasıyla **160.9 °C** seviyesinde güvenli kalır.
+*Termal Cook-Off Doğrulaması (5.56mm, $N_{\text{pre}} = 110$ ön atış + 6'lı seri):* **Closed-Bolt** yatak sıcaklığı **252.1 °C** ile Cook-Off eşiği ($185^\circ\text{C}$) üstünde alarm verirken, **Open-Bolt** açık yatak baca soğutmasıyla **153.9 °C** seviyesinde güvenli kalır (ortam 15 °C).
 
 ---
 

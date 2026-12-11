@@ -993,6 +993,25 @@
           </div>
           <input id="sl_zeroDist" type="range" min="50" max="300" step="25" value="100" />
         </div>
+
+        <div class="param-row">
+          <div class="param-head">
+            <label class="param-label" for="sel_dragModel">Sürüklenme Modeli</label>
+            <select id="sel_dragModel" aria-label="Referans sürüklenme modeli">
+              <option value="G7">G7 (boat-tail)</option>
+              <option value="G1">G1 (düz taban)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="param-row">
+          <div class="param-head">
+            <span class="param-label">Form Faktörü (i)</span>
+            <span class="param-val" id="val_formFactor">1.22</span>
+          </div>
+          <input id="sl_formFactor" type="range" min="0.70" max="1.60" step="0.01" value="1.22" />
+          <div class="param-sub" id="bcReadout" style="font-size:10.5px; color:#94a3b8; margin-top:3px;">BC_G7 = 0.151 lb/in²</div>
+        </div>
       </details>
     </aside>
 
@@ -1241,7 +1260,8 @@
       L: 180, d: 9.0, tw: 4.5, stroke: 75,
       Pmax: 235, mp: 8.0, mc: 0.38, brakeEff: 15,
       mb: 0.45, k: 650, c: 18, Msys: 2.6, preHeat: 0,
-      Tamb: 15, alt: 0, wind: 4.0, zeroDist: 100
+      Tamb: 15, alt: 0, wind: 4.0, zeroDist: 100,
+      dragModel: 'G1', formFactor: 0.94
     },
     rifle556: {
       name: 'Standart Piyade Sistemi (5.56mm)',
@@ -1249,7 +1269,8 @@
       L: 406, d: 5.56, tw: 5.5, stroke: 85,
       Pmax: 380, mp: 4.0, mc: 1.65, brakeEff: 35,
       mb: 0.38, k: 900, c: 28, Msys: 3.4, preHeat: 0,
-      Tamb: 15, alt: 0, wind: 4.0, zeroDist: 100
+      Tamb: 15, alt: 0, wind: 4.0, zeroDist: 100,
+      dragModel: 'G7', formFactor: 1.22
     },
     lmg762: {
       name: 'Ağır Destek Sistemi (7.62mm)',
@@ -1257,7 +1278,8 @@
       L: 550, d: 7.62, tw: 7.5, stroke: 105,
       Pmax: 415, mp: 9.7, mc: 2.95, brakeEff: 40,
       mb: 0.85, k: 1400, c: 45, Msys: 7.8, preHeat: 45,
-      Tamb: 15, alt: 0, wind: 4.0, zeroDist: 100
+      Tamb: 15, alt: 0, wind: 4.0, zeroDist: 100,
+      dragModel: 'G7', formFactor: 1.19
     },
     dmr762: {
       name: 'Hassas Uzun Namlu (7.62mm)',
@@ -1265,7 +1287,8 @@
       L: 660, d: 7.62, tw: 8.5, stroke: 95,
       Pmax: 425, mp: 11.3, mc: 3.10, brakeEff: 50,
       mb: 0.55, k: 1100, c: 36, Msys: 5.2, preHeat: 0,
-      Tamb: 15, alt: 0, wind: 4.0, zeroDist: 100
+      Tamb: 15, alt: 0, wind: 4.0, zeroDist: 100,
+      dragModel: 'G7', formFactor: 1.14
     }
   };
 
@@ -1303,32 +1326,64 @@
   // =========================================================================
   // 2. PHYSICS ENGINE (MULTI-ROUND RK4 + THERMAL COOK-OFF + EXTERNAL BALLISTICS)
   // =========================================================================
+  // Standart referans sürüklenme tabloları Cd_G(M) (BRL kökenli; kaynak: py-ballisticcalc drag_tables.py).
+  // G7: uzun ogival boat-tail (84 nokta), G1: düz tabanlı (79 nokta), M ∈ [0, 5].
+  const DRAG_TABLES = {
+    G7: {
+      mach: [0.0,0.05,0.1,0.15,0.2,0.25,0.3,0.35,0.4,0.45,0.5,0.55,0.6,0.65,0.7,0.725,0.75,0.775,0.8,0.825,0.85,0.875,0.9,0.925,0.95,0.975,1.0,1.025,1.05,1.075,1.1,1.125,1.15,1.2,1.25,1.3,1.35,1.4,1.5,1.55,1.6,1.65,1.7,1.75,1.8,1.85,1.9,1.95,2.0,2.05,2.1,2.15,2.2,2.25,2.3,2.35,2.4,2.45,2.5,2.55,2.6,2.65,2.7,2.75,2.8,2.85,2.9,2.95,3.0,3.1,3.2,3.3,3.4,3.5,3.6,3.7,3.8,3.9,4.0,4.2,4.4,4.6,4.8,5.0],
+      cd: [0.1198,0.1197,0.1196,0.1194,0.1193,0.1194,0.1194,0.1194,0.1193,0.1193,0.1194,0.1193,0.1194,0.1197,0.1202,0.1207,0.1215,0.1226,0.1242,0.1266,0.1306,0.1368,0.1464,0.166,0.2054,0.2993,0.3803,0.4015,0.4043,0.4034,0.4014,0.3987,0.3955,0.3884,0.381,0.3732,0.3657,0.358,0.344,0.3376,0.3315,0.326,0.3209,0.316,0.3117,0.3078,0.3042,0.301,0.298,0.2951,0.2922,0.2892,0.2864,0.2835,0.2807,0.2779,0.2752,0.2725,0.2697,0.267,0.2643,0.2615,0.2588,0.2561,0.2533,0.2506,0.2479,0.2451,0.2424,0.2368,0.2313,0.2258,0.2205,0.2154,0.2106,0.206,0.2017,0.1975,0.1935,0.1861,0.1793,0.173,0.1672,0.1618]
+    },
+    G1: {
+      mach: [0.0,0.05,0.1,0.15,0.2,0.25,0.3,0.35,0.4,0.45,0.5,0.55,0.6,0.7,0.725,0.75,0.775,0.8,0.825,0.85,0.875,0.9,0.925,0.95,0.975,1.0,1.025,1.05,1.075,1.1,1.125,1.15,1.2,1.25,1.3,1.35,1.4,1.45,1.5,1.55,1.6,1.65,1.7,1.75,1.8,1.85,1.9,1.95,2.0,2.05,2.1,2.15,2.2,2.25,2.3,2.35,2.4,2.45,2.5,2.6,2.7,2.8,2.9,3.0,3.1,3.2,3.3,3.4,3.5,3.6,3.7,3.8,3.9,4.0,4.2,4.4,4.6,4.8,5.0],
+      cd: [0.2629,0.2558,0.2487,0.2413,0.2344,0.2278,0.2214,0.2155,0.2104,0.2061,0.2032,0.202,0.2034,0.2165,0.223,0.2313,0.2417,0.2546,0.2706,0.2901,0.3136,0.3415,0.3734,0.4084,0.4448,0.4805,0.5136,0.5427,0.5677,0.5883,0.6053,0.6191,0.6393,0.6518,0.6589,0.6621,0.6625,0.6607,0.6573,0.6528,0.6474,0.6413,0.6347,0.628,0.621,0.6141,0.6072,0.6003,0.5934,0.5867,0.5804,0.5743,0.5685,0.563,0.5577,0.5527,0.5481,0.5438,0.5397,0.5325,0.5264,0.5211,0.5168,0.5133,0.5105,0.5084,0.5067,0.5054,0.504,0.503,0.5022,0.5016,0.501,0.5006,0.4998,0.4995,0.4992,0.499,0.4988]
+    }
+  };
+  const BC_LB_IN2_TO_KG_M2 = 703.0696;
+
+  function dragTableCd(model, M) {
+    const tbl = DRAG_TABLES[model] || DRAG_TABLES.G7;
+    const xs = tbl.mach, ys = tbl.cd, n = xs.length;
+    if (!(M > xs[0])) return ys[0];
+    if (M >= xs[n - 1]) return ys[n - 1];
+    let lo = 0, hi = n - 1;
+    while (hi - lo > 1) {
+      const mid = (lo + hi) >> 1;
+      if (xs[mid] <= M) lo = mid; else hi = mid;
+    }
+    const f = (M - xs[lo]) / (xs[hi] - xs[lo]);
+    return ys[lo] + f * (ys[hi] - ys[lo]);
+  }
+
+  // Yerel atmosfer: T = T_amb (yerel ölçüm, gradyan tekrar uygulanmaz), p = USSA-1976 p(h), ρ = p/(R·T), a = √(γRT)
+  function computeAtmosphere(p) {
+    const Tamb = p.Tamb !== undefined ? p.Tamb : 15.0;
+    const alt = p.alt !== undefined ? p.alt : 0.0;
+    const Tk = Tamb + 273.15;
+    const Pbaro = 101325.0 * Math.pow(Math.max(0.1, 1.0 - 0.0065 * alt / 288.15), 5.2561);
+    const rho = Pbaro / (287.058 * Tk);
+    const aSound = Math.sqrt(1.40 * 287.058 * Tk);
+    return { Tamb, alt, Tk, Pbaro, rho, aSound };
+  }
+
   function computeExternalBallistics(p, v0) {
     const d = p.d / 1000;
     const A = Math.PI * d * d / 4;
     const mp = p.mp / 1000;
     const g = 9.80665;
 
-    // ISA Atmosphere model (v2.1)
-    const Tamb = p.Tamb !== undefined ? p.Tamb : 15.0;
-    const alt = p.alt !== undefined ? p.alt : 0.0;
+    // Atmosfer: yerel sıcaklık + USSA-1976 basıncı
+    const { Tk, Pbaro, rho, aSound } = computeAtmosphere(p);
     const wind = p.wind !== undefined ? p.wind : 4.0;
     const zeroDist = p.zeroDist !== undefined ? p.zeroDist : 100.0;
 
-    const Tk = (Tamb + 273.15) - 0.0065 * alt;
-    const Pbaro = 101325.0 * Math.pow(Math.max(0.1, 1.0 - 0.0065 * alt / 288.15), 5.2561);
-    const rho = Pbaro / (287.058 * Tk);
-    const aSound = Math.sqrt(1.40 * 287.058 * Tk);
-
-    // Aerodynamic base Cd
-    const sd = mp / (d * d);
-    const baseCd = Math.max(0.24, Math.min(0.42, 0.44 - sd * 0.0011));
+    // Sürüklenme: Cd(M) = i · Cd_G(M), BC = m / (i·d²)
+    const dragModel = p.dragModel === 'G1' ? 'G1' : 'G7';
+    const formFactor = p.formFactor > 0 ? p.formFactor : 1.0;
+    const bcSI = mp / (formFactor * d * d);                // kg/m²
+    const bcImperial = bcSI / BC_LB_IN2_TO_KG_M2;          // lb/in²
 
     function dragCd(speed) {
-      const M = speed / aSound;
-      if (M > 1.2) return baseCd * (0.95 + 0.28 / M);
-      if (M > 0.85) return baseCd * (1.28 - 0.35 * Math.abs(M - 1.05));
-      return baseCd * 0.82;
+      return formFactor * dragTableCd(dragModel, speed / aSound);
     }
 
     // Solve elevation angle to zero at user-selected zeroDist (4 iterations)
@@ -1401,7 +1456,7 @@
       t += dt;
     }
 
-    return { samples, tableRows, supersonicRangeM, baseCd, rho, aSound, Tk, Pbaro, zeroDist, wind, zeroAngleRad: theta };
+    return { samples, tableRows, supersonicRangeM, dragModel, formFactor, bcSI, bcImperial, rho, aSound, Tk, Pbaro, zeroDist, wind, zeroAngleRad: theta };
   }
 
   function computeParameterSweep(p) {
@@ -1460,7 +1515,7 @@
     const cpSteel = 490.0;                                          // J/(kg*K)
     const Qshot = 0.135 * (mc * 4.05e6);                            // ~13.5% propellant energy conducted into steel wall
     const dTavgPerShot = Qshot / (mBarrel * cpSteel);
-    const T_AMB = 22.0;
+    const T_AMB = computeAtmosphere(p).Tamb; // kullanıcının ortam sıcaklığı
     const T_COOKOFF = 185.0; // °C auto-ignition threshold for closed chamber cartridge
     const throatFactor = 1.65;
     // Convective + radiative equilibrium across N_pre sustained shots (Open-Bolt cools ~2.1x faster via open breech)
@@ -1846,7 +1901,7 @@
         inBoreMs: (tExitFirst - tIgnFirst) * 1000,
         totalMs: t * 1000,
         v0,
-        mach: v0 / 343.0,
+        mach: v0 / externalBallistics.aSound,
         Ek,
         workErrPct,
         I_total,
@@ -3347,7 +3402,7 @@
     if (viewState.activeTab === 'ext') {
       extOverlay.classList.add('visible');
       const eb = simResult.externalBallistics;
-      sub.textContent = `${params.zeroDist || 100} m sıfırlama · Yan Rüzgâr: ${params.wind || 0} m/s · ρ=${eb.rho.toFixed(3)} kg/m³ · a=${eb.aSound.toFixed(1)} m/s · Süpersonik (M>1): ${eb.supersonicRangeM.toFixed(0)} m`;
+      sub.textContent = `${params.zeroDist || 100} m sıfırlama · Yan Rüzgâr: ${params.wind || 0} m/s · ρ=${eb.rho.toFixed(3)} kg/m³ · a=${eb.aSound.toFixed(1)} m/s · ${eb.dragModel} BC=${eb.bcImperial.toFixed(3)} · Süpersonik (M>1): ${eb.supersonicRangeM.toFixed(0)} m`;
       renderExternalBallisticsView();
       return;
     }
@@ -3453,7 +3508,8 @@
     ['Pmax', 'MPa', 0], ['mp', 'g', 1], ['mc', 'g', 2], ['brakeEff', '%', 0],
     ['mb', 'kg', 2], ['k', 'N/m', 0], ['c', 'N·s/m', 0], ['Msys', 'kg', 1],
     ['preHeat', 'atış', 0],
-    ['Tamb', '°C', 0], ['alt', 'm', 0], ['wind', 'm/s', 1], ['zeroDist', 'm', 0]
+    ['Tamb', '°C', 0], ['alt', 'm', 0], ['wind', 'm/s', 1], ['zeroDist', 'm', 0],
+    ['formFactor', '', 2]
   ];
 
   function formatSliderVal(key, val, unit, dec) {
@@ -3465,6 +3521,7 @@
     if (key === 'zeroDist') return `${Number(val).toFixed(0)} m (Sıfır)`;
     if (key === 'alt') return `${Number(val).toFixed(0)} m`;
     if (key === 'Tamb') return `${Number(val).toFixed(0)} °C`;
+    if (key === 'formFactor') return Number(val).toFixed(2);
     return `${Number(val).toFixed(dec)} ${unit}`;
   }
 
@@ -3473,6 +3530,7 @@
       document.getElementById('sl_' + key).value = params[key];
       document.getElementById('val_' + key).textContent = formatSliderVal(key, params[key], unit, dec);
     }
+    document.getElementById('sel_dragModel').value = params.dragModel === 'G1' ? 'G1' : 'G7';
     updateLegendBar();
     document.getElementById('btnClosed').className = 'seg-btn' + (params.mode === 'closed' ? ' active closed-mode' : '');
     document.getElementById('btnOpen').className = 'seg-btn' + (params.mode === 'open' ? ' active open-mode' : '');
@@ -3504,6 +3562,8 @@
     const s = simResult.summary;
     document.getElementById('kpiV0').textContent = `${s.v0.toFixed(0)} m/s`;
     document.getElementById('kpiMach').textContent = `Mach ${s.mach.toFixed(2)} · Δt=${s.inBoreMs.toFixed(2)} ms`;
+    const ebK = simResult.externalBallistics;
+    document.getElementById('bcReadout').textContent = `BC_${ebK.dragModel} = ${ebK.bcImperial.toFixed(3)} lb/in² (${ebK.bcSI.toFixed(0)} kg/m²)`;
     document.getElementById('kpiEk').textContent = `${s.Ek.toFixed(0)} J`;
     document.getElementById('kpiWorkErr').textContent = `İş-Enerji Δ: %${s.workErrPct.toFixed(2)}`;
     document.getElementById('kpiRecoilI').textContent = `${s.I_total.toFixed(2)} N·s`;
@@ -3576,6 +3636,11 @@
       recomputeAll(false);
     });
   }
+
+  document.getElementById('sel_dragModel').addEventListener('change', (e) => {
+    params.dragModel = e.target.value === 'G1' ? 'G1' : 'G7';
+    recomputeAll(false);
+  });
 
   document.getElementById('presetSelect').addEventListener('change', (e) => {
     const p = PRESETS[e.target.value];
