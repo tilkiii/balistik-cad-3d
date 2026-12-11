@@ -976,6 +976,15 @@
           </div>
           <input id="sl_preHeat" type="range" min="0" max="150" step="5" value="0" />
         </div>
+
+        <div class="param-row">
+          <div class="param-head">
+            <span class="param-label">Ön Atış Temposu</span>
+            <span class="param-val" id="val_preHeatRate">120 atış/dk</span>
+          </div>
+          <input id="sl_preHeatRate" type="range" min="10" max="900" step="10" value="120" />
+          <div class="param-sub" id="thermReadout" style="font-size:10.5px; color:#94a3b8; margin-top:3px;">—</div>
+        </div>
       </details>
 
       <details class="panel-section">
@@ -1315,7 +1324,7 @@
       mode: 'open', fireShots: 3,
       L: 180, d: 9.0, tw: 4.5, stroke: 75,
       powder: 'SB', burnRate: 2910, loadDensity: 0.7, mp: 8.0, mc: 0.38, brakeEff: 15,
-      mb: 0.45, k: 650, c: 18, Msys: 2.6, preHeat: 0,
+      mb: 0.45, k: 650, c: 18, Msys: 2.6, preHeat: 0, preHeatRate: 120,
       Tamb: 15, alt: 0, wind: 4.0, zeroDist: 100,
       dragModel: 'G1', formFactor: 0.94,
       twistMm: 254, bulletLen: 15.6, lat: 40, azimuth: 0, spinDrift: false
@@ -1325,7 +1334,7 @@
       mode: 'closed', fireShots: 1,
       L: 406, d: 5.56, tw: 5.5, stroke: 85,
       powder: 'SB', burnRate: 740, loadDensity: 0.88, mp: 4.0, mc: 1.65, brakeEff: 35,
-      mb: 0.38, k: 900, c: 28, Msys: 3.4, preHeat: 0,
+      mb: 0.38, k: 900, c: 28, Msys: 3.4, preHeat: 0, preHeatRate: 120,
       Tamb: 15, alt: 0, wind: 4.0, zeroDist: 100,
       dragModel: 'G7', formFactor: 1.21,
       twistMm: 178, bulletLen: 23.1, lat: 40, azimuth: 0, spinDrift: true
@@ -1335,7 +1344,7 @@
       mode: 'open', fireShots: 6,
       L: 550, d: 7.62, tw: 7.5, stroke: 105,
       powder: 'SB', burnRate: 720, loadDensity: 0.88, mp: 9.7, mc: 2.95, brakeEff: 40,
-      mb: 0.85, k: 1400, c: 45, Msys: 7.8, preHeat: 45,
+      mb: 0.85, k: 1400, c: 45, Msys: 7.8, preHeat: 45, preHeatRate: 120,
       Tamb: 15, alt: 0, wind: 4.0, zeroDist: 100,
       dragModel: 'G7', formFactor: 1.28,
       twistMm: 305, bulletLen: 28.6, lat: 40, azimuth: 0, spinDrift: true
@@ -1345,7 +1354,7 @@
       mode: 'closed', fireShots: 1,
       L: 660, d: 7.62, tw: 8.5, stroke: 95,
       powder: 'SB', burnRate: 645, loadDensity: 0.9, mp: 11.3, mc: 3.10, brakeEff: 50,
-      mb: 0.55, k: 1100, c: 36, Msys: 5.2, preHeat: 0,
+      mb: 0.55, k: 1100, c: 36, Msys: 5.2, preHeat: 0, preHeatRate: 120,
       Tamb: 15, alt: 0, wind: 4.0, zeroDist: 100,
       dragModel: 'G7', formFactor: 1.16,
       twistMm: 305, bulletLen: 31.2, lat: 40, azimuth: 0, spinDrift: true
@@ -1668,6 +1677,20 @@
     };
   }
 
+  // Namlu soğuması: dış yüzeyde doğal taşınım (Churchill–Chu, yatay silindir) + ışınım (εσT⁴);
+  // açık sürgüde (open-bolt) namlu içinden hava akışı: h_iç = 11.35 W/(m²K) (Mărmureanu ve ark. 2024)
+  const SIGMA_SB = 5.670374419e-8;
+  function naturalConvH(TsK, TaK, D) {
+    const dT = Math.max(0.01, TsK - TaK);
+    const Tf = 0.5 * (TsK + TaK);
+    const nu = 1.33e-5 * Math.pow(Tf / 273.15, 1.75);   // kinematik viskozite [m²/s]
+    const kAir = 0.0241 * Math.pow(Tf / 273.15, 0.81);  // ısıl iletkenlik [W/(m·K)]
+    const Pr = 0.71;
+    const Ra = (9.80665 * (1 / Tf) * dT * D * D * D) / (nu * (nu / Pr));
+    const Nu = Math.pow(0.60 + (0.387 * Math.pow(Ra, 1 / 6)) / Math.pow(1 + Math.pow(0.559 / Pr, 9 / 16), 8 / 27), 2);
+    return (Nu * kAir) / D;
+  }
+
   function runSimulation(p, modeOverride, shotsOverride) {
     const mode = modeOverride || p.mode;
     const totalShots = Math.max(1, shotsOverride || p.fireShots || 1);
@@ -1712,22 +1735,48 @@
       };
     }
 
-    // Thermal barrel/chamber parameters (4140 ordnance steel + chamber extension mass)
+    // Termal model (toplu kütle, h·A): m·cp·dT/dt = Q_atış·ṅ − h·A_dış·(T−T∞) − εσA_dış(T⁴−T∞⁴) − h_iç·A_iç·(T−T∞)
     const rIn = d * 0.5;
     const rOut = rIn + tw;
     const barrelVol = Math.PI * (rOut * rOut - rIn * rIn) * L;
-    const mBarrel = Math.max(0.45, barrelVol * 7850) * 1.35 + 0.32; // kg (barrel + chamber collar + gas block)
-    const cpSteel = 490.0;                                          // J/(kg*K)
-    const Qshot = 0.135 * (mc * 4.05e6);                            // ~13.5% propellant energy conducted into steel wall
+    const rhoSteel = 7801.0;                                        // kg/m³ (Mărmureanu 2024)
+    const cpSteel = 480.3;                                          // J/(kg·K) (Mărmureanu 2024)
+    const mBarrel = Math.max(0.45, barrelVol * rhoSteel) * 1.35 + 0.32; // kg (namlu + yatak bileziği + gaz bloğu)
+    const Qshot = 0.135 * ib.prop.F * mc / (ib.prop.gamma - 1);     // J; iç balistikteki ısı kaybı payı ε = 0.135
     const dTavgPerShot = Qshot / (mBarrel * cpSteel);
     const T_AMB = computeAtmosphere(p).Tamb; // kullanıcının ortam sıcaklığı
-    const T_COOKOFF = 185.0; // °C auto-ignition threshold for closed chamber cartridge
-    const throatFactor = 1.65;
-    // Convective + radiative equilibrium across N_pre sustained shots (Open-Bolt cools ~2.1x faster via open breech)
-    const tauShots = mode === 'open' ? 95.0 : 195.0;
-    const effPreShots = tauShots * (1.0 - Math.exp(-preHeatShots / tauShots));
-    const coolRatio = mode === 'open' ? 0.72 : 1.0;
-    let T_chamber = T_AMB + effPreShots * dTavgPerShot * throatFactor * coolRatio;
+    const T_COOKOFF = 185.0; // °C, kapalı yatakta bekleyen fişek için tutuşma eşiği
+    const throatFactor = 1.65; // yatak/boğaz bölgesinde yerel ısı yoğunlaşması
+    const emissivity = 0.8;    // oksitli/fosfatlı çelik (tipik)
+    const Dout = 2 * rOut;
+    const Aout = Math.PI * Dout * L * 1.2;                          // dış yüzey (+ gaz bloğu/yatak payı)
+    const Ain = Math.PI * d * L;
+    const hIn = mode === 'open' ? 11.35 : 0.0;                      // açık yataktan namlu içi hava akışı
+    function barrelLossW(TbC) {
+      const Ts = TbC + 273.15, Ta = T_AMB + 273.15;
+      if (Ts <= Ta) return 0;
+      return naturalConvH(Ts, Ta, Dout) * Aout * (Ts - Ta) + emissivity * SIGMA_SB * Aout * (Ts ** 4 - Ta ** 4) + hIn * Ain * (Ts - Ta);
+    }
+    function coolBarrel(TbC, dtSec) {
+      let T = TbC, rem = dtSec;
+      while (rem > 1e-9) {
+        const h = Math.min(0.5, rem);
+        T -= (barrelLossW(T) * h) / (mBarrel * cpSteel);
+        if (T < T_AMB) T = T_AMB;
+        rem -= h;
+      }
+      return T;
+    }
+    // Ön ısıtma: N_pre atış, sabit tempoda (preHeatRate atış/dk)
+    const preHeatRate = Math.max(1, p.preHeatRate || 120);
+    const shotGapS = 60 / preHeatRate;
+    let T_barrel = T_AMB;
+    for (let i = 0; i < preHeatShots; i++) {
+      T_barrel += dTavgPerShot;
+      T_barrel = coolBarrel(T_barrel, shotGapS);
+    }
+    const chamberT = Tb => T_AMB + throatFactor * (Tb - T_AMB);
+    let T_chamber = chamberT(T_barrel);
 
     // İş–enerji kontrolü (T2): ∫A·P dx  ↔  ½·φ·m_p·v0²
     const workIntegral = ib.workIntegral;
@@ -1859,7 +1908,7 @@
       // Phase 1: In-Bore Internal Ballistics (RK4, dt = 4 us)
       const dt1 = 0.000004;
       let step1 = 0;
-      const tempBeforeShot = T_chamber;
+      const tempBeforeShot = T_barrel;
 
       let tau = 0;
       while (tau < ib.tExit && step1 < 20000) {
@@ -1908,7 +1957,8 @@
         step1++;
 
         const fracL = Math.min(1, xp / L);
-        T_chamber = tempBeforeShot + fracL * dTavgPerShot * throatFactor;
+        T_barrel = tempBeforeShot + fracL * dTavgPerShot;
+        T_chamber = chamberT(T_barrel);
         const Pnow = st.P;
         const Fbreech = Pnow * A;
         const apiFrameFactor = counterActive ? 0.35 : 1.0;
@@ -2020,9 +2070,11 @@
           if (xb > maxBoltTravel) maxBoltTravel = xb;
         }
 
-        // Newton thermal cooling between/after shots (Open-Bolt cools 2.1x faster via open chamber airflow)
-        const hCool = mode === 'open' ? 0.065 : 0.030;
-        T_chamber = T_AMB + (T_chamber - T_AMB) * Math.exp(-hCool * dt3);
+        // Atış arası soğuma: taşınım + ışınım (+ açık yatakta iç akış)
+        if (idx3 % 10 === 0) {
+          T_barrel = coolBarrel(T_barrel, dt3 * 10);
+          T_chamber = chamberT(T_barrel);
+        }
 
         xp += v0 * dt3;
         t += dt3;
@@ -2068,11 +2120,15 @@
     // Cook-off risk evaluation
     const cookoffRisk = mode === 'closed' && T_chamber >= T_COOKOFF;
     const cookoffWarn = mode === 'closed' && T_chamber >= T_COOKOFF * 0.80 && !cookoffRisk;
-    const dTstep = Math.max(0.05, dTavgPerShot * throatFactor * coolRatio);
-    const reqEff = (T_COOKOFF - T_AMB) / dTstep;
-    const safeBurstRounds = reqEff >= tauShots * 0.98
-      ? 250
-      : Math.max(5, Math.round(-tauShots * Math.log(1 - reqEff / tauShots)));
+    // Soğuk namludan, ön ısıtma temposunda kesintisiz atışta kapalı yatağın eşiğe ulaştığı atış sayısı
+    let safeBurstRounds = 1000;
+    {
+      let Tb = T_AMB;
+      for (let i = 1; i <= 1000; i++) {
+        Tb = coolBarrel(Tb + dTavgPerShot, shotGapS);
+        if (chamberT(Tb) >= T_COOKOFF) { safeBurstRounds = i; break; }
+      }
+    }
 
     const externalBallistics = computeExternalBallistics(p, v0);
 
@@ -2114,6 +2170,9 @@
         cyclePeriodMs: naturalPeriodS * 1000,
         rpm,
         T_chamberEnd: T_chamber,
+        T_barrelEnd: T_barrel,
+        QshotJ: Qshot,
+        dTperShot: dTavgPerShot,
         cookoffRisk,
         cookoffWarn,
         safeBurstRounds,
@@ -3701,7 +3760,7 @@
     ['L', 'mm', 0], ['d', 'mm', 2], ['tw', 'mm', 1], ['stroke', 'mm', 0],
     ['burnRate', '1/s', 0], ['loadDensity', 'g/cm³', 2], ['mp', 'g', 1], ['mc', 'g', 2], ['brakeEff', '%', 0],
     ['mb', 'kg', 2], ['k', 'N/m', 0], ['c', 'N·s/m', 0], ['Msys', 'kg', 1],
-    ['preHeat', 'atış', 0],
+    ['preHeat', 'atış', 0], ['preHeatRate', 'atış/dk', 0],
     ['Tamb', '°C', 0], ['alt', 'm', 0], ['wind', 'm/s', 1], ['zeroDist', 'm', 0],
     ['formFactor', '', 2],
     ['twistMm', 'mm/tur', 0], ['bulletLen', 'mm', 1], ['lat', '°', 0], ['azimuth', '°', 0]
@@ -3771,6 +3830,7 @@
     document.getElementById('kpiWorkErr').textContent = `P_max ${s.PmaxMPa.toFixed(0)} MPa · İş-Enerji Δ %${s.workErrPct.toFixed(3)}`;
     document.getElementById('ibReadout').textContent = `P_max = ${s.PmaxMPa.toFixed(0)} MPa (hesaplanan) · ağızda ${s.PmuzzleMPa.toFixed(0)} MPa · yanan %${(s.burntFrac * 100).toFixed(0)}`;
     updateLegendBar();
+    document.getElementById('thermReadout').textContent = `Atış başına ısı ${s.QshotJ.toFixed(0)} J · namluda +${s.dTperShot.toFixed(2)} K/atış · kapalı yatak eşiği ${s.safeBurstRounds >= 1000 ? '>1000' : s.safeBurstRounds} atışta`;
     document.getElementById('kpiRecoilI').textContent = `${s.I_total.toFixed(2)} N·s`;
     document.getElementById('kpiRecoilE').textContent = params.brakeEff > 0
       ? `Fren: −%${s.brakeRecoilDropPct.toFixed(1)} · E=${s.E_recoil.toFixed(1)} J`
@@ -4002,11 +4062,11 @@
     const rCl = runSimulation({ ...p556, preHeat: 110, fireShots: 6 }, 'closed', 6);
     const rOp = runSimulation({ ...p556, preHeat: 110, fireShots: 6 }, 'open', 6);
     const t4Lock = rCl.summary.lockTimeMs < rOp.summary.lockTimeMs;
-    const t4Temp = rCl.summary.T_chamberEnd >= 185.0 && rOp.summary.T_chamberEnd < 185.0;
+    const t4Temp = rCl.summary.T_chamberEnd >= 185.0 && rCl.summary.cookoffRisk && !rOp.summary.cookoffRisk && rOp.summary.T_chamberEnd <= rCl.summary.T_chamberEnd;
     results.push({
       id: 'T4',
       name: 'Open vs Closed & Cook-Off',
-      crit: 'Open lock gecikmeli; Closed Cook-off (>185°C), Open güvenli',
+      crit: 'Open lock gecikmeli; Closed ≥185°C cook-off uyarısı; Open yatak boş (risk yok) ve T_open ≤ T_closed',
       val: `Lock: ${rCl.summary.lockTimeMs.toFixed(1)} < ${rOp.summary.lockTimeMs.toFixed(1)} ms | Yatak: ${rCl.summary.T_chamberEnd.toFixed(0)}°C vs ${rOp.summary.T_chamberEnd.toFixed(0)}°C`,
       pass: t4Lock && t4Temp
     });
