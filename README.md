@@ -30,7 +30,7 @@ Uygulama, üretime yönelik parça/kalıp çizimi yapmak yerine **Fizik Mühendi
 - **Namlu Ağız Freni & Geri Tepme Dinamiği (T3 Çözümü):** Parametrik 2 veya 3 odacıklı 3D namlu ağız freni ($\eta_{\text{brake}} \in [0\%, 60\%]$), yan gaz jetleri, Mach şok halkaları, genişleyen Fresnel basınç dalgası; fren gaz itkisi ve gövde kütle ataleti ile tepe gövde kuvvetinde ($F_{\text{peak}}$) %29.5'e varan düşüş sağlanırken mekanizma tam çevrimi (strok) korunur.
 - **Çoklu Atış (Tekli / 3'lü Burst / 6'lı Seri) & Kovan Fırlatma:** Çevrimsel atış hızı (RPM), Open-Bolt / Closed-Bolt API geri tepme karşılaştırması, tetik/horoz/tırnak mekanizması ve her atışta parabolik 3D yörüngeyle dönerek fırlayan pirinç kovan.
 - **FLIR Termal Kamera & Cook-Off Analizi:** Toplu kütleli namlu ısı modeli: atış başına ısı girişi iç balistikteki barut enerjisine bağlı ($Q = \varepsilon F C/(\gamma-1)$), soğuma doğal taşınım (Churchill–Chu) + ışınım ($\varepsilon\sigma T^4$); ön atış sayısı $N_{\text{pre}}$ ve temposu ile yatak sıcaklığı. Closed-Bolt'ta yatakta bekleyen fişek için $T_{\text{cook-off}} = 185^\circ\text{C}$ uyarısı; Open-Bolt'ta yatak boş beklediği için cook-off riski yoktur.
-- **ISA Atmosfer Modeli & 3D Dış Balistik (0–800 m):** Yerel sıcaklık ($T_{\text{amb}} \in [-20, +50]^\circ\text{C}$, irtifa gradyanı ikinci kez uygulanmaz), irtifa ($h_{\text{alt}} \in [0, 4000]\text{ m}$), barometrik hava yoğunluğu $\rho(h, T)$, sıcaklığa bağlı ses hızı $a(T)$, ayarlanabilir sıfırlama mesafesi ($R_{\text{zero}} \in [50, 300]\text{ m}$, 4 adımlı sekant çözücü) ve Didion yan rüzgâr sapması ($z(R)$). Sürüklenme, standart **G7/G1 Cd–Mach referans tabloları** × form faktörü $i$ ile hesaplanır ($BC = m_p/(i d^2)$).
+- **ISA Atmosfer Modeli & 3D Dış Balistik (0–800 m):** Yerel sıcaklık ($T_{\text{amb}} \in [-20, +50]^\circ\text{C}$, irtifa gradyanı ikinci kez uygulanmaz), bağıl nem (RH, CIPM-2007), irtifa ($h_{\text{alt}} \in [0, 4000]\text{ m}$), barometrik hava yoğunluğu $\rho(h, T)$, sıcaklığa bağlı ses hızı $a(T)$, ayarlanabilir sıfırlama mesafesi ($R_{\text{zero}} \in [50, 300]\text{ m}$, 4 adımlı sekant çözücü) ve Didion yan rüzgâr sapması ($z(R)$). Sürüklenme, standart **G7/G1 Cd–Mach referans tabloları** × form faktörü $i$ ile hesaplanır ($BC = m_p/(i d^2)$).
 - **Spin Sapması & Coriolis:** Miller jiroskopik stabilite sayısı $S_g$ (yiv adımı, mermi boyu, hız ve hava yoğunluğu düzeltmeli), Litz ampirik spin sapması ve enlem/azimuta bağlı tam 3D Coriolis ivmesi $-2\boldsymbol{\Omega}\times\mathbf{v}$ (yatay sapma ve doğu/batı Eötvös etkisi).
 - **Parametre Tarama Grafiği:** $L \in [150, 750]\text{ mm}$ namlu boyuna karşı çıkış hızı $v_0(L)$ ve kinetik enerji $E_k(L)$ eşzamanlı çift eksenli taraması (Sekme 6).
 - **Tek Tuşla Otomatik Doğrulama Paneli (T1–T9):** Kabul kriterlerini (aşağıdaki tablo) tarayıcı içinde tek tıkla koşturan dinamik modal test paneli.
@@ -90,6 +90,7 @@ flowchart LR
   Gazın geri tepme katkısı sabit bir katsayı yerine iç balistikten hesaplanır: namlu içindeki gaz momentumu $\tfrac{1}{2}Cv_0$ ve mermi çıktıktan sonra namludaki gazın ağızdan sesli (choked) akışla izantropik boşalmasının itkisi $I_{\text{ağız}}$ (başlangıç durumu: ağız basıncı ve Noble-Abel ile bulunan gaz sıcaklığı, $R = F/T_v$). Fren yalnızca bu ard etkiyi saptırır. Ortaya çıkan gaz hız katsayısı $\beta = I_{\text{gaz}}/(C v_0)$ frensiz durumda 9mm için 3.03, tüfek profilleri için 1.79–1.83'tür; bu, geri tepme hesaplarında yaygın kullanılan efektif gaz hızı kabulleriyle (tabanca ≈ 1200 m/s, tüfek ≈ 1430 m/s) aynı mertebededir (model: 1160 m/s ve 1490–1620 m/s).
 - **Uluslararası Standart Atmosfer (ISA) & Didion 3D Dış Balistik:**
   $$T_k = T_{\text{amb}} + 273.15 \;\text{(yerel ölçüm)}, \qquad P = P_0\left(1 - \frac{0.0065 h_{\text{alt}}}{288.15}\right)^{5.2561}, \qquad \rho = \frac{P}{287.058 T_k}, \qquad a = \sqrt{1.40 \cdot 287.058 T_k}$$
+  Nem: CIPM-2007 nemli hava yoğunluğu formülü (Picard ve ark. 2008, *Metrologia* 45:149; doygun buhar basıncı, artırma faktörü, sıkıştırılabilirlik $Z$) kuru ISA yoğunluğuna oran olarak uygulanır: $\rho = \rho_{\text{kuru}}\,\rho_{\text{CIPM}}(RH)/\rho_{\text{CIPM}}(0)$. Ses hızı nemli karışımın mol kütlesi ve $\gamma$'sıyla hesaplanır. Profiller %50 nemle başlar; 30 °C doygun havada yoğunluk %1.6 düşer.
   $$\frac{d\mathbf{v}}{dt} = \mathbf{g} - \frac{\rho C_d(M) A}{2 m_p} |\mathbf{v} - \mathbf{w}|(\mathbf{v} - \mathbf{w}), \qquad C_d(M) = i \cdot C_{d,G7/G1}(M)$$
   G7 (84 nokta) ve G1 (79 nokta) tabloları BRL kökenli standart referans verileridir; açık kaynak py-ballisticcalc `drag_tables.py` dosyasından alınmıştır. Profillerin G7 form faktörleri, açık erişimli serbest uçuş (spark range) ölçümlerinden hesaplanmıştır: süpersonik ölçüm noktalarında $i = C_{D0}/C_{d,G7}(M)$ ortalaması alınmış ve raporun referans çapı (mermi çapı) uygulamanın kalibre girdisine ölçeklenmiştir ($i_{\text{kod}} = i \cdot (d_{\text{ref}}/d)^2$).
 
@@ -120,7 +121,7 @@ M118 ve M852 tablolarındaki $C_D$ ölçülen sapma açısını (yaw) da içerdi
 | **T4** | Open vs Closed & cook-off | Closed tetik gecikmesi daha kısa; 5.56mm, $N_{\text{pre}} = 110$ (120 atış/dk) + 6 atışta Closed $\ge 185^\circ\text{C}$ ve cook-off uyarısı; Open'da yatak boş olduğundan risk yok ve $T_{\text{open}} \le T_{\text{closed}}$. |
 | **T5** | Çoklu atış | 6 atış kesintisiz çevrim, RPM 400–1800 arası. |
 | **T6** | Uç değer kararlılığı | Min/max parametrelerde `NaN`/`Infinity` yok. |
-| **T7** | Atmosfer & yan rüzgâr | $\rho(0\text{ m}, 15^\circ\text{C}) = 1.2250 \pm 0.0005$, $\rho(4000\text{ m}, -11^\circ\text{C}) = 0.8191 \pm 0.001$ kg/m³; irtifa ↑ ⇒ süpersonik menzil ↑; rüzgâr ↑ ⇒ yan sapma monoton ↑. |
+| **T7** | Atmosfer & yan rüzgâr | $\rho(0\text{ m}, 15^\circ\text{C}) = 1.2250 \pm 0.0005$, $\rho(4000\text{ m}, -11^\circ\text{C}) = 0.8191 \pm 0.001$ kg/m³; irtifa ↑ ⇒ süpersonik menzil ↑; rüzgâr ↑ ⇒ yan sapma monoton ↑; 30 °C, %100 nemde yoğunluk %1.2–2.0 düşer ve ses hızı artar. |
 | **T8** | Sıfırlama doğruluğu | $R_{\text{zero}}$ = 50/100/200/300 m'de $|y(R_{\text{zero}})| < 0.5$ mm. |
 | **T9** | Spin sapması & Coriolis | 5.56 için $1.3 < S_g < 3$, spin sapması sağa ve monoton; Coriolis kuzey yarıkürede sağa, güneyde sola; doğuya atış batıya göre daha yüksek. |
 
@@ -132,10 +133,10 @@ Tüm profillerde iş–enerji tutarlılığı bağıl hatası $< \%0.001$ ve tü
 
 | Hazır Profil | Mod & Fren | $P_{\max}$ (hesaplanan) | $v_0$ | $E_k$ | RPM | Closed $F_{\text{peak}}$ | Open $F_{\text{peak}}$ (API) | 300 m Düşüş | 300 m Yan Sapma (4 m/s + spin + Coriolis, φ=40°, kuzey) | Süpersonik Menzil |
 |---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| **1. Kompakt Hafif (9mm)** | 3'lü · %15 Fren | 235 MPa | 383 m/s | 586 J | 1033 | 576 N | 560 N (**−%2.8**) | −340.6 cm | 101.8 cm | 47 m |
-| **2. Standart Piyade (5.56mm)** | Tekli · %35 Fren | 381 MPa | 886 m/s | 1572 J | 645 | 1202 N | 1179 N (**−%1.9**) | −53.2 cm | 32.1 cm | 647 m |
-| **3. Ağır Destek (7.62mm)** | 6'lı Seri · %40 Fren | 416 MPa | 852 m/s | 3517 J | 1019 | 1479 N | 1438 N (**−%2.7**) | −54.3 cm | 27.2 cm | 749 m |
-| **4. Hassas Uzun Namlu (7.62mm)** | Tekli · %50 Fren | 423 MPa | 830 m/s | 3893 J | 593 | 1372 N | 1343 N (**−%2.1**) | −53.4 cm | 21.5 cm | 804 m |
+| **1. Kompakt Hafif (9mm)** | 3'lü · %15 Fren | 235 MPa | 383 m/s | 586 J | 1033 | 576 N | 560 N (**−%2.8**) | −340.8 cm | 101.4 cm | 46 m |
+| **2. Standart Piyade (5.56mm)** | Tekli · %35 Fren | 381 MPa | 886 m/s | 1572 J | 645 | 1202 N | 1179 N (**−%1.9**) | −53.2 cm | 32.0 cm | 648 m |
+| **3. Ağır Destek (7.62mm)** | 6'lı Seri · %40 Fren | 416 MPa | 852 m/s | 3517 J | 1019 | 1479 N | 1438 N (**−%2.7**) | −54.3 cm | 27.1 cm | 750 m |
+| **4. Hassas Uzun Namlu (7.62mm)** | Tekli · %50 Fren | 423 MPa | 830 m/s | 3893 J | 593 | 1372 N | 1343 N (**−%2.1**) | −53.5 cm | 21.5 cm | 805 m |
 
 *T3 Namlu Ağız Freni Doğrulaması (5.56mm Standart Piyade):*
 - Fren Yok (%0 Fren): $F_{\text{peak}} = 1515\text{ N}$, $I_{\text{toplam}} = 6.226\text{ N}\cdot\text{s}$
