@@ -1,6 +1,6 @@
 <div align="center">
 
-# BalistikCAD 3D `v2.1`
+# BalistikCAD 3D `v3`
 
 **Parametrik 3D İç/Dış Balistik, ISA Atmosfer Modeli, Yan Rüzgâr, Parametre Tarama, Termal Cook-Off ve Mekanizma Kinematik Simülatörü**
 
@@ -14,7 +14,7 @@
 
 <br />
 
-<img src="docs/hero_cutaway.jpg" alt="BalistikCAD 3D Parametrik Kesit ve İç Balistik Görselleştirmesi" width="100%" />
+<img src="docs/hero_cutaway.jpg" alt="BalistikCAD simülasyon ekranı: iç balistik yanma anında 3D kesit" width="100%" />
 
 </div>
 
@@ -22,7 +22,7 @@
 
 ## Proje Hakkında
 
-**BalistikCAD 3D v2.1**, **sıfır harici bağımlılıkla** doğrudan tarayıcıda çevrimdışı çalışan SolidWorks/ANSYS tarzı etkileşimli bir 3D mühendislik CAD ve balistik simülatörüdür.
+**BalistikCAD 3D v3**, **sıfır harici bağımlılıkla** doğrudan tarayıcıda çevrimdışı çalışan SolidWorks/ANSYS tarzı etkileşimli bir 3D mühendislik CAD ve balistik simülatörüdür.
 
 Uygulama, üretime yönelik parça/kalıp çizimi yapmak yerine **Fizik Mühendisliği** odağıyla parametrik 3D mekanizma kesiti üzerinde şu fiziksel süreçleri gerçek zamanlı ve süper ağır çekimde modelleyip görselleştirir:
 
@@ -37,23 +37,25 @@ Uygulama, üretime yönelik parça/kalıp çizimi yapmak yerine **Fizik Mühendi
 
 ---
 
-## Canlı Uygulama Ekran Görüntüleri (`v2.0` / `v2.1`)
+## Ekran Görüntüleri (`v3`)
+
+Arayüz, çeliğin ısındıkça aldığı tav renklerinden (saman, bronz, mor, mavi) türetilmiş bir paletle çizilir. Sol panelde dört silah profili ve beş parametre sekmesi (Namlu, Mühimmat, Mekanizma, Isı, Ortam) vardır. Uzman parametreleri varsayılan olarak gizlidir; panelin altındaki anahtarla açılır. Silahların dış gövdesi (kabza, dipçik, el kundağı, şarjör, nişangâh, çatal ayak) özgün ve genel bir tasarımdır, gerçek bir modelin ölçülerini taşımaz.
 
 <table>
   <tr>
     <td width="50%">
-      <img src="docs/live_combustion.png" alt="İç Balistik Yanma ve 3D CAD Kesit Görünümü" width="100%" />
-      <p align="center"><b>1. İç Balistik Yanma &amp; 3D CAD Kesit</b><br/><sub>PBR metalik gölgelendirme, 45° kesit taraması, helisel yiv-set, Lagrange gaz gradyanı ve canlı CAD ölçüleri</sub></p>
+      <img src="docs/live_muzzle_blast.jpg" alt="Namlu çıkışı, şok dalgası ve namlu freni jetleri" width="100%" />
+      <p align="center"><b>Namlu ağzı freni ve şok dalgası</b><br/><sub>Namlu içi gaz basıncı, fren yan jetleri, basınç dalgası ve uçuştaki çekirdek</sub></p>
     </td>
     <td width="50%">
-      <img src="docs/live_muzzle_blast.png" alt="Namlu Çıkışı, Mach Şok Halkaları ve Namlu Ağız Freni Jetleri" width="100%" />
-      <p align="center"><b>2. Namlu Ağzı Freni &amp; Şok Dalgası</b><br/><sub>Mach şok halkaları, yan gaz jetleri, Fresnel basınç dalgası, kıvılcım izleri ve uçuşta çekirdek</sub></p>
+      <img src="docs/live_thermal.jpg" alt="Termal kamera görünümü, 120 atışlık ön seriden sonra" width="100%" />
+      <p align="center"><b>Termal görünüm</b><br/><sub>Destek makinalı, 120 atışlık ön seriden sonra namlu sıcaklık dağılımı</sub></p>
     </td>
   </tr>
   <tr>
     <td colspan="2">
-      <img src="docs/live_thermal_ext.png" alt="FLIR Termal Kamera Modu, 3D Kovan Fırlatma ve 0-800m Dış Balistik" width="100%" />
-      <p align="center"><b>3. FLIR Termal Kamera (Ironbow), 3D Pirinç Kovan Fırlatma &amp; Dış Balistik (0–800 m)</b><br/><sub>7.62mm Ağır Destek profili, seri atış sırasında eksenel namlu sıcaklık dağılımı ve 0–800 m yörünge düşüş/hız analizi</sub></p>
+      <img src="docs/live_gallery.jpg" alt="Galeri: uzun namlulu hassas atış profili" width="100%" />
+      <p align="center"><b>Galeri</b><br/><sub>Simülasyonla aynı parametrelerden çizilen dış görünüş; otomatik dönüş ve iç yapı görünümü</sub></p>
     </td>
   </tr>
 </table>
@@ -168,14 +170,14 @@ Kurulum, derleme veya internet bağlantısı gerektirmez:
 
 ```text
 balistik-cad-3d/
-├── README.md                     # Proje dokümantasyonu, ekran görüntüleri ve doğrulama tablosu (v2.1)
+├── README.md                     # Proje dokümantasyonu, ekran görüntüleri ve doğrulama tablosu
 ├── CONTRIBUTING.md               # Katkı rehberi (kurallar, doğrulama kontrol listesi)
-├── index.html                    # Tek dosya 3D WebGL CAD & İç/Dış Balistik Simülatörü (v2.1)
+├── index.html                    # Tek dosya 3D WebGL simülatör (v3)
 └── docs/
-    ├── hero_cutaway.jpg          # Konsept 3D kesit kapak görseli
-    ├── live_combustion.png       # Canlı ekran görüntüsü — İç balistik & 3D kesit
-    ├── live_muzzle_blast.png     # Canlı ekran görüntüsü — Namlu freni & şok dalgası
-    └── live_thermal_ext.png      # Canlı ekran görüntüsü — FLIR termal & dış balistik
+    ├── hero_cutaway.jpg          # Simülasyon ekranı: iç balistik yanma ve 3D kesit
+    ├── live_muzzle_blast.jpg     # Namlu freni ve şok dalgası
+    ├── live_thermal.jpg          # Termal görünüm, ön seriden sonra
+    └── live_gallery.jpg          # Galeri: dış görünüş
 ```
 
 ---

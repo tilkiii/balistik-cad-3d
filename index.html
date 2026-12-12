@@ -3,830 +3,615 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>BalistikCAD 3D v2.1 — Parametrik 3D İç/Dış Balistik, Atmosfer/Yan Rüzgâr &amp; Mekanizma Kinematik Simülatörü</title>
-<meta name="description" content="Açık kaynak balistik fizik simülatörü (v2.1): SolidWorks/ANSYS düzeyinde 3D parametrik CAD kesit modeli, yiv-set, gaz pistonu, ISA atmosfer ve yan rüzgâr sapmalı 3D dış balistik, parametre tarama (sweep), T1-T6 doğrulama ve termal cook-off simülatörü." />
+<title>BalistikCAD 3D v3 — Parametrik 3D İç/Dış Balistik, Atmosfer/Yan Rüzgâr &amp; Mekanizma Kinematik Simülatörü</title>
+<meta name="description" content="Açık kaynak balistik fizik simülatörü (v3): SolidWorks/ANSYS düzeyinde 3D parametrik CAD kesit modeli, yiv-set, gaz pistonu, ISA atmosfer ve yan rüzgâr sapmalı 3D dış balistik, parametre tarama (sweep), T1-T9 doğrulama ve termal cook-off simülatörü." />
 <style>
+  /* Tav rengi paleti: çelik ısındıkça saman → bronz → mor → mavi oksit rengi alır.
+     Arayüz bu fiziksel renk dizisini vurgu rengi olarak kullanır. */
   :root {
-    --bg: #0c1015;
-    --surface: #131922;
-    --surface-2: #1b2330;
-    --border: #263142;
-    --border-strong: #39485e;
-    --text: #e6edf5;
-    --text-muted: #8b9bb0;
-    --accent: #f59e0b;
-    --accent-hover: #fbbf24;
-    --accent-soft: rgba(245, 158, 11, 0.14);
-    --steel: #38bdf8;
-    --steel-soft: rgba(56, 189, 248, 0.14);
-    --emerald: #10b981;
-    --danger: #ef4444;
-    --thermal: #f97316;
-    --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
-    --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    --steel-950: #151a20;
+    --steel-900: #1b2129;
+    --steel-850: #212831;
+    --steel-800: #28303a;
+    --steel-700: #36404c;
+    --steel-600: #4a5563;
+    --text: #e6e9ec;
+    --text-muted: #a0aab5;
+    --text-faint: #75808c;
+    --straw: #e3b964;
+    --straw-strong: #f0c977;
+    --straw-soft: rgba(227, 185, 100, 0.14);
+    --bronze: #c07a3e;
+    --purple: #8b5aa8;
+    --temper-blue: #6a8fdc;
+    --blue-soft: rgba(106, 143, 220, 0.16);
+    --ok: #6cc59a;
+    --ok-soft: rgba(108, 197, 154, 0.15);
+    --warn: #e3b964;
+    --danger: #e86a5c;
+    --danger-soft: rgba(232, 106, 92, 0.16);
+    --radius-lg: 14px;
+    --radius-md: 9px;
+    --radius-sm: 6px;
+    --font-sans: Bahnschrift, "DIN Alternate", "D-DIN", "Barlow", "Roboto Condensed", "Segoe UI", system-ui, sans-serif;
+    --font-mono: Bahnschrift, "DIN Alternate", "Segoe UI", system-ui, sans-serif;
+    --ease-out: cubic-bezier(.2, .8, .2, 1);
+    --temper-gradient: linear-gradient(90deg, #8e98a3 0%, #e3b964 38%, #c07a3e 56%, #8b5aa8 74%, #6a8fdc 100%);
+    color-scheme: dark;
   }
 
   * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
   html, body {
     margin: 0;
-    padding: 0;
-    background: var(--bg);
+    height: 100%;
+    background: var(--steel-950);
     color: var(--text);
     font-family: var(--font-sans);
-    font-size: 12.5px;
-    line-height: 1.42;
-    height: 100%;
+    font-size: 14px;
+    line-height: 1.45;
+    font-variant-numeric: tabular-nums;
     overflow: hidden;
+    -webkit-font-smoothing: antialiased;
   }
+  .sr-only {
+    position: absolute !important; width: 1px; height: 1px; padding: 0; margin: -1px;
+    overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+  }
+  :focus-visible { outline: 2px solid var(--straw-strong); outline-offset: 2px; }
 
   .app-shell {
     display: grid;
-    grid-template-rows: 52px 1fr;
-    height: 100vh;
-    width: 100vw;
+    grid-template-rows: auto minmax(0, 1fr);
+    height: 100dvh;
+    width: 100%;
   }
 
-  /* Header */
+  /* ---------- Üst bar ---------- */
   header.topbar {
+    position: relative;
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 0 14px;
-    background: linear-gradient(180deg, #171e28 0%, #121720 100%);
-    border-bottom: 1px solid var(--border);
-    gap: 10px;
+    gap: 16px;
+    padding: 12px clamp(14px, 2.4vw, 28px);
+    background: var(--steel-900);
     z-index: 12;
   }
-
-  .brand {
-    display: flex;
-    align-items: center;
-    gap: 9px;
-    min-width: 0;
+  header.topbar::after {
+    content: "";
+    position: absolute;
+    left: 0; right: 0; bottom: 0;
+    height: 2px;
+    background: var(--temper-gradient);
+    opacity: .85;
   }
-
-  .brand-mark {
-    width: 28px;
-    height: 28px;
-    border-radius: 6px;
-    background: linear-gradient(135deg, #273447, #161d28);
-    border: 1px solid var(--border-strong);
-    display: grid;
-    place-items: center;
-    flex-shrink: 0;
-  }
-
+  .brand { display: flex; align-items: center; gap: 11px; min-width: 0; }
+  .brand-mark { width: 30px; height: 30px; display: grid; place-items: center; flex-shrink: 0; }
   .brand h1 {
-    font-size: 13.5px;
-    font-weight: 700;
-    letter-spacing: 0.02em;
     margin: 0;
+    font-size: 19px;
+    font-weight: 600;
+    font-stretch: 87.5%;
+    letter-spacing: .01em;
     white-space: nowrap;
   }
+  .brand .ver { color: var(--text-faint); font-weight: 400; font-size: 13px; margin-left: 6px; }
+  .brand-tag { margin: 0; color: var(--text-muted); font-size: 12.5px; white-space: nowrap; }
 
-  .brand .ver {
-    font-family: var(--font-mono);
-    font-size: 10px;
-    font-weight: 700;
-    color: #fbbf24;
-    background: rgba(245, 158, 11, 0.14);
-    border: 1px solid rgba(245, 158, 11, 0.35);
-    border-radius: 4px;
-    padding: 1px 5px;
-    margin-left: 5px;
-    vertical-align: middle;
-  }
-
-  .brand .sub {
-    font-size: 10.5px;
+  .route-nav { display: flex; align-items: center; gap: 2px; }
+  .route-nav a {
+    position: relative;
     color: var(--text-muted);
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
+    text-decoration: none;
+    padding: 8px 14px;
+    border-radius: var(--radius-sm);
+    font-weight: 500;
+    font-size: 14.5px;
+    transition: color .15s ease, background .15s ease;
   }
-
-  .top-controls {
-    display: flex;
-    align-items: center;
-    gap: 7px;
-    flex-wrap: nowrap;
+  .route-nav a:hover { color: var(--text); background: var(--steel-850); }
+  .route-nav a[aria-current="page"] { color: var(--text); }
+  .route-nav a[aria-current="page"]::after {
+    content: "";
+    position: absolute;
+    left: 14px; right: 14px; bottom: 2px;
+    height: 2px;
+    border-radius: 2px;
+    background: var(--straw);
   }
+  .lang-btn { margin-left: 10px; min-width: 42px; font-weight: 600; }
 
+  /* ---------- Genel kontroller ---------- */
   select, button {
     font-family: inherit;
-    font-size: 11.5px;
-    border-radius: 6px;
-    border: 1px solid var(--border-strong);
-    background: var(--surface-2);
+    font-size: 13.5px;
     color: var(--text);
-    padding: 5px 9px;
+    background: var(--steel-800);
+    border: 1px solid var(--steel-700);
+    border-radius: var(--radius-sm);
+    padding: 6px 11px;
     cursor: pointer;
-    transition: background 0.14s ease, border-color 0.14s ease, transform 0.08s ease;
     white-space: nowrap;
+    transition: background .15s ease, border-color .15s ease, color .15s ease, transform .08s ease;
   }
-
-  select:hover, button:hover {
-    background: #253042;
-    border-color: #536785;
-  }
-
+  select:hover, button:hover { background: var(--steel-700); border-color: var(--steel-600); }
   button:active { transform: translateY(1px); }
+  select { padding-right: 8px; }
 
   .seg-group {
     display: inline-flex;
-    background: var(--bg);
-    border: 1px solid var(--border-strong);
-    border-radius: 6px;
-    padding: 2px;
+    padding: 3px;
     gap: 2px;
+    background: var(--steel-950);
+    border: 1px solid var(--steel-700);
+    border-radius: var(--radius-md);
   }
-
   .seg-btn {
-    border: none;
     background: transparent;
+    border: 0;
     color: var(--text-muted);
-    padding: 4px 8px;
-    border-radius: 4px;
-    font-weight: 600;
+    padding: 6px 12px;
+    border-radius: var(--radius-sm);
+    font-weight: 500;
   }
-
-  .seg-btn.active {
-    background: var(--surface-2);
-    color: var(--text);
-    box-shadow: inset 0 0 0 1px var(--border-strong);
-  }
-
-  .seg-btn.active.open-mode {
-    background: var(--accent-soft);
-    color: #fbbf24;
-    box-shadow: inset 0 0 0 1px rgba(245, 158, 11, 0.45);
-  }
-
-  .seg-btn.active.closed-mode {
-    background: var(--steel-soft);
-    color: #7dd3fc;
-    box-shadow: inset 0 0 0 1px rgba(56, 189, 248, 0.45);
-  }
+  .seg-btn:hover { background: var(--steel-800); color: var(--text); }
+  .seg-btn.active { background: var(--steel-700); color: var(--text); }
+  .seg-btn.active.closed-mode { background: var(--blue-soft); color: #a9c1f2; box-shadow: inset 0 0 0 1px rgba(106,143,220,.5); }
+  .seg-btn.active.open-mode { background: var(--straw-soft); color: var(--straw-strong); box-shadow: inset 0 0 0 1px rgba(227,185,100,.5); }
 
   .btn-primary {
-    background: linear-gradient(180deg, #f59e0b 0%, #d97706 100%);
-    border-color: #f59e0b;
-    color: #0b0f14;
+    background: var(--straw);
+    border-color: var(--straw);
+    color: #1d1708;
     font-weight: 700;
-    padding: 5px 13px;
+    padding: 9px 22px;
+    font-size: 15px;
+    letter-spacing: .01em;
+    box-shadow: 0 0 0 0 rgba(227,185,100,.0);
   }
+  .btn-primary:hover { background: var(--straw-strong); border-color: var(--straw-strong); }
+  .btn-primary.firing { animation: fire-kick .38s var(--ease-out); }
+  @keyframes fire-kick {
+    0% { box-shadow: 0 0 0 0 rgba(240,201,119,.55); transform: translateX(0); }
+    20% { transform: translateX(-3px); }
+    100% { box-shadow: 0 0 0 14px rgba(240,201,119,0); transform: translateX(0); }
+  }
+  .btn-verify { background: var(--ok-soft); border-color: rgba(108,197,154,.55); color: #9fe0bf; font-weight: 600; }
+  .btn-verify:hover { background: rgba(108,197,154,.25); border-color: var(--ok); }
 
-  .btn-primary:hover {
-    background: linear-gradient(180deg, #fbbf24 0%, #f59e0b 100%);
-    border-color: #fbbf24;
-  }
-
-  .btn-verify {
-    background: linear-gradient(180deg, #10b981 0%, #059669 100%);
-    border-color: #10b981;
-    color: #ffffff;
-    font-weight: 700;
-    padding: 5px 11px;
-    box-shadow: 0 1px 3px rgba(16, 185, 129, 0.25);
-  }
-
-  .btn-verify:hover {
-    background: linear-gradient(180deg, #34d399 0%, #10b981 100%);
-    border-color: #34d399;
-  }
-
-  /* Modal */
-  .modal-backdrop {
-    position: fixed;
-    inset: 0;
-    background: rgba(3, 7, 18, 0.78);
-    backdrop-filter: blur(4px);
-    display: none;
-    align-items: center;
-    justify-content: center;
-    z-index: 9999;
-    padding: 16px;
-  }
-  .modal-backdrop.visible { display: flex; }
-  .modal-card {
-    background: #0f172a;
-    border: 1px solid #334155;
-    border-radius: 10px;
-    box-shadow: 0 20px 45px rgba(0,0,0,0.6);
-    max-width: 740px;
+  input[type="range"] {
+    -webkit-appearance: none;
+    appearance: none;
     width: 100%;
-    max-height: 90vh;
-    display: flex;
-    flex-direction: column;
-    overflow: hidden;
+    height: 18px;
+    background: transparent;
+    cursor: pointer;
+    margin: 0;
   }
-  .modal-head {
-    padding: 12px 16px;
-    border-bottom: 1px solid #1e293b;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    background: #131d31;
+  input[type="range"]::-webkit-slider-runnable-track {
+    height: 4px;
+    border-radius: 2px;
+    background: linear-gradient(90deg, var(--straw) 0 var(--fill, 50%), var(--steel-700) var(--fill, 50%) 100%);
   }
-  .modal-body {
-    padding: 14px 16px;
-    overflow-y: auto;
-    font-size: 11.5px;
+  input[type="range"]::-moz-range-track { height: 4px; border-radius: 2px; background: var(--steel-700); }
+  input[type="range"]::-moz-range-progress { height: 4px; border-radius: 2px; background: var(--straw); }
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 14px; height: 14px;
+    margin-top: -5px;
+    border-radius: 50%;
+    background: #f3f4f5;
+    border: 3px solid var(--straw);
+    transition: transform .12s ease;
   }
-  .modal-foot {
-    padding: 10px 16px;
-    border-top: 1px solid #1e293b;
-    display: flex;
-    justify-content: flex-end;
-    background: #131d31;
+  input[type="range"]::-moz-range-thumb {
+    width: 10px; height: 10px; border-radius: 50%;
+    background: #f3f4f5; border: 3px solid var(--straw);
   }
+  input[type="range"]:hover::-webkit-slider-thumb { transform: scale(1.15); }
 
-  /* Main workspace */
+  /* ---------- Simülasyon çalışma alanı ---------- */
   .workspace {
     display: grid;
-    grid-template-columns: 300px 1fr;
+    grid-template-columns: minmax(280px, 330px) minmax(0, 1fr);
+    gap: 12px;
+    padding: 12px;
     min-height: 0;
     overflow: hidden;
   }
 
   aside.sidebar {
-    background: var(--surface);
-    border-right: 1px solid var(--border);
-    overflow-y: auto;
-    padding: 10px;
     display: flex;
     flex-direction: column;
-    gap: 9px;
-  }
-
-  aside.sidebar::-webkit-scrollbar { width: 6px; }
-  aside.sidebar::-webkit-scrollbar-thumb { background: #2c384a; border-radius: 3px; }
-
-  .panel-section {
-    background: var(--bg);
-    border: 1px solid var(--border);
-    border-radius: 7px;
-    padding: 9px 11px;
-  }
-
-  .panel-title {
-    font-size: 10.5px;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.06em;
-    color: var(--text-muted);
-    margin: 0 0 8px 0;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-  }
-
-  .param-row { margin-bottom: 8px; }
-  .param-row:last-child { margin-bottom: 0; }
-
-  .param-head {
-    display: flex;
-    justify-content: space-between;
-    align-items: baseline;
-    margin-bottom: 2px;
-    font-size: 11.5px;
-  }
-
-  .param-label { color: var(--text); }
-  .param-val {
-    font-family: var(--font-mono);
-    font-variant-numeric: tabular-nums;
-    font-size: 11px;
-    color: #7dd3fc;
-  }
-
-  input[type="range"] {
-    width: 100%;
-    height: 4px;
-    -webkit-appearance: none;
-    appearance: none;
-    background: var(--border-strong);
-    border-radius: 2px;
-    outline: none;
-    cursor: pointer;
-  }
-
-  input[type="range"]::-webkit-slider-thumb {
-    -webkit-appearance: none;
-    width: 12px;
-    height: 12px;
-    border-radius: 50%;
-    background: #eef4fb;
-    border: 2px solid var(--accent);
-    cursor: pointer;
-  }
-
-  input[type="range"]::-moz-range-thumb {
-    width: 12px;
-    height: 12px;
-    border-radius: 50%;
-    background: #eef4fb;
-    border: 2px solid var(--accent);
-    cursor: pointer;
-  }
-
-  /* Right Stage */
-  .main-stage {
-    display: grid;
-    grid-template-rows: 1fr 274px;
     min-height: 0;
-    min-width: 0;
+    background: var(--steel-900);
+    border-radius: var(--radius-lg);
     overflow: hidden;
   }
+  .side-block { padding: 16px 16px 0; }
+  .side-heading {
+    margin: 0 0 10px;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text-muted);
+  }
+
+  /* Silah seçici */
+  .weapon-picker { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .weapon-card {
+    display: grid;
+    gap: 4px;
+    text-align: left;
+    padding: 10px 10px 9px;
+    background: var(--steel-850);
+    border: 1px solid var(--steel-800);
+    border-radius: var(--radius-md);
+    white-space: normal;
+    transition: border-color .18s ease, background .18s ease, transform .18s var(--ease-out);
+  }
+  .weapon-card svg { width: 100%; height: 30px; display: block; color: var(--text-faint); transition: color .18s ease; }
+  .weapon-card .wc-name { font-size: 13.5px; font-weight: 600; line-height: 1.2; }
+  .weapon-card .wc-cal { font-size: 12px; color: var(--text-muted); }
+  .weapon-card:hover { background: var(--steel-800); transform: translateY(-1px); }
+  .weapon-card[aria-checked="true"] { border-color: var(--straw); background: linear-gradient(180deg, rgba(227,185,100,.10), rgba(227,185,100,.02)); }
+  .weapon-card[aria-checked="true"] svg { color: var(--straw); }
+
+  /* Parametre sekmeleri */
+  .param-tabs {
+    display: flex;
+    gap: 2px;
+    margin: 18px 16px 0;
+    padding: 3px;
+    background: var(--steel-950);
+    border-radius: var(--radius-md);
+  }
+  .param-tab {
+    flex: 1 1 auto;
+    min-width: 0;
+    background: transparent;
+    border: 0;
+    padding: 7px 4px;
+    font-size: 13px;
+    color: var(--text-muted);
+    border-radius: var(--radius-sm);
+  }
+  .param-tab:hover { background: var(--steel-850); color: var(--text); }
+  .param-tab[aria-selected="true"] { background: var(--steel-700); color: var(--text); }
+
+  .param-panels { flex: 1; min-height: 0; overflow-y: auto; padding: 14px 16px 6px; scrollbar-width: thin; scrollbar-color: var(--steel-700) transparent; }
+  .param-panel { display: none; }
+  .param-panel.active { display: block; animation: panel-in .22s var(--ease-out); }
+  @keyframes panel-in { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+  .panel-intro { margin: 0 0 12px; color: var(--text-faint); font-size: 12.5px; line-height: 1.4; }
+  .panel-subhead { margin: 18px 0 10px; font-size: 13px; font-weight: 500; color: var(--text-muted); }
+
+  .param-row { margin-bottom: 14px; }
+  .param-row.adv { display: none; }
+  .show-adv .param-row.adv { display: block; animation: panel-in .2s var(--ease-out); }
+  .param-head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; margin-bottom: 4px; }
+  .param-label { color: var(--text); font-size: 13.5px; }
+  .param-label .sym { color: var(--text-faint); font-size: 12px; margin-left: 3px; }
+  .param-val { color: var(--straw-strong); font-size: 13.5px; font-weight: 500; white-space: nowrap; }
+  .param-head select { font-size: 12.5px; padding: 4px 6px; max-width: 58%; }
+  .param-sub { margin-top: 5px; color: var(--text-faint) !important; font-size: 12px !important; line-height: 1.35; }
+
+  .adv-toggle {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin: 0 16px 14px;
+    padding: 10px 12px;
+    border-radius: var(--radius-md);
+    background: var(--steel-850);
+    border: 1px solid var(--steel-800);
+    font-size: 13px;
+    color: var(--text-muted);
+    cursor: pointer;
+  }
+  .adv-toggle input { appearance: none; width: 32px; height: 18px; border-radius: 9px; background: var(--steel-700); position: relative; cursor: pointer; transition: background .18s ease; margin: 0; flex-shrink: 0; }
+  .adv-toggle input::after { content: ""; position: absolute; top: 3px; left: 3px; width: 12px; height: 12px; border-radius: 50%; background: #dfe3e7; transition: transform .2s var(--ease-out); }
+  .adv-toggle input:checked { background: var(--straw); }
+  .adv-toggle input:checked::after { transform: translateX(14px); background: #1d1708; }
+
+  /* Sahne */
+  .main-stage {
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr);
+    min-width: 0;
+    min-height: 0;
+    background: var(--steel-900);
+    border-radius: var(--radius-lg);
+    overflow: hidden;
+  }
+  .top-controls {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    padding: 10px 12px;
+  }
+  .top-controls .spacer { flex: 1; }
+  .ctrl-label { font-size: 12.5px; color: var(--text-faint); margin-right: -4px; }
 
   .viewport-wrap {
     position: relative;
-    background: radial-gradient(circle at 50% 42%, #1e2734 0%, #10151d 68%, #090c11 100%);
+    min-height: 320px;
     overflow: hidden;
-    min-height: 220px;
+    margin: 0 8px 8px;
+    border-radius: 10px;
+    background:
+      radial-gradient(ellipse 70% 60% at 52% 40%, #34404d 0%, #232b35 45%, #171c23 100%);
   }
-
-  canvas#glCanvas {
-    width: 100%;
-    height: 100%;
-    display: block;
-    cursor: grab;
-  }
+  canvas#glCanvas { width: 100%; height: 100%; display: block; cursor: grab; }
   canvas#glCanvas:active { cursor: grabbing; }
-
-  canvas#overlayCanvas {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    pointer-events: none;
-    z-index: 3;
-  }
+  canvas#overlayCanvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 3; }
 
   .cad-toolbar {
     position: absolute;
-    top: 10px;
-    left: 12px;
+    top: 10px; left: 10px;
     display: flex;
     flex-wrap: wrap;
-    gap: 5px;
+    gap: 8px;
     z-index: 6;
-    max-width: calc(100% - 250px);
+    max-width: calc(100% - 270px);
   }
-
+  .tool-group {
+    display: inline-flex;
+    gap: 2px;
+    padding: 3px;
+    background: rgba(21, 26, 32, .78);
+    backdrop-filter: blur(8px);
+    border-radius: var(--radius-md);
+  }
   .cad-pill-btn {
-    background: rgba(19, 25, 34, 0.88);
-    backdrop-filter: blur(6px);
-    border: 1px solid var(--border-strong);
-    color: var(--text);
-    padding: 4px 8px;
-    font-size: 11px;
-    border-radius: 5px;
+    background: transparent;
+    border: 0;
+    padding: 5px 10px;
+    font-size: 12.5px;
+    color: var(--text-muted);
+    border-radius: var(--radius-sm);
   }
-
-  .cad-pill-btn.active {
-    background: var(--steel-soft);
-    border-color: rgba(56, 189, 248, 0.58);
-    color: #7dd3fc;
-  }
-
-  .cad-pill-btn.thermal-active {
-    background: rgba(249, 115, 22, 0.22);
-    border-color: rgba(249, 115, 22, 0.72);
-    color: #fdba74;
-  }
+  .cad-pill-btn:hover { background: var(--steel-800); color: var(--text); }
+  .cad-pill-btn.active { background: var(--steel-700); color: var(--text); }
+  .cad-pill-btn.thermal-active { background: rgba(192,122,62,.28); color: #f1c08f; }
 
   .hud-box {
     position: absolute;
-    top: 10px;
-    right: 12px;
-    background: rgba(12, 16, 21, 0.88);
-    backdrop-filter: blur(7px);
-    border: 1px solid var(--border);
-    border-radius: 8px;
-    padding: 8px 11px;
-    min-width: 218px;
+    top: 10px; right: 10px;
     z-index: 6;
+    min-width: 236px;
+    padding: 11px 13px;
+    background: rgba(21, 26, 32, .82);
+    backdrop-filter: blur(10px);
+    border-radius: var(--radius-md);
     pointer-events: none;
   }
-
   .hud-phase {
     display: flex;
-    align-items: center;
+    align-items: baseline;
     justify-content: space-between;
-    font-size: 10.5px;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
-    padding-bottom: 5px;
-    margin-bottom: 5px;
-    border-bottom: 1px solid var(--border);
-    gap: 8px;
+    gap: 10px;
+    margin-bottom: 8px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--steel-700);
   }
-
-  .hud-grid {
-    display: grid;
-    grid-template-columns: auto 1fr;
-    gap: 2.5px 12px;
-    font-size: 11px;
-  }
-
+  #hudPhaseText { font-size: 15px; font-weight: 600; color: var(--text) !important; }
+  #hudModeLabel { font-size: 12px; font-weight: 500; }
+  .hud-grid { display: grid; grid-template-columns: auto 1fr; gap: 4px 14px; font-size: 13px; }
   .hud-k { color: var(--text-muted); }
-  .hud-v {
-    text-align: right;
-    font-family: var(--font-mono);
-    font-variant-numeric: tabular-nums;
-    font-weight: 600;
-  }
+  .hud-v { text-align: right; font-weight: 600; }
 
   .legend-bar {
     position: absolute;
-    left: 12px;
-    bottom: 52px;
-    background: rgba(12, 16, 21, 0.85);
-    border: 1px solid var(--border);
-    border-radius: 6px;
-    padding: 5px 9px;
-    font-size: 10.5px;
-    color: var(--text-muted);
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    pointer-events: none;
+    left: 10px; bottom: 62px;
     z-index: 5;
+    display: flex; align-items: center; gap: 9px;
+    padding: 6px 10px;
+    font-size: 12px;
+    color: var(--text-muted);
+    background: rgba(21, 26, 32, .78);
+    border-radius: var(--radius-sm);
+    pointer-events: none;
   }
-
-  .legend-grad {
-    width: 90px;
-    height: 7px;
-    border-radius: 3px;
-    background: linear-gradient(90deg, #334155 0%, #b91c1c 35%, #f97316 70%, #fef08a 100%);
-  }
-
-  .legend-grad.thermal {
-    background: linear-gradient(90deg, #1b0c41 0%, #781c6d 30%, #ed6925 65%, #fcffa4 100%);
-  }
+  .legend-grad { width: 100px; height: 6px; border-radius: 3px; background: linear-gradient(90deg, #4a5563 0%, #9c3b1e 35%, #e07a2c 70%, #f6e6a6 100%); }
+  .legend-grad.thermal { background: linear-gradient(90deg, #1b0c41 0%, #781c6d 30%, #ed6925 65%, #fcffa4 100%); }
 
   .viewport-hint {
     position: absolute;
-    right: 12px;
-    bottom: 52px;
-    font-size: 10.5px;
-    color: var(--text-muted);
-    background: rgba(12, 16, 21, 0.72);
-    padding: 3px 7px;
-    border-radius: 4px;
-    pointer-events: none;
+    right: 10px; bottom: 62px;
     z-index: 5;
+    font-size: 12px;
+    color: var(--text-faint);
+    pointer-events: none;
   }
 
   .playback-dock {
     position: absolute;
-    left: 12px;
-    right: 12px;
-    bottom: 10px;
-    background: rgba(19, 25, 34, 0.92);
-    backdrop-filter: blur(8px);
-    border: 1px solid var(--border-strong);
-    border-radius: 8px;
-    padding: 5px 10px;
-    display: flex;
-    align-items: center;
-    gap: 9px;
+    left: 10px; right: 10px; bottom: 10px;
     z-index: 6;
-  }
-
-  .playback-dock input[type="range"] { flex: 1; }
-
-  .time-readout {
-    font-family: var(--font-mono);
-    font-variant-numeric: tabular-nums;
-    font-size: 11px;
-    color: var(--text);
-    min-width: 122px;
-    text-align: right;
-  }
-
-  /* Bottom Telemetry & Charts */
-  .telemetry-pane {
-    background: var(--surface);
-    border-top: 1px solid var(--border);
-    display: grid;
-    grid-template-columns: 282px 1fr;
-    min-height: 0;
-    overflow: hidden;
-  }
-
-  .kpi-col {
-    border-right: 1px solid var(--border);
-    padding: 9px 10px;
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 7px;
-    align-content: start;
-    overflow-y: auto;
-  }
-
-  .kpi-card {
-    background: var(--bg);
-    border: 1px solid var(--border);
-    border-radius: 6px;
-    padding: 6px 8px;
-  }
-
-  .kpi-label { font-size: 10px; color: var(--text-muted); margin-bottom: 2px; }
-  .kpi-num {
-    font-family: var(--font-mono);
-    font-variant-numeric: tabular-nums;
-    font-size: 14px;
-    font-weight: 700;
-    color: var(--text);
-  }
-  .kpi-sub { font-size: 10px; color: var(--text-muted); font-family: var(--font-mono); }
-
-  .kpi-card.wide {
-    grid-column: 1 / -1;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 8px;
-  }
-
-  .status-badge { font-size: 10.5px; font-weight: 700; padding: 2px 7px; border-radius: 4px; white-space: nowrap; }
-  .status-ok { background: rgba(16, 185, 129, 0.16); color: #34d399; }
-  .status-warn { background: rgba(245, 158, 11, 0.20); color: #fbbf24; }
-  .status-danger { background: rgba(239, 68, 68, 0.22); color: #f87171; }
-
-  .charts-col {
-    display: flex;
-    flex-direction: column;
-    min-width: 0;
-    min-height: 0;
-    padding: 8px 12px 9px 12px;
-  }
-
-  .chart-tabs {
     display: flex;
     align-items: center;
-    justify-content: space-between;
-    margin-bottom: 6px;
-    gap: 8px;
+    gap: 10px;
+    padding: 6px 8px 6px 6px;
+    background: rgba(21, 26, 32, .86);
+    backdrop-filter: blur(10px);
+    border-radius: var(--radius-md);
   }
+  .playback-dock input[type="range"] { flex: 1; min-width: 80px; }
+  .playback-dock select { font-size: 12.5px; }
+  .time-readout { min-width: 118px; text-align: right; font-size: 13px; color: var(--text-muted); }
 
-  .tab-list { display: flex; gap: 3px; flex-wrap: wrap; }
-
-  .tab-btn {
-    padding: 4px 8px;
-    font-size: 11px;
-    border-radius: 5px;
-    background: transparent;
-    border: 1px solid transparent;
-    color: var(--text-muted);
-    font-weight: 600;
-  }
-
-  .tab-btn.active {
-    background: var(--bg);
-    border-color: var(--border-strong);
-    color: var(--text);
-  }
-
-  .chart-body {
-    flex: 1;
-    min-height: 0;
-    position: relative;
-    background: var(--bg);
-    border: 1px solid var(--border);
-    border-radius: 6px;
-    overflow: hidden;
-  }
-
-  canvas#chartCanvas { width: 100%; height: 100%; display: block; }
-
-  .split-overlay {
-    position: absolute;
-    inset: 0;
-    display: none;
-    grid-template-columns: 1fr 280px;
-    background: var(--bg);
-  }
-
-  .split-overlay.visible { display: grid; }
-
-  .split-table-wrap {
-    border-left: 1px solid var(--border);
-    padding: 7px 9px;
-    overflow-y: auto;
-    font-size: 11px;
-  }
-
-  table.cmp-table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
-  table.cmp-table th, table.cmp-table td { padding: 3.5px 4px; border-bottom: 1px solid var(--border); text-align: right; }
-  table.cmp-table th:first-child, table.cmp-table td:first-child { text-align: left; color: var(--text-muted); }
-  table.cmp-table th { font-size: 10px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--text-muted); }
-
-  .c-closed { color: #38bdf8; font-weight: 600; }
-  .c-open { color: #f59e0b; font-weight: 600; }
-
-  @media (max-width: 1080px) {
-    .brand .sub { display: none; }
-    .workspace { grid-template-columns: 265px 1fr; }
-  }
-  @media (max-width: 880px) {
-    body { overflow: auto; }
-    .app-shell { height: auto; min-height: 100vh; }
-    .workspace { grid-template-columns: 1fr; overflow: visible; }
-    .main-stage { grid-template-rows: 430px 330px; }
-    .telemetry-pane { grid-template-columns: 1fr; }
-    .kpi-col { border-right: none; border-bottom: 1px solid var(--border); }
-    .split-overlay { grid-template-columns: 1fr; }
-    .split-table-wrap { border-left: none; border-top: 1px solid var(--border); }
-  }
-
-  [hidden] { display: none !important; }
-  .app-shell {
-    grid-template-rows: auto minmax(0, 1fr);
-    height: 100dvh;
-    width: 100%;
-  }
-  header.topbar {
-    min-height: 64px;
-    padding: 10px clamp(14px, 3vw, 36px);
-    background: #121821;
-  }
-  .route-nav { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
-  .lang-btn { margin-left: 6px; padding: 4px 9px; font-size: 11px; font-weight: 700; letter-spacing: .04em; }
-  .route-nav a {
-    color: var(--text-muted);
-    padding: 8px 13px;
-    border-radius: 7px;
-    text-decoration: none;
-    font-weight: 600;
-  }
-  .route-nav a:hover, .route-nav a[aria-current="page"] {
-    background: var(--surface-2);
-    color: var(--text);
-  }
-  .route-nav a[aria-current="page"] { box-shadow: inset 0 -2px var(--accent); }
-  :focus-visible { outline: 2px solid var(--accent-hover); outline-offset: 3px; }
-  .workspace {
-    grid-template-columns: minmax(215px, 265px) minmax(0, 1fr);
-    padding: 14px;
-    gap: 14px;
-    overflow: auto;
-  }
-  .sidebar, .main-stage, .telemetry-pane, .gallery-preview {
-    border: 1px solid var(--border);
-    border-radius: 12px;
-  }
-  .sidebar { padding: 14px; }
-  .sidebar h2 { margin: 0 0 4px; font-size: 15px; }
-  .sidebar .panel-title { cursor: pointer; margin: 0; padding: 4px 0; }
-  .sidebar details[open] .panel-title { margin-bottom: 9px; }
-  .main-stage { grid-template-rows: auto minmax(440px, 1fr); overflow: visible; }
-  .main-stage .top-controls {
-    justify-content: flex-start;
-    flex-wrap: wrap;
-    gap: 8px;
-    padding: 10px;
-    background: var(--surface);
-    border-radius: 12px 12px 0 0;
-  }
-  .viewport-wrap { border-radius: 0 0 12px 12px; }
-  .results-page, .gallery-page {
-    overflow: auto;
-    padding: clamp(14px, 3vw, 36px);
-  }
+  /* ---------- Sonuçlar ---------- */
+  .results-page, .gallery-page { overflow: auto; padding: clamp(16px, 3vw, 36px); }
   .page-heading {
     display: flex;
-    align-items: center;
+    align-items: flex-end;
     justify-content: space-between;
     flex-wrap: wrap;
-    gap: 12px;
-    margin-bottom: 16px;
+    gap: 14px;
+    margin: 0 auto 20px;
+    max-width: 1320px;
   }
-  .page-heading h2 { font-size: clamp(22px, 3vw, 30px); margin: 0; }
-  .page-heading p { margin: 3px 0 0; color: var(--text-muted); }
+  .page-heading h2 {
+    margin: 0;
+    font-size: clamp(30px, 4vw, 44px);
+    font-weight: 300;
+    font-stretch: 87.5%;
+    letter-spacing: -.01em;
+    line-height: 1.05;
+  }
+  .page-heading p { margin: 6px 0 0; color: var(--text-muted); font-size: 15px; max-width: 64ch; }
   .page-actions { display: flex; flex-wrap: wrap; gap: 8px; }
-  .telemetry-pane { grid-template-columns: 1fr; overflow: visible; }
+
+  .telemetry-pane { max-width: 1320px; margin: 0 auto; display: grid; gap: 14px; }
   .kpi-col {
-    grid-template-columns: repeat(auto-fit, minmax(155px, 1fr));
-    border-right: 0;
-    border-bottom: 1px solid var(--border);
-  }
-  .kpi-card.wide { grid-column: auto; }
-  .charts-col { min-height: 420px; }
-  .chart-body { min-height: 350px; }
-  .gallery-page { max-width: 1250px; width: 100%; margin-inline: auto; }
-  .gallery-preview {
     display: grid;
-    position: relative;
-    isolation: isolate;
-    place-items: center;
-    height: clamp(300px, 55vh, 580px);
+    grid-template-columns: repeat(4, minmax(0, 1fr)) minmax(0, 1.3fr);
+    gap: 1px;
+    background: var(--steel-800);
+    border-radius: var(--radius-lg);
     overflow: hidden;
-    perspective: 1120px;
-    background:
-      radial-gradient(ellipse at 45% 24%, #505b66 0%, #282f39 44%, transparent 78%),
-      linear-gradient(160deg, #262e37, #10151c 72%);
   }
-  .gallery-preview::before {
-    content: "";
-    position: absolute;
-    inset: 58% 4% -14%;
-    border-radius: 50%;
-    background: radial-gradient(ellipse, #06080b 0%, #0d111844 42%, transparent 68%);
-    transform: rotateX(62deg);
-    pointer-events: none;
-  }
-  .gallery-model {
+  .kpi-card { background: var(--steel-900); padding: 16px 18px; min-width: 0; }
+  .kpi-label { font-size: 13px; color: var(--text-muted); margin-bottom: 6px; }
+  .kpi-num { font-size: 30px; font-weight: 300; font-stretch: 87.5%; line-height: 1.05; color: var(--text); }
+  .kpi-sub { margin-top: 6px; font-size: 12.5px; color: var(--text-faint); }
+  .kpi-card.wide { display: flex; flex-direction: column; justify-content: space-between; gap: 10px; }
+  .kpi-card.wide .status-badge { align-self: flex-start; }
+  .status-badge { display: inline-block; font-size: 13px; font-weight: 600; padding: 4px 10px; border-radius: 999px; white-space: nowrap; }
+  .status-ok { background: var(--ok-soft); color: #9fe0bf; }
+  .status-warn { background: var(--straw-soft); color: var(--straw-strong); }
+  .status-danger { background: var(--danger-soft); color: #f4a197; }
+
+  .charts-col { display: flex; flex-direction: column; min-height: 520px; background: var(--steel-900); border-radius: var(--radius-lg); padding: 14px; }
+  .chart-tabs { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; margin-bottom: 12px; }
+  .tab-list { display: flex; flex-wrap: wrap; gap: 2px; padding: 3px; background: var(--steel-950); border-radius: var(--radius-md); }
+  .tab-btn { background: transparent; border: 0; color: var(--text-muted); padding: 6px 12px; border-radius: var(--radius-sm); font-size: 13px; }
+  .tab-btn:hover { background: var(--steel-850); color: var(--text); }
+  .tab-btn.active { background: var(--steel-700); color: var(--text); }
+  #chartSubtitle { font-size: 12.5px !important; color: var(--text-faint) !important; }
+  .chart-body { position: relative; flex: 1; min-height: 430px; background: var(--steel-950); border-radius: var(--radius-md); overflow: hidden; }
+  canvas#chartCanvas { width: 100%; height: 100%; display: block; }
+  .split-overlay { position: absolute; inset: 0; display: none; grid-template-columns: 1fr 300px; background: var(--steel-950); }
+  .split-overlay.visible { display: grid; }
+  .split-table-wrap { border-left: 1px solid var(--steel-800); padding: 10px 12px; overflow-y: auto; font-size: 12.5px; }
+  table.cmp-table { width: 100%; border-collapse: collapse; }
+  table.cmp-table th, table.cmp-table td { padding: 6px 4px; border-bottom: 1px solid var(--steel-800); text-align: right; }
+  table.cmp-table th:first-child, table.cmp-table td:first-child { text-align: left; color: var(--text-muted); }
+  table.cmp-table th { font-size: 12px; font-weight: 500; color: var(--text-faint); }
+  .c-closed { color: #a9c1f2; font-weight: 600; }
+  .c-open { color: var(--straw-strong); font-weight: 600; }
+
+  /* ---------- Galeri ---------- */
+  .gallery-page { display: flex; flex-direction: column; }
+  .gallery-page .page-heading, .gallery-layout { width: 100%; max-width: 1320px; margin-inline: auto; }
+  .gallery-layout { display: grid; grid-template-columns: 260px minmax(0, 1fr); gap: 14px; flex: 1; min-height: 0; }
+  .gallery-list { display: grid; align-content: start; gap: 8px; }
+  .gallery-list .weapon-card { grid-template-columns: 1fr; padding: 12px; }
+  .gallery-list .weapon-card svg { height: 36px; }
+  .gallery-specs { margin-top: 6px; padding: 14px; background: var(--steel-900); border-radius: var(--radius-md); font-size: 13px; color: var(--text-muted); }
+  .gallery-specs dl { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; }
+  .gallery-specs dt { color: var(--text-faint); }
+  .gallery-specs dd { margin: 0; text-align: right; color: var(--text); }
+  .gallery-stage {
     position: relative;
-    width: min(82vw, 870px);
-    aspect-ratio: 4 / 1;
-    transform-style: preserve-3d;
-    transform: translateY(-8%) rotateX(-14deg) rotateY(var(--gallery-angle, -24deg));
-    --finish: #434b52;
-    --dark-finish: #202529;
-    --stock-finish: #252b30;
-  }
-  .gallery-model[data-family="classic"] {
-    --finish: #4a4945;
-    --dark-finish: #272b2c;
-    --stock-finish: #473a30;
-  }
-  .gallery-model[data-family="long"] {
-    --finish: #4c5359;
-    --dark-finish: #22282e;
-    --stock-finish: #373e40;
-  }
-  .gallery-face {
-    position: absolute;
-    inset: 0;
+    min-height: 460px;
+    border-radius: var(--radius-lg);
     overflow: hidden;
-    clip-path: var(--silhouette);
-    transform: translateZ(var(--layer));
     background:
-      linear-gradient(173deg, #ffffff40 0%, transparent 31%, #ffffff17 42%, transparent 53%, #0008 86%),
-      repeating-linear-gradient(0deg, #ffffff0b 0 1px, #00000009 1px 3px, transparent 3px 5px),
-      linear-gradient(90deg, var(--stock-finish) 0 31%, var(--finish) 32% 71%, var(--dark-finish) 72% 100%);
+      radial-gradient(ellipse 60% 55% at 50% 38%, #4b5663 0%, #2a323c 48%, #181d24 100%);
   }
-  .gallery-face::before, .gallery-face::after {
-    content: "";
-    position: absolute;
-    pointer-events: none;
+  .gallery-stage canvas#glCanvas { position: absolute; inset: 0; }
+  .gallery-stage .stage-hint { position: absolute; left: 14px; bottom: 12px; font-size: 12.5px; color: var(--text-faint); pointer-events: none; z-index: 4; }
+  .gallery-stage .stage-actions { position: absolute; right: 12px; bottom: 10px; display: flex; gap: 8px; z-index: 4; }
+
+  /* ---------- Test penceresi ---------- */
+  .modal-backdrop {
+    position: fixed; inset: 0; z-index: 9999;
+    display: none; align-items: center; justify-content: center;
+    padding: 16px;
+    background: rgba(12, 15, 19, .72);
+    backdrop-filter: blur(6px);
   }
-  .gallery-face::before {
-    inset: 29% 10% 44% 30%;
-    border-radius: 12% 2% 6% 13%;
-    background:
-      linear-gradient(180deg, #e4ebf34a, #0000 13%, #0006 46%, #ced8df2e 53%, #0003 59%, #050709ab),
-      repeating-linear-gradient(90deg, #ffffff14 0 1px, #00000028 1px 3px, transparent 3px 9px),
-      var(--finish);
-    box-shadow: 0 2px 7px #05080bb5, inset 0 -1px #ccd9de57;
+  .modal-backdrop.visible { display: flex; animation: fade-in .2s ease; }
+  .modal-backdrop.visible .modal-card { animation: modal-in .28s var(--ease-out); }
+  @keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes modal-in { from { opacity: 0; transform: translateY(10px) scale(.985); } to { opacity: 1; transform: none; } }
+  .modal-card {
+    width: 100%; max-width: 860px; max-height: 90vh;
+    display: flex; flex-direction: column;
+    background: var(--steel-900);
+    border-radius: var(--radius-lg);
+    box-shadow: 0 30px 70px rgba(0,0,0,.5);
+    overflow: hidden;
   }
-  .gallery-face::after {
-    inset: 57% 4% 7% 3%;
-    background:
-      repeating-linear-gradient(132deg, #ffffff11 0 1px, transparent 1px 3px, #0003 3px 4px, transparent 4px 6px),
-      linear-gradient(175deg, #ffffff16, #0007);
-    opacity: .7;
-    clip-path: polygon(0 0, 68% 0, 59% 100%, 15% 100%);
+  .modal-head { display: flex; align-items: center; justify-content: space-between; padding: 14px 18px; border-bottom: 1px solid var(--steel-800); }
+  .modal-head h3 { font-size: 17px !important; font-weight: 600 !important; color: var(--text) !important; }
+  .modal-body { padding: 16px 18px; overflow-y: auto; font-size: 13px; }
+  .modal-body table { font-size: 12.5px; }
+  .modal-foot { display: flex; justify-content: flex-end; padding: 12px 18px; border-top: 1px solid var(--steel-800); }
+
+  /* ---------- Açılış ---------- */
+  .boot .sidebar, .boot .top-controls, .boot .hud-box, .boot .cad-toolbar, .boot .playback-dock { opacity: 0; }
+  .booted .sidebar { animation: rise .6s var(--ease-out) .05s both; }
+  .booted .top-controls { animation: rise .6s var(--ease-out) .15s both; }
+  .booted .cad-toolbar, .booted .hud-box { animation: rise .6s var(--ease-out) .9s both; }
+  .booted .playback-dock { animation: rise .6s var(--ease-out) 1.05s both; }
+  @keyframes rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: .001ms !important; animation-delay: 0s !important; transition-duration: .001ms !important; }
   }
-  .gallery-edge {
-    position: absolute;
-    height: 26px;
-    background: linear-gradient(180deg, #6a737b, var(--edge-color), #151a20);
-    box-shadow: inset 0 1px #e9f1f85e, inset 0 -1px #0203049c;
-    transform-origin: 0 50%;
-    transform: translateY(-50%) rotateZ(var(--bearing)) rotateX(90deg);
+
+  /* ---------- Duyarlı ---------- */
+  @media (max-width: 1180px) {
+    .kpi-col { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .kpi-card.wide { grid-column: 1 / -1; }
+    .brand-tag { display: none; }
   }
-  .sidebar summary.panel-title { display: list-item; }
-  .sidebar summary.panel-title span + span { display: none; }
-  .gallery-controls { display: flex; flex-wrap: wrap; gap: 12px 24px; margin-top: 16px; }
-  .gallery-controls label { display: grid; gap: 5px; min-width: 160px; }
-  @media (max-width: 880px) {
+  @media (max-width: 900px) {
+    html, body { overflow: auto; }
     .app-shell { height: auto; min-height: 100dvh; }
-    header.topbar { align-items: flex-start; flex-direction: column; }
-    .workspace { grid-template-columns: minmax(0, 1fr); }
-    .main-stage { grid-row: 1; grid-template-rows: auto minmax(440px, 62vh); }
-    .charts-col { min-height: 600px; }
+    header.topbar { flex-wrap: wrap; }
+    .workspace { grid-template-columns: minmax(0, 1fr); overflow: visible; }
+    .main-stage { grid-row: 1; grid-template-rows: auto minmax(460px, 64vh); }
+    aside.sidebar { overflow: visible; }
+    .param-panels { overflow: visible; }
+    .cad-toolbar { max-width: calc(100% - 20px); }
+    .hud-box { top: auto; bottom: 112px; right: 10px; min-width: 0; padding: 8px 10px; }
+    .hud-grid { display: none; }
+    .hud-phase { margin: 0; padding: 0; border: 0; }
+    .ctrl-label { display: none; }
+    .brand-tag { display: none; }
+    .legend-bar, .viewport-hint { display: none; }
     .playback-dock { flex-wrap: wrap; }
+    .split-overlay { grid-template-columns: 1fr; }
+    .split-table-wrap { border-left: 0; border-top: 1px solid var(--steel-800); }
+    .gallery-layout { grid-template-columns: 1fr; }
+    .gallery-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   }
 </style>
 </head>
-<body>
+<body class="boot">
 <div class="app-shell">
   <header class="topbar">
     <div class="brand">
       <div class="brand-mark" aria-hidden="true">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#f59e0b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M12 2L2 7l10 5 10-5-10-5z"/>
-          <path d="M2 17l10 5 10-5"/>
-          <path d="M2 12l10 5 10-5"/>
+        <svg width="30" height="30" viewBox="0 0 32 32">
+          <defs><linearGradient id="bmT" x1="0" x2="1"><stop offset="0" stop-color="#e3b964"/><stop offset=".5" stop-color="#c07a3e"/><stop offset="1" stop-color="#6a8fdc"/></linearGradient></defs>
+          <circle cx="16" cy="16" r="14" fill="none" stroke="url(#bmT)" stroke-width="2.4"/>
+          <g fill="#e6e9ec">
+            <path d="M16 6.5l1.6 3.2h-3.2z"/><path d="M16 6.5l1.6 3.2h-3.2z" transform="rotate(60 16 16)"/><path d="M16 6.5l1.6 3.2h-3.2z" transform="rotate(120 16 16)"/>
+            <path d="M16 6.5l1.6 3.2h-3.2z" transform="rotate(180 16 16)"/><path d="M16 6.5l1.6 3.2h-3.2z" transform="rotate(240 16 16)"/><path d="M16 6.5l1.6 3.2h-3.2z" transform="rotate(300 16 16)"/>
+          </g>
+          <circle cx="16" cy="16" r="3" fill="#e3b964"/>
         </svg>
       </div>
       <div>
-        <h1>BalistikCAD 3D <span class="ver">v2.1</span></h1>
+        <h1>BalistikCAD <span class="ver">v3</span></h1>
+        <p class="brand-tag">Namlu içinden hedefe kadar balistik simülasyon</p>
       </div>
     </div>
 
@@ -840,13 +625,48 @@
 
   <div class="workspace" id="page-simulasyon">
     <aside class="sidebar" aria-labelledby="settingsTitle">
-      <h2 id="settingsTitle">Simülasyon ayarları</h2>
-      <details class="panel-section">
-        <summary class="panel-title"><span>Parametrik CAD Geometri</span><span>mm</span></summary>
+      <div class="side-block">
+        <h2 id="settingsTitle" class="side-heading">Silah</h2>
+        <div class="weapon-picker" role="radiogroup" aria-label="Silah profili">
+          <button class="weapon-card" type="button" role="radio" aria-checked="false" data-preset="smg9">
+            <svg viewBox="0 0 120 30" aria-hidden="true" preserveAspectRatio="xMidYMid meet"><path d="M8 13h3v-2h6v1h31l1-2h4v2h9v3H60v2h-6v11h-5V17h-5l-3 8h-6l2-8H22v-1h-5v-2h-6v2H8z" fill="currentColor"/></svg>
+            <span class="wc-name">Kompakt</span>
+            <span class="wc-cal">9 mm / 180 mm</span>
+          </button>
+          <button class="weapon-card" type="button" role="radio" aria-checked="true" data-preset="rifle556">
+            <svg viewBox="0 0 120 30" aria-hidden="true" preserveAspectRatio="xMidYMid meet"><path d="M4 12l24-2v-1h4V7h50v2h2v2h14v1.5h16V14H98v2H84v1H62l-1 2 4 9h-6l-4-8h-4l-3 7h-6l2-8H32v4L6 21z" fill="currentColor"/></svg>
+            <span class="wc-name">Piyade tüfeği</span>
+            <span class="wc-cal">5.56 mm / 406 mm</span>
+          </button>
+          <button class="weapon-card" type="button" role="radio" aria-checked="false" data-preset="lmg762">
+            <svg viewBox="0 0 120 30" aria-hidden="true" preserveAspectRatio="xMidYMid meet"><path d="M3 12l23-2V8h44v2h20v1.5h27V14H90v2H72v1h-8v8H44v-8h-6l-3 8h-6l2-8h-3v3L5 20zM96 16l-6 12h2l5-10 5 10h2l-6-12z" fill="currentColor"/></svg>
+            <span class="wc-name">Destek makinalı</span>
+            <span class="wc-cal">7.62 mm / 550 mm</span>
+          </button>
+          <button class="weapon-card" type="button" role="radio" aria-checked="false" data-preset="dmr762">
+            <svg viewBox="0 0 120 30" aria-hidden="true" preserveAspectRatio="xMidYMid meet"><path d="M3 12l23-2V9h4V7h7V5h2V3h22v2h2v2h16v2h2v2h36v1.5H81V15H67v2H58l-1 2 3 7h-6l-3-7h-3l-3 7h-6l2-8H30v4L5 20z" fill="currentColor"/></svg>
+            <span class="wc-name">Uzun namlu hassas</span>
+            <span class="wc-cal">7.62 mm / 660 mm</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="param-tabs" role="tablist" aria-label="Parametre grupları">
+        <button class="param-tab" role="tab" type="button" aria-selected="true" data-panel="pn-barrel">Namlu</button>
+        <button class="param-tab" role="tab" type="button" aria-selected="false" data-panel="pn-ammo">Mühimmat</button>
+        <button class="param-tab" role="tab" type="button" aria-selected="false" data-panel="pn-mech">Mekanizma</button>
+        <button class="param-tab" role="tab" type="button" aria-selected="false" data-panel="pn-heat">Isı</button>
+        <button class="param-tab" role="tab" type="button" aria-selected="false" data-panel="pn-env">Ortam</button>
+      </div>
+
+      <div class="param-panels" id="paramPanels">
+        <section class="param-panel active" id="pn-barrel" role="tabpanel">
+          <p class="panel-intro">Namlunun boyu ve çapı. Uzun namlu barutun daha fazla iş yapmasına izin verir.</p>
+
 
         <div class="param-row">
           <div class="param-head">
-            <span class="param-label">Namlu Uzunluğu (L)</span>
+            <span class="param-label">Namlu Uzunluğu<span class="sym">L</span></span>
             <span class="param-val" id="val_L">406 mm</span>
           </div>
           <input id="sl_L" type="range" min="120" max="750" step="2" value="406" />
@@ -854,31 +674,31 @@
 
         <div class="param-row">
           <div class="param-head">
-            <span class="param-label">Kalibre / İç Çap (d)</span>
+            <span class="param-label">Kalibre / İç Çap<span class="sym">d</span></span>
             <span class="param-val" id="val_d">5.56 mm</span>
           </div>
           <input id="sl_d" type="range" min="4.5" max="12.7" step="0.02" value="5.56" />
         </div>
 
-        <div class="param-row">
+        <div class="param-row adv">
           <div class="param-head">
-            <span class="param-label">Namlu Et Kalınlığı (t_w)</span>
+            <span class="param-label">Namlu Et Kalınlığı<span class="sym">t_w</span></span>
             <span class="param-val" id="val_tw">5.5 mm</span>
           </div>
           <input id="sl_tw" type="range" min="3.0" max="12.0" step="0.2" value="5.5" />
         </div>
 
-        <div class="param-row">
+        <div class="param-row adv">
           <div class="param-head">
-            <span class="param-label">Sürgü Stroku (x_stroke)</span>
+            <span class="param-label">Sürgü Stroku<span class="sym">x_stroke</span></span>
             <span class="param-val" id="val_stroke">85 mm</span>
           </div>
           <input id="sl_stroke" type="range" min="55" max="120" step="1" value="85" />
         </div>
-      </details>
+        </section>
+        <section class="param-panel" id="pn-ammo" role="tabpanel">
+          <p class="panel-intro">Mermi, barut ve namlu ağzı freni. Basınç eğrisi bu değerlerden hesaplanır.</p>
 
-      <details class="panel-section">
-        <summary class="panel-title"><span>İç Balistik &amp; Namlu Freni</span><span>SI</span></summary>
 
         <div class="param-row">
           <div class="param-head">
@@ -890,26 +710,26 @@
           </div>
         </div>
 
-        <div class="param-row">
+        <div class="param-row adv">
           <div class="param-head">
-            <span class="param-label">Yanma Hızı (u₁₀₀)</span>
+            <span class="param-label">Yanma Hızı<span class="sym">u₁₀₀</span></span>
             <span class="param-val" id="val_burnRate">730 1/s</span>
           </div>
           <input id="sl_burnRate" type="range" min="200" max="5000" step="10" value="730" />
         </div>
 
-        <div class="param-row">
+        <div class="param-row adv">
           <div class="param-head">
-            <span class="param-label">Yükleme Yoğunluğu (Δ)</span>
+            <span class="param-label">Yükleme Yoğunluğu<span class="sym">Δ</span></span>
             <span class="param-val" id="val_loadDensity">0.88 g/cm³</span>
           </div>
           <input id="sl_loadDensity" type="range" min="0.40" max="0.95" step="0.01" value="0.88" />
-          <div class="param-sub" id="ibReadout" style="font-size:10.5px; color:#94a3b8; margin-top:3px;">P_max = — MPa (hesaplanan)</div>
+          <div class="param-sub" id="ibReadout" style="font-size:10.5px; color:#a0aab5; margin-top:3px;">P_max = — MPa (hesaplanan)</div>
         </div>
 
         <div class="param-row">
           <div class="param-head">
-            <span class="param-label">Mermi Kütlesi (m_p)</span>
+            <span class="param-label">Mermi Kütlesi<span class="sym">m_p</span></span>
             <span class="param-val" id="val_mp">4.0 g</span>
           </div>
           <input id="sl_mp" type="range" min="2.5" max="20.0" step="0.1" value="4.0" />
@@ -917,7 +737,7 @@
 
         <div class="param-row">
           <div class="param-head">
-            <span class="param-label">Barut Kütlesi (m_c)</span>
+            <span class="param-label">Barut Kütlesi<span class="sym">m_c</span></span>
             <span class="param-val" id="val_mc">1.65 g</span>
           </div>
           <input id="sl_mc" type="range" min="0.25" max="5.0" step="0.05" value="1.65" />
@@ -925,19 +745,19 @@
 
         <div class="param-row">
           <div class="param-head">
-            <span class="param-label">Namlu Ağız Freni (η_brake)</span>
-            <span class="param-val" id="val_brakeEff" style="color:#fbbf24;">35% (2-Odacık)</span>
+            <span class="param-label">Namlu Ağız Freni<span class="sym">η_brake</span></span>
+            <span class="param-val" id="val_brakeEff" style="color:#f0c977;">35% (2-Odacık)</span>
           </div>
           <input id="sl_brakeEff" type="range" min="0" max="60" step="5" value="35" />
         </div>
-      </details>
+        </section>
+        <section class="param-panel" id="pn-mech" role="tabpanel">
+          <p class="panel-intro">Sürgü ve yay. Geri tepme kuvvetini ve atış hızını belirler.</p>
 
-      <details class="panel-section">
-        <summary class="panel-title"><span>Mekanizma &amp; Geri Tepme</span><span>RK4</span></summary>
 
         <div class="param-row">
           <div class="param-head">
-            <span class="param-label">Sürgü Kütlesi (m_b)</span>
+            <span class="param-label">Sürgü Kütlesi<span class="sym">m_b</span></span>
             <span class="param-val" id="val_mb">0.38 kg</span>
           </div>
           <input id="sl_mb" type="range" min="0.20" max="1.50" step="0.02" value="0.38" />
@@ -945,41 +765,41 @@
 
         <div class="param-row">
           <div class="param-head">
-            <span class="param-label">Yay Sabiti (k)</span>
+            <span class="param-label">Yay Sabiti<span class="sym">k</span></span>
             <span class="param-val" id="val_k">900 N/m</span>
           </div>
           <input id="sl_k" type="range" min="300" max="2500" step="25" value="900" />
         </div>
 
-        <div class="param-row">
+        <div class="param-row adv">
           <div class="param-head">
-            <span class="param-label">Sönümleme (c)</span>
+            <span class="param-label">Sönümleme<span class="sym">c</span></span>
             <span class="param-val" id="val_c">28 N·s/m</span>
           </div>
           <input id="sl_c" type="range" min="5" max="100" step="1" value="28" />
         </div>
 
-        <div class="param-row">
+        <div class="param-row adv">
           <div class="param-head">
-            <span class="param-label">Sistem Kütlesi (M_sys)</span>
+            <span class="param-label">Sistem Kütlesi<span class="sym">M_sys</span></span>
             <span class="param-val" id="val_Msys">3.4 kg</span>
           </div>
           <input id="sl_Msys" type="range" min="1.5" max="12.0" step="0.1" value="3.4" />
         </div>
-      </details>
+        </section>
+        <section class="param-panel" id="pn-heat" role="tabpanel">
+          <p class="panel-intro">Seri atıştan sonra namlu ne kadar ısınır, yataktaki fişek kendiliğinden ateş alır mı?</p>
 
-      <details class="panel-section">
-        <summary class="panel-title"><span>Termal Yük &amp; Cook-Off</span><span>°C</span></summary>
 
         <div class="param-row">
           <div class="param-head">
-            <span class="param-label">Ön Seri Atış Yükü (N_pre)</span>
-            <span class="param-val" id="val_preHeat" style="color:#fb923c;">0 atış</span>
+            <span class="param-label">Ön Seri Atış Yükü<span class="sym">N_pre</span></span>
+            <span class="param-val" id="val_preHeat" style="color:#d99358;">0 atış</span>
           </div>
           <input id="sl_preHeat" type="range" min="0" max="150" step="5" value="0" />
         </div>
 
-        <div class="param-row">
+        <div class="param-row adv">
           <div class="param-head">
             <span class="param-label">Ön Atış Temposu</span>
             <span class="param-val" id="val_preHeatRate">120 atış/dk</span>
@@ -993,24 +813,24 @@
             <span class="param-val" id="val_cookWait">60 s</span>
           </div>
           <input id="sl_cookWait" type="range" min="30" max="900" step="10" value="60" />
-          <div class="param-sub" id="thermReadout" style="font-size:10.5px; color:#94a3b8; margin-top:3px;">—</div>
+          <div class="param-sub" id="thermReadout" style="font-size:10.5px; color:#a0aab5; margin-top:3px;">—</div>
         </div>
-      </details>
+        </section>
+        <section class="param-panel" id="pn-env" role="tabpanel">
+          <p class="panel-intro">Hava, rüzgâr ve sıfırlama. Merminin hedefe giden yolunu etkiler.</p>
 
-      <details class="panel-section">
-        <summary class="panel-title"><span>Atmosfer &amp; Dış Balistik</span><span>ISA / 3D</span></summary>
 
         <div class="param-row">
           <div class="param-head">
-            <span class="param-label">Ortam Sıcaklığı (T_amb)</span>
+            <span class="param-label">Ortam Sıcaklığı<span class="sym">T_amb</span></span>
             <span class="param-val" id="val_Tamb">15 °C</span>
           </div>
           <input id="sl_Tamb" type="range" min="-20" max="50" step="1" value="15" />
         </div>
 
-        <div class="param-row">
+        <div class="param-row adv">
           <div class="param-head">
-            <span class="param-label">Bağıl Nem (RH)</span>
+            <span class="param-label">Bağıl Nem<span class="sym">RH</span></span>
             <span class="param-val" id="val_rh">50 %</span>
           </div>
           <input id="sl_rh" type="range" min="0" max="100" step="5" value="50" />
@@ -1018,7 +838,7 @@
 
         <div class="param-row">
           <div class="param-head">
-            <span class="param-label">İrtifa / Rakım (h_alt)</span>
+            <span class="param-label">İrtifa / Rakım<span class="sym">h_alt</span></span>
             <span class="param-val" id="val_alt">0 m</span>
           </div>
           <input id="sl_alt" type="range" min="0" max="4000" step="100" value="0" />
@@ -1026,21 +846,21 @@
 
         <div class="param-row">
           <div class="param-head">
-            <span class="param-label">Yan Rüzgâr Hızı (w_wind)</span>
-            <span class="param-val" id="val_wind" style="color:#c084fc;">4.0 m/s (Yan)</span>
+            <span class="param-label">Yan Rüzgâr Hızı<span class="sym">w_wind</span></span>
+            <span class="param-val" id="val_wind" style="color:#b48ad0;">4.0 m/s (Yan)</span>
           </div>
           <input id="sl_wind" type="range" min="0" max="20" step="0.5" value="4.0" />
         </div>
 
         <div class="param-row">
           <div class="param-head">
-            <span class="param-label">Sıfırlama Mesafesi (R_zero)</span>
-            <span class="param-val" id="val_zeroDist" style="color:#34d399;">100 m (Sıfır)</span>
+            <span class="param-label">Sıfırlama Mesafesi<span class="sym">R_zero</span></span>
+            <span class="param-val" id="val_zeroDist" style="color:#9fe0bf;">100 m (Sıfır)</span>
           </div>
           <input id="sl_zeroDist" type="range" min="50" max="300" step="25" value="100" />
         </div>
 
-        <div class="param-row">
+        <div class="param-row adv">
           <div class="param-head">
             <label class="param-label" for="sel_dragModel">Sürüklenme Modeli</label>
             <select id="sel_dragModel" aria-label="Referans sürüklenme modeli">
@@ -1050,74 +870,78 @@
           </div>
         </div>
 
-        <div class="param-row">
+        <div class="param-row adv">
           <div class="param-head">
-            <span class="param-label">Form Faktörü (i)</span>
+            <span class="param-label">Form Faktörü<span class="sym">i</span></span>
             <span class="param-val" id="val_formFactor">1.22</span>
           </div>
           <input id="sl_formFactor" type="range" min="0.70" max="1.60" step="0.01" value="1.22" />
-          <div class="param-sub" id="bcReadout" style="font-size:10.5px; color:#94a3b8; margin-top:3px;">BC_G7 = 0.151 lb/in²</div>
+          <div class="param-sub" id="bcReadout" style="font-size:10.5px; color:#a0aab5; margin-top:3px;">BC_G7 = 0.151 lb/in²</div>
         </div>
-      </details>
+          <h3 class="panel-subhead adv-only">Dönme ve Dünya etkileri</h3>
 
-      <details class="panel-section">
-        <summary class="panel-title"><span>Spin Sapması &amp; Coriolis</span><span>Sg / Ω</span></summary>
 
-        <div class="param-row">
+        <div class="param-row adv">
           <div class="param-head">
-            <span class="param-label">Yiv Adımı (mm/tur, sağ)</span>
+            <span class="param-label">Yiv Adımı<span class="sym">mm/tur, sağ</span></span>
             <span class="param-val" id="val_twistMm">178</span>
           </div>
           <input id="sl_twistMm" type="range" min="150" max="450" step="1" value="178" />
         </div>
 
-        <div class="param-row">
+        <div class="param-row adv">
           <div class="param-head">
-            <span class="param-label">Mermi Boyu (mm)</span>
+            <span class="param-label">Mermi Boyu<span class="sym">mm</span></span>
             <span class="param-val" id="val_bulletLen">23.1</span>
           </div>
           <input id="sl_bulletLen" type="range" min="8" max="45" step="0.1" value="23.1" />
         </div>
 
-        <div class="param-row">
+        <div class="param-row adv">
           <div class="param-head">
-            <span class="param-label">Enlem (φ)</span>
+            <span class="param-label">Enlem<span class="sym">φ</span></span>
             <span class="param-val" id="val_lat">40</span>
           </div>
           <input id="sl_lat" type="range" min="-90" max="90" step="1" value="40" />
         </div>
 
-        <div class="param-row">
+        <div class="param-row adv">
           <div class="param-head">
-            <span class="param-label">Atış Azimutu (kuzeyden)</span>
+            <span class="param-label">Atış Azimutu<span class="sym">kuzeyden</span></span>
             <span class="param-val" id="val_azimuth">0</span>
           </div>
           <input id="sl_azimuth" type="range" min="0" max="355" step="5" value="0" />
         </div>
-        <div class="param-sub" id="sgReadout" style="font-size:10.5px; color:#94a3b8; margin:2px 0 4px;">Sg = —</div>
-      </details>
+        <div class="param-row adv"><div class="param-sub" id="sgReadout">Sg = —</div></div>
+        </section>
+      </div>
+
+      <label class="adv-toggle" for="advToggle">
+        <span>Uzman parametrelerini göster</span>
+        <input id="advToggle" type="checkbox" />
+      </label>
     </aside>
 
     <main class="main-stage" aria-label="Simülasyon">
       <div class="top-controls">
-        <select id="presetSelect" aria-label="Simülasyon profili" title="Hazır Mühendislik Tasarım Profili">
+        <select id="presetSelect" class="sr-only" tabindex="-1" aria-label="Simülasyon profili" title="Hazır Mühendislik Tasarım Profili">
           <option value="smg9">1. Kompakt Hafif (9mm / 180 mm)</option>
           <option value="rifle556" selected>2. Standart Piyade (5.56mm / 406 mm)</option>
           <option value="lmg762">3. Ağır Destek (7.62mm / 550 mm)</option>
           <option value="dmr762">4. Hassas Uzun Namlu (7.62mm / 660 mm)</option>
         </select>
-  
+        <span class="ctrl-label">Mekanizma</span>
         <div class="seg-group" role="group" aria-label="Mekanizma Tipi">
           <button id="btnClosed" class="seg-btn active closed-mode" type="button">Closed-Bolt</button>
           <button id="btnOpen" class="seg-btn" type="button">Open-Bolt</button>
         </div>
-  
+        <span class="ctrl-label">Atış</span>
         <div class="seg-group" role="group" aria-label="Atış Modu">
           <button id="btnModeSingle" class="seg-btn active" type="button">Tekli</button>
           <button id="btnModeBurst" class="seg-btn" type="button">3'lü</button>
           <button id="btnModeAuto" class="seg-btn" type="button">Seri (6)</button>
         </div>
-  
+        <span class="spacer"></span>
         <button id="btnFire" class="btn-primary" type="button">Ateşle</button>
       </div>
       <div class="viewport-wrap">
@@ -1125,14 +949,18 @@
         <canvas id="overlayCanvas"></canvas>
 
         <div class="cad-toolbar">
+          <div class="tool-group" role="group" aria-label="Kamera">
           <button class="cad-pill-btn" data-cam="iso" type="button">İzometrik</button>
           <button class="cad-pill-btn" data-cam="side" type="button">Yan Kesit</button>
           <button class="cad-pill-btn" data-cam="top" type="button">Üstten</button>
           <button class="cad-pill-btn" data-cam="muzzle" type="button">Namlu Ağzı</button>
-          <button id="btnCutaway" class="cad-pill-btn active" type="button">3D Kesit: Açık</button>
-          <button id="btnLabels" class="cad-pill-btn active" type="button">CAD Etiketleri</button>
-          <button id="btnThermal" class="cad-pill-btn" type="button">Termal Kamera</button>
+          </div>
+          <div class="tool-group" role="group" aria-label="Görünüm">
+          <button id="btnCutaway" class="cad-pill-btn active" type="button">Kesit</button>
+          <button id="btnLabels" class="cad-pill-btn active" type="button">Etiketler</button>
+          <button id="btnThermal" class="cad-pill-btn" type="button">Termal</button>
           <button id="btnWireframe" class="cad-pill-btn" type="button">Tel Kafes</button>
+          </div>
         </div>
 
         <div class="hud-box">
@@ -1142,11 +970,11 @@
           </div>
           <div class="hud-grid">
             <span class="hud-k">Atış / Zaman</span><span class="hud-v" id="hudT">1/1 · 0.00 ms</span>
-            <span class="hud-k">Gaz Basıncı P(t)</span><span class="hud-v" id="hudP" style="color:#fbbf24;">0.0 MPa</span>
-            <span class="hud-k">Çekirdek Hızı</span><span class="hud-v" id="hudV" style="color:#38bdf8;">0 m/s</span>
+            <span class="hud-k">Gaz Basıncı P(t)</span><span class="hud-v" id="hudP" style="color:#f0c977;">0.0 MPa</span>
+            <span class="hud-k">Çekirdek Hızı</span><span class="hud-v" id="hudV" style="color:#7fa3e8;">0 m/s</span>
             <span class="hud-k">Sürgü Konumu</span><span class="hud-v" id="hudXb">0.0 mm</span>
             <span class="hud-k">Geri Tepme F(t)</span><span class="hud-v" id="hudF">0 N</span>
-            <span class="hud-k">Yatak Sıcaklığı</span><span class="hud-v" id="hudTemp" style="color:#fb923c;">22.0 °C</span>
+            <span class="hud-k">Yatak Sıcaklığı</span><span class="hud-v" id="hudTemp" style="color:#d99358;">22.0 °C</span>
           </div>
         </div>
 
@@ -1156,7 +984,7 @@
           <span id="legendMax">380 MPa</span>
         </div>
 
-        <div class="viewport-hint">Sol tık: 3D Döndür · Tekerlek: Yakınlaştır · Sağ tık: Kaydır</div>
+        <div class="viewport-hint">Sürükle: döndür, tekerlek: yakınlaştır, sağ tık: kaydır</div>
 
         <div class="playback-dock">
           <button id="btnPlayPause" type="button" style="min-width:72px;">Oynat</button>
@@ -1274,27 +1102,43 @@
   <main id="page-galeri" class="gallery-page" aria-labelledby="galleryTitle" hidden>
     <div class="page-heading">
       <div>
-        <h2 id="galleryTitle">3B Galeri</h2>
-        <p>Stüdyo ışığında 3B dış görünümler. Modeli aşağıdaki denetimle döndürebilirsin.</p>
+        <h2 id="galleryTitle">Galeri</h2>
+        <p>Dört silah profilinin dış görünüşü. Simülasyondaki model aynı parametrelerle çiziliyor: namlu boyu veya çap değişince burada da değişir.</p>
       </div>
     </div>
-    <div class="gallery-preview">
-      <div id="galleryModel" class="gallery-model" data-family="compact" role="img" aria-label="Kompakt dış silüet">
-        <span class="gallery-face" data-side style="--layer:-13px"></span>
-        <span class="gallery-face" data-side style="--layer:13px"></span>
+    <div class="gallery-layout">
+      <div>
+        <div class="gallery-list" role="radiogroup" aria-label="Galeri profili">
+          <button class="weapon-card gallery-card" type="button" role="radio" aria-checked="false" data-gallery="smg9">
+            <svg viewBox="0 0 120 30" aria-hidden="true" preserveAspectRatio="xMidYMid meet"><path d="M8 13h3v-2h6v1h31l1-2h4v2h9v3H60v2h-6v11h-5V17h-5l-3 8h-6l2-8H22v-1h-5v-2h-6v2H8z" fill="currentColor"/></svg>
+            <span class="wc-name">Kompakt</span>
+            <span class="wc-cal">9 mm / 180 mm</span>
+          </button>
+          <button class="weapon-card gallery-card" type="button" role="radio" aria-checked="false" data-gallery="rifle556">
+            <svg viewBox="0 0 120 30" aria-hidden="true" preserveAspectRatio="xMidYMid meet"><path d="M4 12l24-2v-1h4V7h50v2h2v2h14v1.5h16V14H98v2H84v1H62l-1 2 4 9h-6l-4-8h-4l-3 7h-6l2-8H32v4L6 21z" fill="currentColor"/></svg>
+            <span class="wc-name">Piyade tüfeği</span>
+            <span class="wc-cal">5.56 mm / 406 mm</span>
+          </button>
+          <button class="weapon-card gallery-card" type="button" role="radio" aria-checked="false" data-gallery="lmg762">
+            <svg viewBox="0 0 120 30" aria-hidden="true" preserveAspectRatio="xMidYMid meet"><path d="M3 12l23-2V8h44v2h20v1.5h27V14H90v2H72v1h-8v8H44v-8h-6l-3 8h-6l2-8h-3v3L5 20zM96 16l-6 12h2l5-10 5 10h2l-6-12z" fill="currentColor"/></svg>
+            <span class="wc-name">Destek makinalı</span>
+            <span class="wc-cal">7.62 mm / 550 mm</span>
+          </button>
+          <button class="weapon-card gallery-card" type="button" role="radio" aria-checked="false" data-gallery="dmr762">
+            <svg viewBox="0 0 120 30" aria-hidden="true" preserveAspectRatio="xMidYMid meet"><path d="M3 12l23-2V9h4V7h7V5h2V3h22v2h2v2h16v2h2v2h36v1.5H81V15H67v2H58l-1 2 3 7h-6l-3-7h-3l-3 7h-6l2-8H30v4L5 20z" fill="currentColor"/></svg>
+            <span class="wc-name">Uzun namlu hassas</span>
+            <span class="wc-cal">7.62 mm / 660 mm</span>
+          </button>
+        </div>
+        <div class="gallery-specs" id="gallerySpecs"></div>
       </div>
-    </div>
-    <div class="gallery-controls">
-      <label for="galleryFamily">Gövde tipi
-        <select id="galleryFamily">
-          <option value="compact">Kompakt</option>
-          <option value="classic">Klasik dipçikli</option>
-          <option value="long">Uzun gövdeli</option>
-        </select>
-      </label>
-      <label for="galleryAngle">Döndürme açısı
-        <input id="galleryAngle" type="range" min="-180" max="180" value="-24" />
-      </label>
+      <div class="gallery-stage" id="galleryStage">
+        <span class="stage-hint">Sürükle: döndür, tekerlek: yakınlaştır</span>
+        <div class="stage-actions">
+          <button id="btnTurntable" type="button" class="cad-pill-btn active">Otomatik dönüş</button>
+          <button id="btnGalleryCut" type="button" class="cad-pill-btn">İç yapıyı göster</button>
+        </div>
+      </div>
     </div>
   </main>
 </div>
@@ -1458,7 +1302,65 @@
       "Kısa Strok": "Short Stroke",
       "COOK-OFF RİSKİ!": "COOK-OFF RISK!",
       "Yüksek Isı": "High Heat",
-      "Açık · Soğuk": "Open · Cool"
+      "Açık · Soğuk": "Open · Cool",
+      "Namlu içinden hedefe kadar balistik simülasyon": "Ballistics simulation from chamber to target",
+      "Silah": "Weapon",
+      "Piyade tüfeği": "Infantry rifle",
+      "Destek makinalı": "Support machine gun",
+      "Uzun namlu hassas": "Long-barrel precision",
+      "Silah profili": "Weapon profile",
+      "Galeri profili": "Gallery profile",
+      "Parametre grupları": "Parameter groups",
+      "Namlu": "Barrel",
+      "Mühimmat": "Ammo",
+      "Mekanizma": "Mechanism",
+      "Isı": "Heat",
+      "Ortam": "Weather",
+      "Namlunun boyu ve çapı. Uzun namlu barutun daha fazla iş yapmasına izin verir.": "Barrel length and bore. A longer barrel lets the propellant do more work.",
+      "Mermi, barut ve namlu ağzı freni. Basınç eğrisi bu değerlerden hesaplanır.": "Bullet, propellant and muzzle brake. The pressure curve is computed from these.",
+      "Sürgü ve yay. Geri tepme kuvvetini ve atış hızını belirler.": "Bolt and spring. They set the recoil force and the rate of fire.",
+      "Seri atıştan sonra namlu ne kadar ısınır, yataktaki fişek kendiliğinden ateş alır mı?": "How hot does the barrel get after a burst, and will a chambered round cook off?",
+      "Hava, rüzgâr ve sıfırlama. Merminin hedefe giden yolunu etkiler.": "Air, wind and zero. These shape the bullet's path to the target.",
+      "Dönme ve Dünya etkileri": "Spin and Earth effects",
+      "Namlu Uzunluğu": "Barrel Length",
+      "Kalibre / İç Çap": "Calibre / Bore",
+      "Namlu Et Kalınlığı": "Barrel Wall Thickness",
+      "Sürgü Stroku": "Bolt Stroke",
+      "Yanma Hızı": "Burn Rate",
+      "Yükleme Yoğunluğu": "Loading Density",
+      "Mermi Kütlesi": "Bullet Mass",
+      "Barut Kütlesi": "Propellant Mass",
+      "Namlu Ağız Freni": "Muzzle Brake",
+      "Sürgü Kütlesi": "Bolt Mass",
+      "Yay Sabiti": "Spring Rate",
+      "Sönümleme": "Damping",
+      "Sistem Kütlesi": "System Mass",
+      "Ön Seri Atış Yükü": "Pre-burst Round Count",
+      "Ortam Sıcaklığı": "Ambient Temperature",
+      "Bağıl Nem": "Relative Humidity",
+      "İrtifa / Rakım": "Altitude",
+      "Yan Rüzgâr Hızı": "Crosswind Speed",
+      "Sıfırlama Mesafesi": "Zero Distance",
+      "Form Faktörü": "Form Factor",
+      "Yiv Adımı": "Twist Rate",
+      "mm/tur, sağ": "mm/turn, right",
+      "Mermi Boyu": "Bullet Length",
+      "Enlem": "Latitude",
+      "Atış Azimutu": "Firing Azimuth",
+      "kuzeyden": "from north",
+      "Uzman parametrelerini göster": "Show expert parameters",
+      "Atış": "Shots",
+      "Kamera": "Camera",
+      "Görünüm": "View",
+      "Kesit": "Section",
+      "Etiketler": "Labels",
+      "Termal": "Thermal",
+      "Sürükle: döndür, tekerlek: yakınlaştır, sağ tık: kaydır": "Drag: rotate, wheel: zoom, right-click: pan",
+      "Sürükle: döndür, tekerlek: yakınlaştır": "Drag: rotate, wheel: zoom",
+      "Galeri": "Gallery",
+      "Dört silah profilinin dış görünüşü. Simülasyondaki model aynı parametrelerle çiziliyor: namlu boyu veya çap değişince burada da değişir.": "Exterior views of the four weapon profiles. The model is drawn from the same parameters as the simulation, so barrel length or bore changes show here too.",
+      "Otomatik dönüş": "Auto-rotate",
+      "İç yapıyı göster": "Show internals"
   };
   const I18N_PHASES = {"Horoz / Tetik Gecikmesi": "Hammer / Lock Time", "Sürgü Ön Hareket": "Bolt Forward Run", "Ateşleme (API)": "Ignition (API)", "İç Balistik Yanma": "In-Bore Combustion", "Namlu Gaz Boşalımı": "Muzzle Gas Blowdown", "Sürgü Geri Tepme": "Bolt Recoil", "Açık Kilitli (Soğuma)": "Held Open (Cooling)", "Sürgü İleri Besleme": "Bolt Forward Feed", "Kapalı (Hazır)": "Closed (Ready)"};
   const I18N_REVERSE = Object.fromEntries(Object.entries(I18N_STATIC).map(([k, v]) => [v, k]));
@@ -3135,6 +3037,334 @@
     }
   }
 
+  // =========================================================================
+  // DIŞ GÖVDE (kabza, dipçik, el kundağı, nişangâh) — genel, özgün tasarım.
+  // Gerçek bir modelin ölçüsü değildir; boyutlar namlu/mekanizma geometrisine bağlıdır.
+  // =========================================================================
+  function polyArea(poly) {
+    let a = 0;
+    for (let i = 0; i < poly.length; i++) {
+      const [x0, y0] = poly[i], [x1, y1] = poly[(i + 1) % poly.length];
+      a += x0 * y1 - x1 * y0;
+    }
+    return a * 0.5;
+  }
+
+  // Basit kulak kırpma (ear clipping) üçgenleme; poligon saat yönünün tersine olmalı.
+  function triangulatePoly(poly) {
+    const idx = poly.map((_, i) => i);
+    const tris = [];
+    const cross = (a, b, c) => (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
+    const inTri = (p, a, b, c) => cross(a, b, p) >= -1e-12 && cross(b, c, p) >= -1e-12 && cross(c, a, p) >= -1e-12;
+    let guard = 0;
+    while (idx.length > 3 && guard++ < 5000) {
+      let clipped = false;
+      for (let i = 0; i < idx.length; i++) {
+        const ia = idx[(i + idx.length - 1) % idx.length], ib = idx[i], ic = idx[(i + 1) % idx.length];
+        const a = poly[ia], b = poly[ib], c = poly[ic];
+        if (cross(a, b, c) <= 1e-12) continue;
+        let inside = false;
+        for (const j of idx) {
+          if (j === ia || j === ib || j === ic) continue;
+          if (inTri(poly[j], a, b, c)) { inside = true; break; }
+        }
+        if (inside) continue;
+        tris.push([ia, ib, ic]);
+        idx.splice(i, 1);
+        clipped = true;
+        break;
+      }
+      if (!clipped) break;
+    }
+    if (idx.length === 3) tris.push([idx[0], idx[1], idx[2]]);
+    return tris;
+  }
+
+  // Poligonu köşe açıortayları boyunca içeri kaydırır (pah için).
+  function insetPoly(poly, d) {
+    const n = poly.length;
+    return poly.map((p, i) => {
+      const a = poly[(i + n - 1) % n], c = poly[(i + 1) % n];
+      let e1x = p[0] - a[0], e1y = p[1] - a[1];
+      let e2x = c[0] - p[0], e2y = c[1] - p[1];
+      const l1 = Math.hypot(e1x, e1y) || 1, l2 = Math.hypot(e2x, e2y) || 1;
+      e1x /= l1; e1y /= l1; e2x /= l2; e2y /= l2;
+      // CCW poligonda iç normal (-ey, ex)
+      const n1x = -e1y, n1y = e1x, n2x = -e2y, n2y = e2x;
+      let bx = n1x + n2x, by = n1y + n2y;
+      const bl = Math.hypot(bx, by) || 1;
+      bx /= bl; by /= bl;
+      const cosHalf = Math.max(0.35, bx * n1x + by * n1y);
+      return [p[0] + bx * d / cosHalf, p[1] + by * d / cosHalf];
+    });
+  }
+
+  // XY profilini Z boyunca, kenarları pahlı ve yumuşak gölgeli olarak çıkarır.
+  function buildExtrudeZ(polyIn, z0, z1, bevel) {
+    let poly = polyIn.slice();
+    if (polyArea(poly) < 0) poly.reverse();
+    const b = Math.min(bevel || 0, (z1 - z0) * 0.45);
+    const inner = b > 0 ? insetPoly(poly, b) : poly;
+    const pos = [], norm = [];
+    const n = poly.length;
+    const tris = triangulatePoly(inner);
+    for (const [a, c, d] of tris) {
+      pushTriFlat(pos, norm, [inner[a][0], inner[a][1], z1], [inner[c][0], inner[c][1], z1], [inner[d][0], inner[d][1], z1]);
+      pushTriFlat(pos, norm, [inner[a][0], inner[a][1], z0], [inner[d][0], inner[d][1], z0], [inner[c][0], inner[c][1], z0]);
+    }
+    // Köşe normalleri: yumuşak eğrilerde ortalama, keskin köşelerde düz.
+    const edgeN = [];
+    for (let i = 0; i < n; i++) {
+      const p = poly[i], q = poly[(i + 1) % n];
+      const ex = q[0] - p[0], ey = q[1] - p[1], l = Math.hypot(ex, ey) || 1;
+      edgeN.push([ey / l, -ex / l]);
+    }
+    const vN = (i, e) => {
+      const prev = edgeN[(i + n - 1) % n], cur = edgeN[i];
+      const own = e === 0 ? cur : edgeN[(i + n - 1) % n];
+      const dot = prev[0] * cur[0] + prev[1] * cur[1];
+      if (dot > 0.72) { const x = prev[0] + cur[0], y = prev[1] + cur[1], l = Math.hypot(x, y) || 1; return [x / l, y / l]; }
+      return own;
+    };
+    const za = z0 + b, zb = z1 - b;
+    for (let i = 0; i < n; i++) {
+      const j = (i + 1) % n;
+      const p = poly[i], q = poly[j], pi = inner[i], qi = inner[j];
+      const np = vN(i, 0), nq = vN(j, 1);
+      pushQuadSmooth(pos, norm,
+        [p[0], p[1], za], [q[0], q[1], za], [q[0], q[1], zb], [p[0], p[1], zb],
+        [np[0], np[1], 0], [nq[0], nq[1], 0], [nq[0], nq[1], 0], [np[0], np[1], 0]);
+      if (b > 0) {
+        const k = 0.7071;
+        pushQuadSmooth(pos, norm,
+          [p[0], p[1], zb], [q[0], q[1], zb], [qi[0], qi[1], z1], [pi[0], pi[1], z1],
+          [np[0] * k, np[1] * k, k], [nq[0] * k, nq[1] * k, k], [nq[0] * k, nq[1] * k, k], [np[0] * k, np[1] * k, k]);
+        pushQuadSmooth(pos, norm,
+          [pi[0], pi[1], z0], [qi[0], qi[1], z0], [q[0], q[1], za], [p[0], p[1], za],
+          [np[0] * k, np[1] * k, -k], [nq[0] * k, nq[1] * k, -k], [nq[0] * k, nq[1] * k, -k], [np[0] * k, np[1] * k, -k]);
+      }
+    }
+    return { pos: new Float32Array(pos), norm: new Float32Array(norm) };
+  }
+
+  // X boyunca kabuk (el kundağı): dış ve iç YZ yolları aynı nokta sayısında.
+  function buildShellX(outer, inner, x0, x1, closed) {
+    const pos = [], norm = [];
+    const n = outer.length;
+    const segs = closed ? n : n - 1;
+    const wall = (path, sign) => {
+      for (let i = 0; i < segs; i++) {
+        const a = path[i], c = path[(i + 1) % n];
+        const ey = c[0] - a[0], ez = c[1] - a[1], l = Math.hypot(ey, ez) || 1;
+        const nn = [0, sign * ez / l, -sign * ey / l];
+        pushQuadSmooth(pos, norm, [x0, a[0], a[1]], [x1, a[0], a[1]], [x1, c[0], c[1]], [x0, c[0], c[1]], nn, nn, nn, nn);
+      }
+    };
+    wall(outer, 1); wall(inner, -1);
+    for (let i = 0; i < segs; i++) {
+      const j = (i + 1) % n;
+      for (const x of [x0, x1]) {
+        pushQuadFlat(pos, norm, [x, outer[i][0], outer[i][1]], [x, outer[j][0], outer[j][1]], [x, inner[j][0], inner[j][1]], [x, inner[i][0], inner[i][1]]);
+      }
+    }
+    if (!closed) {
+      for (const i of [0, n - 1]) {
+        pushQuadFlat(pos, norm, [x0, outer[i][0], outer[i][1]], [x1, outer[i][0], outer[i][1]], [x1, inner[i][0], inner[i][1]], [x0, inner[i][0], inner[i][1]]);
+      }
+    }
+    return { pos: new Float32Array(pos), norm: new Float32Array(norm) };
+  }
+
+  function offsetMesh(m, dx, dy, dz) {
+    const pos = new Float32Array(m.pos);
+    for (let i = 0; i < pos.length; i += 3) { pos[i] += dx; pos[i + 1] += dy; pos[i + 2] += dz; }
+    return { pos, norm: m.norm };
+  }
+
+  // İki nokta arasında silindir (çatal ayağı, tel dipçik).
+  function buildCylBetween(a, b, r, segs) {
+    const d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
+    const len = Math.hypot(d[0], d[1], d[2]) || 1;
+    const u = d.map(v => v / len);
+    const base = buildSmoothCylX(0, len, r, r, segs || 10);
+    // X eksenini u'ya döndüren ortonormal taban
+    const ref = Math.abs(u[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0];
+    let v = [u[1] * ref[2] - u[2] * ref[1], u[2] * ref[0] - u[0] * ref[2], u[0] * ref[1] - u[1] * ref[0]];
+    const vl = Math.hypot(v[0], v[1], v[2]); v = v.map(t => t / vl);
+    const w = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
+    const pos = new Float32Array(base.pos.length), norm = new Float32Array(base.norm.length);
+    for (let i = 0; i < pos.length; i += 3) {
+      const x = base.pos[i], y = base.pos[i + 1], z = base.pos[i + 2];
+      pos[i] = a[0] + u[0] * x + w[0] * y + v[0] * z;
+      pos[i + 1] = a[1] + u[1] * x + w[1] * y + v[1] * z;
+      pos[i + 2] = a[2] + u[2] * x + w[2] * y + v[2] * z;
+      const nx = base.norm[i], ny = base.norm[i + 1], nz = base.norm[i + 2];
+      norm[i] = u[0] * nx + w[0] * ny + v[0] * nz;
+      norm[i + 1] = u[1] * nx + w[1] * ny + v[1] * nz;
+      norm[i + 2] = u[2] * nx + w[2] * ny + v[2] * nz;
+    }
+    return { pos, norm };
+  }
+
+  const FURNITURE_STYLE = {
+    smg9:     { stock: 'wire',      stockLen: 1.75, hand: 'short',  optic: 'irons',   bipod: false, polymer: [0.11, 0.115, 0.12] },
+    rifle556: { stock: 'adjust',    stockLen: 2.55, hand: 'rail',   optic: 'reddot',  bipod: false, polymer: [0.14, 0.15, 0.16] },
+    lmg762:   { stock: 'fixed',     stockLen: 2.85, hand: 'heavy',  optic: 'irons',   bipod: true,  polymer: [0.19, 0.20, 0.16] },
+    dmr762:   { stock: 'precision', stockLen: 3.05, hand: 'long',   optic: 'scope',   bipod: false, polymer: [0.40, 0.34, 0.26] }
+  };
+  function currentFamily() {
+    const sel = document.getElementById('presetSelect');
+    return (sel && FURNITURE_STYLE[sel.value]) ? sel.value : 'rifle556';
+  }
+  function stockBackX(g) {
+    return g.recBack - 0.09 - FURNITURE_STYLE[currentFamily()].stockLen;
+  }
+
+  function buildFurniture(g, family, cut) {
+    const st = FURNITURE_STYLE[family] || FURNITURE_STYLE.rifle556;
+    const polymer = [], dark = [], glass = [], emissive = [];
+    const H = g.recH, recZ = g.recH * 0.80;
+    const zc = (w) => cut ? [-w, 0] : [-w, w];
+    const ext = (poly, w, bev, list) => { const [a, b] = zc(w); list.push(buildExtrudeZ(poly, a, b, bev)); };
+
+    // Tabanca kabzası (parmak yuvalı, geriye eğimli)
+    ext([
+      [-1.46, -H], [-1.46, -H - 0.36], [-1.55, -H - 0.55], [-1.52, -H - 0.68], [-1.61, -H - 0.84],
+      [-1.58, -H - 0.97], [-1.68, -H - 1.12], [-1.74, -H - 1.28], [-2.08, -H - 1.25], [-2.12, -H - 1.17],
+      [-1.99, -H - 0.72], [-1.91, -H - 0.32], [-1.95, -H - 0.12], [-2.02, -H]
+    ], 0.13, 0.035, polymer);
+
+    // Tetik korkuluğu (tek parça kavis)
+    ext([[-0.70, -H - 0.30], [-0.70, -H - 0.40], [-0.80, -H - 0.46], [-1.40, -H - 0.46], [-1.46, -H - 0.40],
+         [-1.40, -H - 0.38], [-0.82, -H - 0.38], [-0.76, -H - 0.30]], 0.08, 0.015, dark);
+
+    // Dipçik
+    const sx0 = g.recBack - 0.09;
+    const sb = sx0 - st.stockLen;
+    if (st.stock === 'adjust') {
+      polymer.push(buildSmoothCylX(sb + 0.5, sx0, 0.125, 0.125, 24));
+      ext([[sx0 - 0.80, 0.20], [sx0 - 0.80, -0.16], [sx0 - 1.10, -0.34], [sb + 0.55, -0.78], [sb + 0.08, -0.98],
+           [sb, -0.98], [sb, 0.32], [sb + 0.10, 0.34], [sb + 0.60, 0.27]], 0.16, 0.045, polymer);
+      ext([[sb - 0.06, 0.34], [sb - 0.06, -0.98], [sb + 0.02, -0.98], [sb + 0.02, 0.34]], 0.165, 0.02, dark);
+    } else if (st.stock === 'wire') {
+      const zs = cut ? [-0.11] : [-0.11, 0.11];
+      for (const z of zs) {
+        dark.push(buildCylBetween([sx0 + 0.05, 0.14, z], [sb + 0.06, 0.10, z], 0.032, 10));
+        dark.push(buildCylBetween([sx0 + 0.05, -0.22, z], [sb + 0.06, -0.52, z], 0.032, 10));
+      }
+      ext([[sb, 0.20], [sb, -0.66], [sb + 0.10, -0.66], [sb + 0.10, 0.20]], 0.14, 0.03, polymer);
+    } else if (st.stock === 'fixed') {
+      ext([[sx0 + 0.02, 0.24], [sx0 + 0.02, -0.40], [sx0 - 0.70, -0.42], [sx0 - 1.05, -0.62], [sx0 - 1.25, -0.62],
+           [sx0 - 1.40, -0.30], [sx0 - 1.75, -0.30], [sb + 0.25, -0.92], [sb, -1.02], [sb, 0.30], [sx0 - 0.20, 0.26]], 0.17, 0.05, polymer);
+      ext([[sb - 0.07, 0.31], [sb - 0.07, -1.03], [sb + 0.01, -1.03], [sb + 0.01, 0.31]], 0.175, 0.02, dark);
+    } else {
+      ext([[sx0 + 0.02, 0.22], [sx0 + 0.02, -0.38], [sx0 - 0.55, -0.55], [sx0 - 1.20, -0.55], [sx0 - 1.35, -0.32],
+           [sx0 - 1.60, -0.32], [sb + 0.40, -0.80], [sb + 0.20, -1.02], [sb, -1.06], [sb, 0.26], [sx0 - 0.40, 0.24]], 0.17, 0.05, polymer);
+      ext([[sb + 0.25, 0.46], [sb + 0.25, 0.25], [sx0 - 1.00, 0.25], [sx0 - 1.00, 0.40], [sx0 - 1.20, 0.46]], 0.135, 0.04, polymer);
+      ext([[sb - 0.07, 0.27], [sb - 0.07, -1.07], [sb + 0.01, -1.07], [sb + 0.01, 0.27]], 0.175, 0.02, dark);
+    }
+
+    // El kundağı (barut gazı sistemini saran kabuk)
+    const gasY = g.rOut + 0.24;
+    const hx0 = 0.20;
+    const hx1 = st.hand === 'long' ? Math.max(g.xGas + 0.40, g.L * 0.86)
+              : st.hand === 'short' ? Math.min(g.L - 0.12, g.xGas + 0.22)
+              : Math.min(g.L - 0.12, g.xGas + 0.30);
+    const top = gasY + 0.13, bot = -H * (st.hand === 'heavy' ? 1.05 : 0.92), w = recZ * (st.hand === 'heavy' ? 1.12 : 1.0);
+    const c = Math.min(0.14, w * 0.45);
+    const fullOuter = [[top, 0], [top, -(w - c)], [top - c, -w], [bot + c, -w], [bot, -(w - c)], [bot, 0]];
+    const t = 0.045;
+    const fullInner = [[top - t, 0], [top - t, -(w - c)], [top - c, -w + t], [bot + c, -w + t], [bot + t, -(w - c)], [bot + t, 0]];
+    if (cut) {
+      polymer.push(buildShellX(fullOuter, fullInner, hx0, hx1, false));
+    } else {
+      const mirror = (p) => p.slice(1, -1).reverse().map(([y, z]) => [y, -z]);
+      const o = fullOuter.concat(mirror(fullOuter)), i = fullInner.concat(mirror(fullInner));
+      polymer.push(buildShellX(o, i, hx0, hx1, true));
+      // Yan havalandırma yuvaları (yalnızca kapalı görünümde görünür)
+      const slotY = (top + bot) * 0.5;
+      for (let x = hx0 + 0.22; x < hx1 - 0.25; x += 0.34) {
+        dark.push(buildBox(x, x + 0.22, slotY - 0.045, slotY + 0.045, w - 0.01, w + 0.006));
+      }
+      // Gövde: atım penceresi ve kurma kolu
+      dark.push(buildBox(-0.95, -0.30, -0.02, H * 0.55, recZ - 0.005, recZ + 0.008));
+      dark.push(buildBox(-0.80, -0.68, H * 0.10, H * 0.30, recZ, recZ + 0.12));
+    }
+    if (st.hand === 'rail' || st.hand === 'long') {
+      for (let x = hx0 + 0.04; x < hx1 - 0.06; x += 0.15) dark.push(buildBox(x, x + 0.085, top, top + 0.06, -0.13, cut ? 0 : 0.13));
+    }
+
+    // Kapalı görünümde gerçekçi dış gövde: pahlı mekanizma gövdesi ve kavisli şarjör
+    if (!cut) {
+      const rb = g.recBack, mx0 = -0.62, mx1 = 0.14;
+      dark.push(buildExtrudeZ([
+        [rb - 0.09, H * 0.82], [rb, H], [0.18, H], [0.18, -H * 0.15], [0.12, -H], [mx1 + 0.06, -H],
+        [mx1 + 0.06, -H - 0.12], [mx0 - 0.06, -H - 0.12], [mx0 - 0.06, -H], [-0.66, -H - 0.06],
+        [-0.70, -H - 0.30], [-1.44, -H - 0.30], [-1.50, -H], [rb, -H], [rb - 0.09, -H * 0.80]
+      ], -recZ, recZ, 0.04));
+      for (let rx = rb + 0.14; rx < 0.08; rx += 0.15) dark.push(buildBox(rx, rx + 0.085, H, H + 0.068, -0.15, 0.15));
+      // Kavisli şarjör (fişek sayısı gösterge çizgileriyle)
+      const curve = [];
+      const n = 10, depth = 1.05, sweep = 0.30;
+      for (let i = 0; i <= n; i++) {
+        const u = i / n, y = -H - 0.06 - u * depth, dx = sweep * u * u;
+        curve.push([mx1 - 0.02 + dx, y]);
+      }
+      const back = [];
+      for (let i = n; i >= 0; i--) {
+        const u = i / n, y = -H - 0.06 - u * depth, dx = sweep * u * u;
+        back.push([mx0 + 0.02 + dx, y]);
+      }
+      polymer.push(buildExtrudeZ(curve.concat(back), -0.15, 0.15, 0.035));
+      for (let i = 2; i < n; i += 2) {
+        const u = i / n, y = -H - 0.06 - u * depth, dx = sweep * u * u;
+        dark.push(buildBox(mx0 + 0.12 + dx, mx1 - 0.12 + dx, y - 0.012, y + 0.012, 0.148, 0.158));
+      }
+    }
+
+    // Namlu ağzı: fren yoksa alev gizleyici
+    if (!(g.brakeLen > 0)) {
+      dark.push(buildRevolvedX([[g.L - 0.02, g.rOut * 1.05], [g.L + 0.02, g.rOut * 1.25], [g.L + 0.34, g.rOut * 1.25], [g.L + 0.36, g.rOut * 1.10], [g.L + 0.36, g.rIn * 1.15]], 20));
+    }
+
+    // Nişangâh
+    const railTop = H + 0.068;
+    if (st.optic === 'reddot') {
+      dark.push(buildBox(-0.95, -0.55, railTop, railTop + 0.10, -0.12, cut ? 0 : 0.12));
+      dark.push(offsetMesh(buildRevolvedX([[-1.00, 0.15], [-0.96, 0.17], [-0.56, 0.17], [-0.52, 0.15], [-0.52, 0.12]], 26), 0, railTop + 0.27, 0));
+      glass.push(offsetMesh(buildSmoothCylX(-0.54, -0.53, 0.125, 0.125, 22), 0, railTop + 0.27, 0));
+      emissive.push(offsetMesh(buildSmoothCylX(-0.55, -0.54, 0.018, 0.018, 10), 0, railTop + 0.27, 0));
+    } else if (st.optic === 'scope') {
+      const sy = railTop + 0.42;
+      dark.push(offsetMesh(buildRevolvedX([
+        [-1.95, 0.21], [-1.90, 0.25], [-1.60, 0.25], [-1.45, 0.155], [-0.32, 0.155], [-0.05, 0.31], [0.18, 0.31], [0.21, 0.28], [0.21, 0.24]
+      ], 30), 0, sy, 0));
+      dark.push(offsetMesh(buildSmoothCylX(-0.98, -0.80, 0.11, 0.11, 18), 0, sy + 0.20, 0));
+      for (const rx of [-1.30, -0.55]) dark.push(buildBox(rx, rx + 0.14, railTop, sy, -0.14, cut ? 0 : 0.14));
+      glass.push(offsetMesh(buildSmoothCylX(0.19, 0.20, 0.27, 0.27, 26), 0, sy, 0));
+      glass.push(offsetMesh(buildSmoothCylX(-1.94, -1.93, 0.20, 0.20, 22), 0, sy, 0));
+    } else {
+      dark.push(buildBox(-1.70, -1.40, railTop, railTop + 0.20, -0.10, cut ? 0 : 0.10));
+      dark.push(buildBox(Math.min(hx1, g.L) - 0.14, Math.min(hx1, g.L) - 0.06, top, top + 0.26, -0.035, 0.035));
+    }
+
+    // Çatal ayak (destek silahı)
+    if (st.bipod) {
+      const bx = Math.min(hx1 - 0.05, g.L - 0.3);
+      const zs = cut ? [-0.22] : [-0.22, 0.22];
+      dark.push(buildBox(bx - 0.08, bx + 0.08, -g.rOut * 1.4, -g.rOut * 0.6, -0.12, cut ? 0 : 0.12));
+      for (const z of zs) {
+        dark.push(buildCylBetween([bx, -g.rOut * 1.1, z * 0.4], [bx + 0.55, -H - 1.55, z * 1.6], 0.038, 10));
+        dark.push(buildCylBetween([bx + 0.52, -H - 1.50, z * 1.55], [bx + 0.60, -H - 1.62, z * 1.65], 0.06, 10));
+      }
+    }
+
+    return {
+      polymer: mergeMeshes(polymer), dark: mergeMeshes(dark),
+      glass: mergeMeshes(glass), emissive: mergeMeshes(emissive), color: st.polymer
+    };
+  }
+
   // Parametric geometry metrics (1 world unit = 100 mm axial)
   const AXIAL_SCALE = 0.01;
   function getGeoMetrics(p) {
@@ -3155,6 +3385,7 @@
     return { L, rIn, rOut, stroke, boltLen, bufLen, recBack, recH, xGas, brakeEff, brakeLen, chamberLen, caseLen, projLen };
   }
 
+  let furnitureColor = [0.14, 0.15, 0.16];
   function rebuildCadGeometry() {
     if (!gl) return;
     disposeMeshes();
@@ -3350,6 +3581,14 @@
       addEdge([g.recBack, -g.recH, recZ], [g.recBack, g.recH, recZ]);
     }
     edgeBuf = ePos.length ? createLineBuffer(ePos, eCol) : null;
+
+    // 12. Dış gövde
+    const fur = buildFurniture(g, currentFamily(), cut);
+    cadMeshes.furPolymer = uploadMesh(fur.polymer);
+    cadMeshes.furDark = uploadMesh(fur.dark);
+    cadMeshes.furGlass = uploadMesh(fur.glass);
+    cadMeshes.furEmissive = uploadMesh(fur.emissive);
+    furnitureColor = fur.color;
   }
 
   function drawLitMesh(mesh, modelMat, vpMat, eyePos, opts) {
@@ -3423,7 +3662,8 @@
   // 6. 3D CAD SCENE RENDER & 2D PROJECTED CAD DIMENSIONS/CALLOUTS
   // =========================================================================
   function render3D(sample) {
-    if (!gl || document.getElementById('page-simulasyon').hidden) return;
+    if (!gl || (document.getElementById('page-simulasyon').hidden && document.getElementById('page-galeri').hidden)) return;
+    const showcase = !document.getElementById('page-galeri').hidden;
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     const cw = glCanvas.clientWidth, ch = glCanvas.clientHeight;
     const w = Math.floor(cw * dpr), h = Math.floor(ch * dpr);
@@ -3451,8 +3691,10 @@
     const view = M4.lookAt(eye, target, [0, 1, 0]);
     const vp = M4.multiply(proj, view);
 
-    drawLines(gridBuf, vp, gl.LINES, 1);
-    drawLines(axisBuf, vp, gl.LINES, 1);
+    if (!showcase) {
+      drawLines(gridBuf, vp, gl.LINES, 1);
+      drawLines(axisBuf, vp, gl.LINES, 1);
+    }
 
     const tMs = sample ? sample.tMs : 0;
     const Fmount = sample ? sample.Fmount_N : 0;
@@ -3466,7 +3708,7 @@
 
     // 1. Barrel + Cutaway Section Hatch + Polished Rifling
     drawLitMesh(cadMeshes.barrel, asmMat, vp, eye, {
-      color: [0.34, 0.39, 0.46], metallic: 0.88, roughness: 0.28,
+      color: viewState.cutaway ? [0.34, 0.39, 0.46] : [0.15, 0.16, 0.18], metallic: viewState.cutaway ? 0.88 : 0.7, roughness: viewState.cutaway ? 0.28 : 0.38,
       temp: T_ch, barrelLen: g.L, isBarrel: true,
       emissive: [pRatio * 0.08, pRatio * 0.02, 0]
     });
@@ -3500,17 +3742,23 @@
     }
 
     // 4. Receiver Housing & Magazine
-    drawLitMesh(cadMeshes.receiver, asmMat, vp, eye, { color: [0.19, 0.23, 0.29], metallic: 0.52, roughness: 0.48, temp: T_rec });
+    if (viewState.cutaway) drawLitMesh(cadMeshes.receiver, asmMat, vp, eye, { color: [0.19, 0.23, 0.29], metallic: 0.52, roughness: 0.48, temp: T_rec });
     if (viewState.cutaway && cadMeshes.receiverSection) {
       drawLitMesh(cadMeshes.receiverSection, asmMat, vp, eye, { color: [0.48, 0.54, 0.62], metallic: 0.4, roughness: 0.45, sectionHatch: true, temp: T_rec });
     }
-    drawLitMesh(cadMeshes.magazine, asmMat, vp, eye, { color: [0.16, 0.19, 0.24], metallic: 0.45, roughness: 0.54, temp: 26 });
+    if (viewState.cutaway) drawLitMesh(cadMeshes.magazine, asmMat, vp, eye, { color: [0.16, 0.19, 0.24], metallic: 0.45, roughness: 0.54, temp: 26 });
+
+    // Dış gövde: polimer kundak/kabza, eloksal metal parçalar, optik camı
+    drawLitMesh(cadMeshes.furPolymer, asmMat, vp, eye, { color: furnitureColor, metallic: 0.04, roughness: 0.86, temp: 24 });
+    drawLitMesh(cadMeshes.furDark, asmMat, vp, eye, { color: [0.10, 0.11, 0.12], metallic: 0.62, roughness: 0.42, temp: 26 });
+    if (cadMeshes.furEmissive) drawLitMesh(cadMeshes.furEmissive, asmMat, vp, eye, { color: [0.9, 0.1, 0.08], emissive: [0.9, 0.08, 0.05], metallic: 0, roughness: 1, temp: 24 });
+    if (cadMeshes.furGlass) drawLitMesh(cadMeshes.furGlass, asmMat, vp, eye, { color: [0.10, 0.20, 0.30], metallic: 0.9, roughness: 0.06, alpha: 0.82, temp: 22 });
 
     // Stacked live brass cartridges inside cutaway magazine!
     const shotsFired = sample ? (sample.shotNum - 1) : 0;
     const remRounds = Math.max(0, 5 - shotsFired);
     const magRoundX = -0.17; // centers casing [-caseLen..0] + projectile [0..projLen] inside [-0.62..0.14]
-    for (let r = 0; r < remRounds; r++) {
+    for (let r = 0; r < (viewState.cutaway ? remRounds : 0); r++) {
       const yRound = -g.recH - 0.15 - r * Math.max(0.15, g.rIn * 2.25);
       if (yRound < -g.recH - 0.84) break;
       const rMat = M4.multiply(asmMat, M4.multiply(M4.translate(magRoundX, yRound, -0.02), M4.rotateZ(0.06)));
@@ -3669,7 +3917,13 @@
     }
 
     // 12. 2D Projected Engineering CAD Dimension & Callout Overlay
-    renderCadOverlay(M4.multiply(vp, asmMat), g, cw, ch, dpr);
+    if (showcase) {
+      const octx = overlayCanvas.getContext('2d');
+      octx.setTransform(1, 0, 0, 1, 0, 0);
+      octx.clearRect(0, 0, overlayCanvas.width, overlayCanvas.height);
+    } else {
+      renderCadOverlay(M4.multiply(vp, asmMat), g, cw, ch, dpr);
+    }
   }
 
   function renderCadOverlay(mvp, g, w, h, dpr) {
@@ -3709,7 +3963,7 @@
       tick(pB, 1);
 
       const mx = (pA.x + pB.x) * 0.5, my = (pA.y + pB.y) * 0.5;
-      ctx.font = '600 10px ui-monospace, Menlo, monospace';
+      ctx.font = '600 11px Bahnschrift, "Segoe UI", system-ui, sans-serif';
       const tw = ctx.measureText(label).width;
       ctx.fillStyle = 'rgba(12, 16, 21, 0.88)';
       ctx.fillRect(mx - tw / 2 - 4, my - 9, tw + 8, 15);
@@ -3739,7 +3993,7 @@
       ctx.lineTo(p1.x, p1.y);
       ctx.stroke();
 
-      ctx.font = '600 10px -apple-system, BlinkMacSystemFont, sans-serif';
+      ctx.font = '600 11px Bahnschrift, "Segoe UI", system-ui, sans-serif';
       const tw = ctx.measureText(text).width;
       const alignRight = dx < 0;
       const bx = alignRight ? p1.x - tw - 8 : p1.x;
@@ -3754,16 +4008,16 @@
 
     // Continuous Top CAD Engineering Dimension Chain (Zero overlap with magazine!)
     const yDimTop = g.recH + 0.54;
-    drawDimLine(P(-g.stroke, yDimTop, 0), P(0, yDimTop, 0), T(`Strok = ${params.stroke} mm`, `Stroke = ${params.stroke} mm`), '#10b981');
-    drawDimLine(P(0, yDimTop, 0), P(g.L, yDimTop, 0), `L = ${params.L} mm`, '#38bdf8');
+    drawDimLine(P(-g.stroke, yDimTop, 0), P(0, yDimTop, 0), T(`Strok = ${params.stroke} mm`, `Stroke = ${params.stroke} mm`), '#6cc59a');
+    drawDimLine(P(0, yDimTop, 0), P(g.L, yDimTop, 0), `L = ${params.L} mm`, '#7fa3e8');
 
     // Key Mechanical Part Callouts (cleanly spaced!)
-    drawCallout([g.xGas, g.rOut + 0.30, 0], 18, -26, T('Gaz Bloğu & Piston', 'Gas Block & Piston'), '#fbbf24');
-    drawCallout([g.L * 0.38, -g.rOut, 0], 16, 28, T(`Yivli Namlu (Ø${params.d.toFixed(2)} mm)`, `Rifled Barrel (Ø${params.d.toFixed(2)} mm)`), '#7dd3fc');
+    drawCallout([g.xGas, g.rOut + 0.30, 0], 18, -26, T('Gaz Bloğu & Piston', 'Gas Block & Piston'), '#f0c977');
+    drawCallout([g.L * 0.38, -g.rOut, 0], 16, 28, T(`Yivli Namlu (Ø${params.d.toFixed(2)} mm)`, `Rifled Barrel (Ø${params.d.toFixed(2)} mm)`), '#a9c1f2');
     drawCallout([g.recBack + g.bufLen + 0.25, 0.08, 0], -18, -34, T('3D Geri Getirme Yayı', '3D Recoil Spring'), '#e2c078');
-    drawCallout([-0.24, -g.recH - 0.72, 0], -24, 18, T('Şarjör & Mühimmat', 'Magazine & Rounds'), '#94a3b8');
+    drawCallout([-0.24, -g.recH - 0.72, 0], -24, 18, T('Şarjör & Mühimmat', 'Magazine & Rounds'), '#a0aab5');
     if (g.brakeLen > 0) {
-      drawCallout([g.L + g.brakeLen * 0.5, -g.rOut * 1.25, 0], 14, 28, T(`Namlu Freni (%${params.brakeEff})`, `Muzzle Brake (${params.brakeEff}%)`), '#fb923c');
+      drawCallout([g.L + g.brakeLen * 0.5, -g.rOut * 1.25, 0], 14, 28, T(`Namlu Freni (%${params.brakeEff})`, `Muzzle Brake (${params.brakeEff}%)`), '#d99358');
     }
   }
 
@@ -3794,7 +4048,7 @@
     const pw = Math.max(40, w - padL - padR);
     const ph = Math.max(40, h - padT - padB);
 
-    ctx.strokeStyle = '#1f2836';
+    ctx.strokeStyle = '#262e38';
     ctx.lineWidth = 1;
     ctx.beginPath();
     for (let i = 0; i <= 4; i++) {
@@ -3807,7 +4061,7 @@
     }
     ctx.stroke();
 
-    ctx.strokeStyle = '#334155';
+    ctx.strokeStyle = '#3a4552';
     ctx.strokeRect(padL, padT, pw, ph);
 
     const xMin = cfg.xMin, xMax = Math.max(cfg.xMin + 1e-6, cfg.xMax);
@@ -3858,7 +4112,7 @@
       ctx.setLineDash([]);
     }
 
-    ctx.font = '10px ui-monospace, Menlo, monospace';
+    ctx.font = '11.5px Bahnschrift, "Segoe UI", system-ui, sans-serif';
     ctx.fillStyle = '#8b9bb0';
     ctx.textAlign = 'center';
     for (let i = 0; i <= 5; i++) {
@@ -3884,7 +4138,7 @@
     }
 
     ctx.textAlign = 'left';
-    ctx.font = '600 10.5px -apple-system, BlinkMacSystemFont, sans-serif';
+    ctx.font = '600 12px Bahnschrift, "Segoe UI", system-ui, sans-serif';
     ctx.fillStyle = cfg.color1;
     ctx.fillText('● ' + cfg.label1, padL + 4, 14);
     if (cfg.label2) {
@@ -3918,8 +4172,8 @@
       const maxEk = Math.max(...sweep.map(p => p.Ek));
       drawDualPlot(chartCanvas, {
         xMin: 150, xMax: 750, xDecimals: 0, xLabel: T('Namlu Uzunluğu L (mm)', 'Barrel Length L (mm)'),
-        y1Min: 350, y1Max: maxV * 1.08, y1Decimals: 0, color1: '#38bdf8', label1: T('Çıkış Hızı v₀(L) [m/s]', 'Muzzle Velocity v₀(L) [m/s]'),
-        y2Min: 400, y2Max: maxEk * 1.10, y2Decimals: 0, color2: '#f59e0b', label2: 'Kinetik Enerji E_k(L) [J]',
+        y1Min: 350, y1Max: maxV * 1.08, y1Decimals: 0, color1: '#7fa3e8', label1: T('Çıkış Hızı v₀(L) [m/s]', 'Muzzle Velocity v₀(L) [m/s]'),
+        y2Min: 400, y2Max: maxEk * 1.10, y2Decimals: 0, color2: '#e3b964', label2: 'Kinetik Enerji E_k(L) [J]',
         series1: sweep.map(p => [p.L, p.v0]),
         series2: sweep.map(p => [p.L, p.Ek]),
         cursorX: params.L
@@ -3943,8 +4197,8 @@
       const filt = simResult.frames.filter(f => f.tMs >= tStart && f.tMs <= tEnd);
       drawDualPlot(chartCanvas, {
         xMin: tStart, xMax: tEnd, xDecimals: 2, xLabel: 'Zaman t (ms)',
-        y1Max: s.PmaxMPa * 1.12, y1Decimals: 0, color1: '#f59e0b', label1: T('Kama Basıncı P(t) [MPa]', 'Breech Pressure P(t) [MPa]'),
-        y2Max: s.v0 * 1.12, y2Decimals: 0, color2: '#38bdf8', label2: T('Çekirdek Hızı v(t) [m/s]', 'Projectile Velocity v(t) [m/s]'),
+        y1Max: s.PmaxMPa * 1.12, y1Decimals: 0, color1: '#e3b964', label1: T('Kama Basıncı P(t) [MPa]', 'Breech Pressure P(t) [MPa]'),
+        y2Max: s.v0 * 1.12, y2Decimals: 0, color2: '#7fa3e8', label2: T('Çekirdek Hızı v(t) [m/s]', 'Projectile Velocity v(t) [m/s]'),
         series1: filt.map(f => [f.tMs, f.P_MPa]),
         series2: filt.map(f => [f.tMs, f.vp_ms]),
         cursorX: sample ? sample.tMs : tStart
@@ -3954,8 +4208,8 @@
       const ib = simResult.inBoreSamples;
       drawDualPlot(chartCanvas, {
         xMin: 0, xMax: params.L, xDecimals: 0, xLabel: T('Namlu İçi Konum x (mm)', 'In-Bore Position x (mm)'),
-        y1Max: s.PmaxMPa * 1.12, y1Decimals: 0, color1: '#f59e0b', label1: T('Kama Basıncı P(x) [MPa]', 'Breech Pressure P(x) [MPa]'),
-        y2Max: s.v0 * 1.12, y2Decimals: 0, color2: '#38bdf8', label2: T('Çekirdek Hızı v(x) [m/s]', 'Projectile Velocity v(x) [m/s]'),
+        y1Max: s.PmaxMPa * 1.12, y1Decimals: 0, color1: '#e3b964', label1: T('Kama Basıncı P(x) [MPa]', 'Breech Pressure P(x) [MPa]'),
+        y2Max: s.v0 * 1.12, y2Decimals: 0, color2: '#7fa3e8', label2: T('Çekirdek Hızı v(x) [m/s]', 'Projectile Velocity v(x) [m/s]'),
         series1: ib.map(f => [f.x_mm, f.P_MPa]),
         series2: ib.map(f => [f.x_mm, f.v_ms]),
         cursorX: sample ? Math.min(sample.xp_mm, params.L) : 0
@@ -3965,7 +4219,7 @@
       drawDualPlot(chartCanvas, {
         xMin: 0, xMax: s.totalMs, xDecimals: 0, xLabel: 'Zaman t (ms)',
         y1Max: Math.max(500, s.peakMountForce * 1.15), y1Decimals: 0, color1: '#ef4444', label1: T('İletilen Kuvvet F(t) [N]', 'Transmitted Force F(t) [N]'),
-        y2Max: params.stroke * 1.15, y2Decimals: 0, color2: '#10b981', label2: T('Sürgü Konumu x_b(t) [mm]', 'Bolt Position x_b(t) [mm]'),
+        y2Max: params.stroke * 1.15, y2Decimals: 0, color2: '#6cc59a', label2: T('Sürgü Konumu x_b(t) [mm]', 'Bolt Position x_b(t) [mm]'),
         series1: simResult.frames.map(f => [f.tMs, f.Fmount_N]),
         series2: simResult.frames.map(f => [f.tMs, f.xb_mm]),
         cursorX: sample ? sample.tMs : 0
@@ -3987,8 +4241,8 @@
 
     drawDualPlot(compareCanvas, {
       xMin: -2, xMax: 85, xDecimals: 0, xLabel: T('Ateşlemeye Göre Zaman (t − t_ign) [ms]', 'Time from Ignition (t − t_ign) [ms]'),
-      y1Max: maxF, y1Decimals: 0, color1: '#38bdf8', label1: 'Closed-Bolt F(t) [N]',
-      y2Max: maxF, y2Decimals: 0, color2: '#f59e0b', label2: 'Open-Bolt F(t) [N]',
+      y1Max: maxF, y1Decimals: 0, color1: '#7fa3e8', label1: 'Closed-Bolt F(t) [N]',
+      y2Max: maxF, y2Decimals: 0, color2: '#e3b964', label2: 'Open-Bolt F(t) [N]',
       series1: clSeries, series2: opSeries
     });
 
@@ -3997,7 +4251,7 @@
       <tr><td>Tetik Gecikmesi</td><td class="c-closed">${cl.summary.lockTimeMs.toFixed(1)} ms</td><td class="c-open">${op.summary.lockTimeMs.toFixed(1)} ms</td></tr>
       <tr><td>${T('İleri Sürgü p_fwd', 'Forward Bolt p_fwd')}</td><td class="c-closed">0.00 N·s</td><td class="c-open">${op.summary.forwardMomentum.toFixed(2)} N·s</td></tr>
       <tr><td>Tepe Kuvvet F_max</td><td class="c-closed">${cl.summary.peakMountForce.toFixed(0)} N</td><td class="c-open">${op.summary.peakMountForce.toFixed(0)} N</td></tr>
-      <tr><td>${T('API Kuvvet Farkı', 'API Force Difference')}</td><td colspan="2" style="text-align:right; color:${peakDiffPct <= 0 ? '#34d399' : '#fbbf24'}; font-weight:700;">${peakDiffPct >= 0 ? '+' : ''}${peakDiffPct.toFixed(1)}%</td></tr>
+      <tr><td>${T('API Kuvvet Farkı', 'API Force Difference')}</td><td colspan="2" style="text-align:right; color:${peakDiffPct <= 0 ? '#9fe0bf' : '#f0c977'}; font-weight:700;">${peakDiffPct >= 0 ? '+' : ''}${peakDiffPct.toFixed(1)}%</td></tr>
       <tr><td>${T('Yatak Sıcaklığı', 'Chamber Temperature')}</td><td class="c-closed">${cl.summary.T_chamberEnd.toFixed(0)} °C</td><td class="c-open">${op.summary.T_chamberEnd.toFixed(0)} °C</td></tr>
       <tr><td>${T('Cook-Off Eşiği', 'Cook-Off Threshold')}</td><td class="c-closed">${cl.summary.safeBurstRounds} ${T('atış', 'rounds')}</td><td class="c-open">${T('Açık Yatak (Yok)', 'Open Chamber (None)')}</td></tr>
     `;
@@ -4011,8 +4265,8 @@
 
     drawDualPlot(extCanvas, {
       xMin: 0, xMax: 800, xDecimals: 0, xLabel: 'Menzil R (m)',
-      y1Min: minDrop, y1Max: maxDrop, y1Decimals: 0, color1: '#10b981', label1: T('Düşüş y(R) [cm]', 'Drop y(R) [cm]'),
-      y2Min: 0, y2Max: maxDrift, y2Decimals: 0, color2: '#c084fc', label2: `${T('Yan Sapma z(R) [cm]', 'Drift z(R) [cm]')} (${params.wind || 0} m/s)`,
+      y1Min: minDrop, y1Max: maxDrop, y1Decimals: 0, color1: '#6cc59a', label1: T('Düşüş y(R) [cm]', 'Drop y(R) [cm]'),
+      y2Min: 0, y2Max: maxDrift, y2Decimals: 0, color2: '#b48ad0', label2: `${T('Yan Sapma z(R) [cm]', 'Drift z(R) [cm]')} (${params.wind || 0} m/s)`,
       series1: eb.samples.map(s => [s.x, s.yCm]),
       series2: eb.samples.map(s => [s.x, s.zCm])
     });
@@ -4020,9 +4274,9 @@
     document.getElementById('extTableBody').innerHTML = eb.tableRows.map(r => `
       <tr>
         <td>${r.rangeM} m</td>
-        <td style="color:#38bdf8;">${r.v.toFixed(0)} m/s</td>
-        <td style="color:#10b981;">${r.dropCm >= 0 ? '+' : ''}${r.dropCm.toFixed(1)} cm</td>
-        <td style="color:#c084fc;">${r.driftCm.toFixed(1)} cm</td>
+        <td style="color:#7fa3e8;">${r.v.toFixed(0)} m/s</td>
+        <td style="color:#6cc59a;">${r.dropCm >= 0 ? '+' : ''}${r.dropCm.toFixed(1)} cm</td>
+        <td style="color:#b48ad0;">${r.driftCm.toFixed(1)} cm</td>
         <td>${r.Ek.toFixed(0)} J</td>
       </tr>
     `).join('');
@@ -4066,6 +4320,7 @@
     }
     document.getElementById('sel_dragModel').value = params.dragModel === 'G1' ? 'G1' : 'G7';
     document.getElementById('sel_powder').value = params.powder === 'DB' ? 'DB' : 'SB';
+    paintAllRanges();
     updateLegendBar();
     document.getElementById('btnClosed').className = 'seg-btn' + (params.mode === 'closed' ? ' active closed-mode' : '');
     document.getElementById('btnOpen').className = 'seg-btn' + (params.mode === 'open' ? ' active open-mode' : '');
@@ -4102,7 +4357,7 @@
     const sgEl = document.getElementById('sgReadout');
     const sgTxt = ebK.sg < 1.0 ? T('kararsız (Sg < 1)', 'unstable (Sg < 1)') : ebK.sg < 1.3 ? T('sınırda (Sg < 1.3)', 'marginal (Sg < 1.3)') : T('kararlı', 'stable');
     sgEl.textContent = `Miller Sg = ${ebK.sg.toFixed(2)} · ${sgTxt}${ebK.spinOn ? '' : T(' · spin sapması kapalı', ' · spin drift off')}`;
-    sgEl.style.color = ebK.sg < 1.0 ? '#f87171' : ebK.sg < 1.3 ? '#fbbf24' : '#94a3b8';
+    sgEl.style.color = ebK.sg < 1.0 ? '#f4a197' : ebK.sg < 1.3 ? '#f0c977' : '#a0aab5';
     document.getElementById('kpiEk').textContent = `${s.Ek.toFixed(0)} J`;
     document.getElementById('kpiWorkErr').textContent = T(`P_max ${s.PmaxMPa.toFixed(0)} MPa · İş-Enerji Δ %${s.workErrPct.toFixed(3)}`, `P_max ${s.PmaxMPa.toFixed(0)} MPa · Work-Energy Δ ${s.workErrPct.toFixed(3)}%`);
     document.getElementById('ibReadout').textContent = T(`P_max = ${s.PmaxMPa.toFixed(0)} MPa (hesaplanan) · ağızda ${s.PmuzzleMPa.toFixed(0)} MPa · yanan %${(s.burntFrac * 100).toFixed(0)}`, `P_max = ${s.PmaxMPa.toFixed(0)} MPa (computed) · muzzle ${s.PmuzzleMPa.toFixed(0)} MPa · burnt ${(s.burntFrac * 100).toFixed(0)}%`);
@@ -4145,11 +4400,23 @@
     document.getElementById('hudXb').textContent = `${sample.xb_mm.toFixed(1)} mm`;
     document.getElementById('hudF').textContent = `${sample.Fmount_N.toFixed(0)} N`;
     document.getElementById('hudTemp').textContent = `${sample.T_ch.toFixed(1)} °C`;
-    document.getElementById('hudTemp').style.color = sample.T_ch >= (simResult ? simResult.summary.T_cookoffC : 185) ? '#f87171' : (sample.T_ch >= 120 ? '#fb923c' : '#34d399');
+    document.getElementById('hudTemp').style.color = sample.T_ch >= (simResult ? simResult.summary.T_cookoffC : 185) ? '#f4a197' : (sample.T_ch >= 120 ? '#d99358' : '#9fe0bf');
 
     const total = simResult.summary.totalMs;
     document.getElementById('timeReadout').textContent = `${sample.tMs.toFixed(2)} / ${total.toFixed(1)} ms`;
     document.getElementById('timeScrubber').value = Math.round((sample.tMs / Math.max(0.01, total)) * 1000);
+  }
+
+  // Kamerayı dipçikten namlu ağzına kadar tüm silahı kadraja alacak şekilde ayarlar.
+  function frameCamera(gallery) {
+    const g = getGeoMetrics(params);
+    const front = g.L + Math.max(g.brakeLen, 0.36);
+    const back = stockBackX(g);
+    const span = front - back;
+    viewState.distance = gallery ? Math.max(7, span * 1.38) : Math.max(8.5, Math.min(21, span * 1.42));
+    viewState.panX = (front + back) * 0.5 - g.L * 0.25 - (gallery ? 0 : span * 0.06);
+    viewState.panY = gallery ? -0.25 : -0.45;
+    if (gallery) { viewState.yaw = -0.62; viewState.pitch = 0.14; }
   }
 
   function recomputeAll(autoFire) {
@@ -4157,6 +4424,7 @@
     simResult = runSimulation(params);
     rebuildCadGeometry();
     updateKPIs();
+    updateGallerySpecs();
     if (autoFire) {
       viewState.simTimeMs = 0;
       viewState.playing = true;
@@ -4192,12 +4460,9 @@
     const p = PRESETS[e.target.value];
     if (!p) return;
     Object.assign(params, p);
-    const g = getGeoMetrics(params);
-    const totalSpan = (g.L + g.brakeLen) - (g.recBack - 0.74);
-    viewState.distance = Math.max(6.4, Math.min(11.4, totalSpan * 1.12));
-    viewState.panX = ((g.L + g.brakeLen) + (g.recBack - 0.6)) * 0.36;
+    frameCamera(!document.getElementById('page-galeri').hidden);
     syncSlidersFromParams();
-    recomputeAll(true);
+    recomputeAll(!document.getElementById('page-simulasyon').hidden);
   });
 
   document.getElementById('btnClosed').addEventListener('click', () => { params.mode = 'closed'; syncSlidersFromParams(); recomputeAll(true); });
@@ -4205,7 +4470,11 @@
   document.getElementById('btnModeSingle').addEventListener('click', () => { params.fireShots = 1; syncSlidersFromParams(); recomputeAll(true); });
   document.getElementById('btnModeBurst').addEventListener('click', () => { params.fireShots = 3; syncSlidersFromParams(); recomputeAll(true); });
   document.getElementById('btnModeAuto').addEventListener('click', () => { params.fireShots = 6; syncSlidersFromParams(); recomputeAll(true); });
-  document.getElementById('btnFire').addEventListener('click', () => recomputeAll(true));
+  document.getElementById('btnFire').addEventListener('click', (e) => {
+    const b = e.currentTarget;
+    b.classList.remove('firing'); void b.offsetWidth; b.classList.add('firing');
+    recomputeAll(true);
+  });
 
   document.getElementById('btnPlayPause').addEventListener('click', () => {
     if (!simResult) return;
@@ -4287,7 +4556,7 @@
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `balistik_cad_v2_1_${params.mode}_${params.fireShots}x_${params.d}mm.csv`;
+    a.download = `balistik_cad_v3_${params.mode}_${params.fireShots}x_${params.d}mm.csv`;
     a.click();
     URL.revokeObjectURL(url);
   });
@@ -4444,26 +4713,26 @@
       banner.style.background = 'rgba(16, 185, 129, 0.15)';
       banner.style.border = '1px solid rgba(16, 185, 129, 0.45)';
       banner.innerHTML = `
-        <div style="color:#34d399; font-weight:700; font-size:12.5px;">✓ ${T('TÜM KABUL TESTLERİ BAŞARILI', 'ALL ACCEPTANCE TESTS PASSED')} (${report.results.length}/${report.results.length} PASS)</div>
-        <div style="color:#94a3b8; font-size:11px;">${T('Çözüm süresi', 'Solve time')}: ${report.elapsedMs} ms</div>
+        <div style="color:#9fe0bf; font-weight:700; font-size:12.5px;">✓ ${T('TÜM KABUL TESTLERİ BAŞARILI', 'ALL ACCEPTANCE TESTS PASSED')} (${report.results.length}/${report.results.length} PASS)</div>
+        <div style="color:#a0aab5; font-size:11px;">${T('Çözüm süresi', 'Solve time')}: ${report.elapsedMs} ms</div>
       `;
     } else {
       banner.style.background = 'rgba(239, 68, 68, 0.15)';
       banner.style.border = '1px solid rgba(239, 68, 68, 0.45)';
       banner.innerHTML = `
-        <div style="color:#f87171; font-weight:700; font-size:12.5px;">⚠ ${T('BAZI TESTLER BAŞARISIZ OLDU', 'SOME TESTS FAILED')}</div>
-        <div style="color:#94a3b8; font-size:11px;">${T('Çözüm süresi', 'Solve time')}: ${report.elapsedMs} ms</div>
+        <div style="color:#f4a197; font-weight:700; font-size:12.5px;">⚠ ${T('BAZI TESTLER BAŞARISIZ OLDU', 'SOME TESTS FAILED')}</div>
+        <div style="color:#a0aab5; font-size:11px;">${T('Çözüm süresi', 'Solve time')}: ${report.elapsedMs} ms</div>
       `;
     }
 
     tbody.innerHTML = report.results.map(r => `
       <tr>
-        <td style="font-weight:700; color:#38bdf8;">${r.id}</td>
+        <td style="font-weight:700; color:#7fa3e8;">${r.id}</td>
         <td style="font-weight:600; color:#e2e8f0;">${r.name}</td>
-        <td style="color:#94a3b8;">${r.crit}</td>
+        <td style="color:#a0aab5;">${r.crit}</td>
         <td style="font-family:var(--font-mono); font-size:10px; color:#cbd5e1;">${r.val}</td>
         <td style="text-align:center;">
-          <span style="display:inline-block; padding:2px 6px; border-radius:4px; font-weight:700; font-size:10px; background:${r.pass ? 'rgba(16,185,129,0.2)' : 'rgba(239,68,68,0.2)'}; color:${r.pass ? '#34d399' : '#f87171'}; border:1px solid ${r.pass ? 'rgba(16,185,129,0.5)' : 'rgba(239,68,68,0.5)'};">
+          <span style="display:inline-block; padding:2px 6px; border-radius:4px; font-weight:700; font-size:10px; background:${r.pass ? 'rgba(16,185,129,0.2)' : 'rgba(239,68,68,0.2)'}; color:${r.pass ? '#9fe0bf' : '#f4a197'}; border:1px solid ${r.pass ? 'rgba(16,185,129,0.5)' : 'rgba(239,68,68,0.5)'};">
             ${r.pass ? T('✓ BAŞARILI', '✓ PASS') : T('✗ BAŞARISIZ', '✗ FAIL')}
           </span>
         </td>
@@ -4522,11 +4791,21 @@
     renderCharts(sample);
   });
 
+  let intro = null;
   function tick(ts) {
     if (!viewState.lastFrameTs) viewState.lastFrameTs = ts;
     const dtRealMs = Math.min(45, ts - viewState.lastFrameTs);
     viewState.lastFrameTs = ts;
 
+    if (intro && simResult) {
+      // Açılış: kamera uzaktan yavaşça silaha yaklaşır ve döner (tek seferlik)
+      intro.t = Math.min(1, intro.t + dtRealMs / 1600);
+      const e = 1 - Math.pow(1 - intro.t, 3);
+      viewState.distance = intro.d1 + (intro.d0 - intro.d1) * (1 - e);
+      viewState.yaw = intro.y1 + (intro.y0 - intro.y1) * (1 - e);
+      if (!viewState.playing) render3D(sampleFrameAtTime(simResult, viewState.simTimeMs));
+      if (intro.t >= 1) intro = null;
+    }
     if (viewState.playing && simResult && document.getElementById('page-galeri').hidden) {
       // Adaptive slow-motion: automatically slow down during every ultra-fast 1 ms in-bore combustion event
       let inBore = false;
@@ -4542,12 +4821,15 @@
       if (viewState.simTimeMs >= simResult.summary.totalMs) {
         viewState.simTimeMs = simResult.summary.totalMs;
         viewState.playing = false;
-        document.getElementById('btnPlayPause').textContent = 'Tekrar';
+        document.getElementById('btnPlayPause').textContent = T('Tekrar', 'Replay');
       }
       const sample = sampleFrameAtTime(simResult, viewState.simTimeMs);
       updateHudAndScrubber(sample);
       render3D(sample);
       renderCharts(sample);
+    } else if (!document.getElementById('page-galeri').hidden && simResult) {
+      if (galleryState.turntable && !galleryState.dragging) viewState.yaw += dtRealMs * 0.00022;
+      render3D(sampleFrameAtTime(simResult, 0));
     }
     requestAnimationFrame(tick);
   }
@@ -4561,6 +4843,7 @@
       if (active) link.setAttribute('aria-current', 'page');
       else link.removeAttribute('aria-current');
     }
+    if (activeLink.hash === '#galeri') enterGallery(); else leaveGallery();
     const selected = document.getElementById('presetSelect').selectedOptions[0];
     document.getElementById('resultsProfile').textContent = selected.textContent;
     if (simResult) {
@@ -4570,40 +4853,103 @@
     }
   }
 
-  const galleryModel = document.getElementById('galleryModel');
-  // Unitless outline coordinates for display geometry.
-  const galleryOutlines = {
-    compact: [[8,39],[17,39],[19,34],[28,34],[28,23],[31,23],[32,31],[63,31],[65,25],[68,25],[69,32],[76,34],[78,40],[90,40],[94,43],[94,51],[90,54],[73,54],[72,59],[61,60],[60,68],[64,91],[58,96],[47,96],[43,70],[39,63],[34,63],[31,68],[28,85],[24,88],[17,86],[19,66],[17,59],[8,63],[6,58],[6,45]],
-    classic: [[3,42],[15,40],[24,35],[40,34],[45,30],[54,30],[58,22],[63,22],[64,33],[72,35],[75,39],[92,39],[92,30],[94,30],[95,40],[98,40],[98,47],[75,47],[72,55],[57,56],[55,62],[58,78],[55,83],[45,84],[41,65],[37,59],[32,59],[28,76],[24,82],[19,82],[18,69],[10,72],[3,77],[1,72],[1,46]],
-    long: [[3,39],[17,38],[25,33],[34,33],[38,28],[44,28],[45,23],[41,20],[41,13],[46,10],[61,10],[65,14],[65,20],[61,23],[61,28],[70,31],[74,37],[91,37],[92,34],[98,34],[99,38],[99,45],[93,47],[90,44],[75,44],[72,49],[68,56],[51,56],[47,62],[45,78],[40,82],[32,80],[32,65],[28,60],[20,67],[13,67],[8,63],[3,67],[1,63],[1,44]]
-  };
-  function updateGalleryModel(select) {
-    const outline = galleryOutlines[select.value];
-    galleryModel.style.setProperty('--silhouette', 'polygon(' + outline.map(([x, y]) => x + '% ' + y + '%').join(',') + ')');
-    galleryModel.querySelectorAll('.gallery-edge').forEach(edge => edge.remove());
-    for (const [index, [x, y]] of outline.entries()) {
-      const [nextX, nextY] = outline[(index + 1) % outline.length];
-      // The model plane is four times wider than it is tall.
-      const dx = nextX - x;
-      const dy = (nextY - y) / 4;
-      const edge = document.createElement('span');
-      edge.className = 'gallery-edge';
-      edge.style.left = x + '%';
-      edge.style.top = y + '%';
-      edge.style.width = Math.hypot(dx, dy) + '%';
-      const bearing = Math.atan2(dy, dx);
-      edge.style.setProperty('--bearing', bearing + 'rad');
-      edge.style.setProperty('--edge-color', 'hsl(210 12% ' + (28 + Math.cos(bearing - 0.6) * 14) + '%)');
-      galleryModel.append(edge);
-    }
-    galleryModel.dataset.family = select.value;
-    galleryModel.setAttribute('aria-label', select.selectedOptions[0].textContent + T(' dış silüet', ' exterior silhouette'));
+  // ---- Silah kartları (simülasyon ve galeri) ----
+  const presetSel = document.getElementById('presetSelect');
+  function syncWeaponCards() {
+    document.querySelectorAll('[data-preset],[data-gallery]').forEach(card => {
+      const key = card.dataset.preset || card.dataset.gallery;
+      card.setAttribute('aria-checked', String(key === presetSel.value));
+    });
+    updateGallerySpecs();
   }
-  const galleryFamily = document.getElementById('galleryFamily');
-  updateGalleryModel(galleryFamily);
-  galleryFamily.addEventListener('change', event => updateGalleryModel(event.currentTarget));
-  document.getElementById('galleryAngle').addEventListener('input', event => {
-    galleryModel.style.setProperty('--gallery-angle', event.currentTarget.value + 'deg');
+  function choosePreset(key) {
+    if (presetSel.value === key) return;
+    presetSel.value = key;
+    presetSel.dispatchEvent(new Event('change'));
+    syncWeaponCards();
+  }
+  document.querySelectorAll('[data-preset],[data-gallery]').forEach(card => {
+    card.addEventListener('click', () => choosePreset(card.dataset.preset || card.dataset.gallery));
+  });
+
+  function updateGallerySpecs() {
+    const box = document.getElementById('gallerySpecs');
+    if (!box || !simResult) return;
+    const s = simResult.summary;
+    const rows = [
+      [T('Namlu', 'Barrel'), `${params.L} mm`],
+      [T('Kalibre', 'Calibre'), `${params.d.toFixed(2)} mm`],
+      [T('Çıkış hızı', 'Muzzle velocity'), `${s.v0.toFixed(0)} m/s`],
+      [T('Tepe basınç', 'Peak pressure'), `${s.PmaxMPa.toFixed(0)} MPa`],
+      [T('Ağız enerjisi', 'Muzzle energy'), `${s.Ek.toFixed(0)} J`],
+      [T('Sistem kütlesi', 'System mass'), `${params.Msys.toFixed(1)} kg`]
+    ];
+    box.innerHTML = '<dl>' + rows.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('') + '</dl>';
+  }
+
+  // ---- Parametre sekmeleri ve uzman modu ----
+  document.querySelectorAll('.param-tab').forEach(tab => {
+    tab.addEventListener('click', () => {
+      document.querySelectorAll('.param-tab').forEach(t => t.setAttribute('aria-selected', String(t === tab)));
+      document.querySelectorAll('.param-panel').forEach(pn => pn.classList.toggle('active', pn.id === tab.dataset.panel));
+      document.getElementById('paramPanels').scrollTop = 0;
+    });
+  });
+  const advToggle = document.getElementById('advToggle');
+  const sidebarEl = document.querySelector('aside.sidebar');
+  try { advToggle.checked = localStorage.getItem('balistikcad-adv') === '1'; } catch (e) { /* yok */ }
+  sidebarEl.classList.toggle('show-adv', advToggle.checked);
+  advToggle.addEventListener('change', () => {
+    sidebarEl.classList.toggle('show-adv', advToggle.checked);
+    try { localStorage.setItem('balistikcad-adv', advToggle.checked ? '1' : '0'); } catch (e) { /* yok */ }
+  });
+
+  // ---- Kaydırıcı dolgu rengi ----
+  function paintRange(el) {
+    const min = parseFloat(el.min) || 0, max = parseFloat(el.max) || 100;
+    el.style.setProperty('--fill', ((parseFloat(el.value) - min) / (max - min || 1) * 100).toFixed(1) + '%');
+  }
+  document.addEventListener('input', e => { if (e.target.matches && e.target.matches('input[type="range"]')) paintRange(e.target); });
+  function paintAllRanges() { document.querySelectorAll('input[type="range"]').forEach(paintRange); }
+
+  // ---- Galeri: aynı WebGL tuvali galeri sahnesine taşınır ----
+  const galleryState = { turntable: true, dragging: false, saved: null };
+  const simViewport = document.querySelector('.viewport-wrap');
+  const galleryStage = document.getElementById('galleryStage');
+  function enterGallery() {
+    if (galleryState.saved) return;
+    galleryState.saved = { yaw: viewState.yaw, pitch: viewState.pitch, distance: viewState.distance, panX: viewState.panX, panY: viewState.panY, cutaway: viewState.cutaway, playing: viewState.playing, thermal: viewState.thermal, wireframe: viewState.wireframe };
+    viewState.thermal = false;
+    viewState.wireframe = false;
+    viewState.playing = false;
+    viewState.pitch = 0.16;
+    galleryStage.prepend(overlayCanvas);
+    galleryStage.prepend(glCanvas);
+    viewState.cutaway = document.getElementById('btnGalleryCut').classList.contains('active');
+    frameCamera(true);
+    rebuildCadGeometry();
+    updateGallerySpecs();
+  }
+  function leaveGallery() {
+    if (!galleryState.saved) return;
+    simViewport.prepend(overlayCanvas);
+    simViewport.prepend(glCanvas);
+    Object.assign(viewState, galleryState.saved);
+    galleryState.saved = null;
+    frameCamera();
+    rebuildCadGeometry();
+  }
+  glCanvas.addEventListener('pointerdown', () => { galleryState.dragging = true; });
+  window.addEventListener('pointerup', () => { galleryState.dragging = false; });
+  document.getElementById('btnTurntable').addEventListener('click', e => {
+    galleryState.turntable = !galleryState.turntable;
+    e.currentTarget.classList.toggle('active', galleryState.turntable);
+  });
+  document.getElementById('btnGalleryCut').addEventListener('click', e => {
+    const on = !e.currentTarget.classList.contains('active');
+    e.currentTarget.classList.toggle('active', on);
+    viewState.cutaway = on;
+    rebuildCadGeometry();
   });
   window.addEventListener('hashchange', updatePage);
 
@@ -4618,9 +4964,16 @@
 
   initWebGL();
   translateStatic();
+  frameCamera();
   syncSlidersFromParams();
   updatePage();
   recomputeAll(false);
+  syncWeaponCards();
+  paintAllRanges();
+  requestAnimationFrame(() => { document.body.classList.remove('boot'); document.body.classList.add('booted'); });
+  if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches && document.getElementById('page-galeri').hidden) {
+    intro = { t: 0, d0: viewState.distance * 1.6, d1: viewState.distance, y0: viewState.yaw - 0.7, y1: viewState.yaw };
+  }
   requestAnimationFrame(tick);
 })();
 </script>
