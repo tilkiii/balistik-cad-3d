@@ -983,6 +983,14 @@
             <span class="param-val" id="val_preHeatRate">120 atış/dk</span>
           </div>
           <input id="sl_preHeatRate" type="range" min="10" max="900" step="10" value="120" />
+        </div>
+
+        <div class="param-row">
+          <div class="param-head">
+            <span class="param-label">Yatakta Bekleme Süresi</span>
+            <span class="param-val" id="val_cookWait">60 s</span>
+          </div>
+          <input id="sl_cookWait" type="range" min="30" max="900" step="10" value="60" />
           <div class="param-sub" id="thermReadout" style="font-size:10.5px; color:#94a3b8; margin-top:3px;">—</div>
         </div>
       </details>
@@ -1332,7 +1340,7 @@
       mode: 'open', fireShots: 3,
       L: 180, d: 9.0, tw: 4.5, stroke: 75,
       powder: 'SB', burnRate: 2910, loadDensity: 0.7, mp: 8.0, mc: 0.38, brakeEff: 15,
-      mb: 0.45, k: 650, c: 18, Msys: 2.6, preHeat: 0, preHeatRate: 120,
+      mb: 0.45, k: 650, c: 18, Msys: 2.6, preHeat: 0, preHeatRate: 120, cookWait: 60,
       Tamb: 15, rh: 50, alt: 0, wind: 4.0, zeroDist: 100,
       dragModel: 'G1', formFactor: 0.94,
       twistMm: 254, bulletLen: 15.6, lat: 40, azimuth: 0, spinDrift: false
@@ -1342,7 +1350,7 @@
       mode: 'closed', fireShots: 1,
       L: 406, d: 5.56, tw: 5.5, stroke: 85,
       powder: 'SB', burnRate: 740, loadDensity: 0.88, mp: 4.0, mc: 1.65, brakeEff: 35,
-      mb: 0.38, k: 900, c: 28, Msys: 3.4, preHeat: 0, preHeatRate: 120,
+      mb: 0.38, k: 900, c: 28, Msys: 3.4, preHeat: 0, preHeatRate: 120, cookWait: 60,
       Tamb: 15, rh: 50, alt: 0, wind: 4.0, zeroDist: 100,
       dragModel: 'G7', formFactor: 1.21,
       twistMm: 178, bulletLen: 23.1, lat: 40, azimuth: 0, spinDrift: true
@@ -1352,7 +1360,7 @@
       mode: 'open', fireShots: 6,
       L: 550, d: 7.62, tw: 7.5, stroke: 105,
       powder: 'SB', burnRate: 720, loadDensity: 0.88, mp: 9.7, mc: 2.95, brakeEff: 40,
-      mb: 0.85, k: 1400, c: 45, Msys: 7.8, preHeat: 45, preHeatRate: 120,
+      mb: 0.85, k: 1400, c: 45, Msys: 7.8, preHeat: 45, preHeatRate: 120, cookWait: 60,
       Tamb: 15, rh: 50, alt: 0, wind: 4.0, zeroDist: 100,
       dragModel: 'G7', formFactor: 1.28,
       twistMm: 305, bulletLen: 28.6, lat: 40, azimuth: 0, spinDrift: true
@@ -1362,7 +1370,7 @@
       mode: 'closed', fireShots: 1,
       L: 660, d: 7.62, tw: 8.5, stroke: 95,
       powder: 'SB', burnRate: 645, loadDensity: 0.9, mp: 11.3, mc: 3.10, brakeEff: 50,
-      mb: 0.55, k: 1100, c: 36, Msys: 5.2, preHeat: 0, preHeatRate: 120,
+      mb: 0.55, k: 1100, c: 36, Msys: 5.2, preHeat: 0, preHeatRate: 120, cookWait: 60,
       Tamb: 15, rh: 50, alt: 0, wind: 4.0, zeroDist: 100,
       dragModel: 'G7', formFactor: 1.16,
       twistMm: 305, bulletLen: 31.2, lat: 40, azimuth: 0, spinDrift: true
@@ -1754,6 +1762,38 @@
     return (Nu * kAir) / D;
   }
 
+  // Cook-off: yatakta bekleyen fişeğin ısıl patlama (Semenov) modeli. Nitroselüloz bozunma kinetiği
+  // k(T) = A·T^m·exp(−E/(R·T)), ln A = 35, m = −2, E/R = 15400 K (Hobbs ve ark., Sandia SAND2022-13247C).
+  // Fişek ısınması: dT/dt = (T_yatak − T)/τ_k + (Q/c_p)·k(T)·(1−α); τ_k = 15 s (varsayım), c_p = 1200 J/(kg·K)
+  const NC_LNA = 35, NC_M = -2, NC_E_R = 15400, CART_TAU = 15, PROP_CP = 1200;
+  function ncRate(TK) { return Math.exp(NC_LNA + NC_M * Math.log(TK) - NC_E_R / TK); }
+  function cookoffTimeS(TwallC, T0C, Qjkg, tMax) {
+    const Tw = TwallC + 273.15;
+    let T = T0C + 273.15, a = 0, t = 0;
+    const dt = 0.1;
+    while (t < tMax) {
+      const k = ncRate(T) * (1 - a);
+      T += dt * ((Tw - T) / CART_TAU + (Qjkg / PROP_CP) * k);
+      a = Math.min(1, a + dt * k);
+      t += dt;
+      if (T > Tw + 50 || T > 900) return t;
+    }
+    return Infinity;
+  }
+  const cookCritCache = new Map();
+  // Bekleme süresi t_bekleme içinde tutuşmaya yol açan en düşük (kritik) yatak sıcaklığı
+  function criticalChamberC(tWaitS, T0C, Qjkg) {
+    const key = `${tWaitS}|${T0C}|${Qjkg.toFixed(0)}`;
+    if (cookCritCache.has(key)) return cookCritCache.get(key);
+    let lo = 60, hi = 600;
+    for (let i = 0; i < 22; i++) {
+      const mid = 0.5 * (lo + hi);
+      if (cookoffTimeS(mid, T0C, Qjkg, tWaitS) <= tWaitS) hi = mid; else lo = mid;
+    }
+    cookCritCache.set(key, hi);
+    return hi;
+  }
+
   function runSimulation(p, modeOverride, shotsOverride) {
     const mode = modeOverride || p.mode;
     const totalShots = Math.max(1, shotsOverride || p.fireShots || 1);
@@ -1811,7 +1851,9 @@
     const Qshot = 0.135 * ib.prop.F * mc / (ib.prop.gamma - 1);     // J; iç balistikteki ısı kaybı payı ε = 0.135
     const dTavgPerShot = Qshot / (mBarrel * cpSteel);
     const T_AMB = computeAtmosphere(p).Tamb; // kullanıcının ortam sıcaklığı
-    const T_COOKOFF = 185.0; // °C, kapalı yatakta bekleyen fişek için tutuşma eşiği
+    const cookWait = Math.max(5, p.cookWait || 60);                  // s, kapalı yatakta bekleme süresi
+    const Qdecomp = ib.prop.F / (ib.prop.gamma - 1);                // J/kg, barut ayrışma ısısı (≈ iç enerji)
+    const T_COOKOFF = criticalChamberC(cookWait, T_AMB, Qdecomp);   // °C, bu sürede tutuşturan kritik yatak sıcaklığı
     const throatFactor = 1.65; // yatak/boğaz bölgesinde yerel ısı yoğunlaşması
     const emissivity = 0.8;    // oksitli/fosfatlı çelik (tipik)
     const Dout = 2 * rOut;
@@ -2241,6 +2283,9 @@
         cyclePeriodMs: naturalPeriodS * 1000,
         rpm,
         T_chamberEnd: T_chamber,
+        T_cookoffC: T_COOKOFF,
+        cookWaitS: cookWait,
+        cookoffTimeS: mode === 'closed' ? cookoffTimeS(T_chamber, T_AMB, Qdecomp, 3600) : Infinity,
         T_barrelEnd: T_barrel,
         QshotJ: Qshot,
         dTperShot: dTavgPerShot,
@@ -3831,7 +3876,7 @@
     ['L', 'mm', 0], ['d', 'mm', 2], ['tw', 'mm', 1], ['stroke', 'mm', 0],
     ['burnRate', '1/s', 0], ['loadDensity', 'g/cm³', 2], ['mp', 'g', 1], ['mc', 'g', 2], ['brakeEff', '%', 0],
     ['mb', 'kg', 2], ['k', 'N/m', 0], ['c', 'N·s/m', 0], ['Msys', 'kg', 1],
-    ['preHeat', 'atış', 0], ['preHeatRate', 'atış/dk', 0],
+    ['preHeat', 'atış', 0], ['preHeatRate', 'atış/dk', 0], ['cookWait', 's', 0],
     ['Tamb', '°C', 0], ['rh', '%', 0], ['alt', 'm', 0], ['wind', 'm/s', 1], ['zeroDist', 'm', 0],
     ['formFactor', '', 2],
     ['twistMm', 'mm/tur', 0], ['bulletLen', 'mm', 1], ['lat', '°', 0], ['azimuth', '°', 0]
@@ -3901,7 +3946,7 @@
     document.getElementById('kpiWorkErr').textContent = `P_max ${s.PmaxMPa.toFixed(0)} MPa · İş-Enerji Δ %${s.workErrPct.toFixed(3)}`;
     document.getElementById('ibReadout').textContent = `P_max = ${s.PmaxMPa.toFixed(0)} MPa (hesaplanan) · ağızda ${s.PmuzzleMPa.toFixed(0)} MPa · yanan %${(s.burntFrac * 100).toFixed(0)}`;
     updateLegendBar();
-    document.getElementById('thermReadout').textContent = `Atış başına ısı ${s.QshotJ.toFixed(0)} J · namluda +${s.dTperShot.toFixed(2)} K/atış · kapalı yatak eşiği ${s.safeBurstRounds >= 1000 ? '>1000' : s.safeBurstRounds} atışta`;
+    document.getElementById('thermReadout').textContent = `Atış başına ısı ${s.QshotJ.toFixed(0)} J · namluda +${s.dTperShot.toFixed(2)} K/atış · cook-off eşiği ${s.T_cookoffC.toFixed(0)} °C (${s.cookWaitS.toFixed(0)} s), ${s.safeBurstRounds >= 1000 ? '>1000' : s.safeBurstRounds} atışta`;
     document.getElementById('kpiRecoilI').textContent = `${s.I_total.toFixed(2)} N·s`;
     document.getElementById('kpiRecoilE').textContent = params.brakeEff > 0
       ? `Fren: −%${s.brakeRecoilDropPct.toFixed(1)} · E=${s.E_recoil.toFixed(1)} J`
@@ -3918,11 +3963,11 @@
     } else if (s.cookoffRisk) {
       badge.textContent = 'COOK-OFF RİSKİ!';
       badge.className = 'status-badge status-danger';
-      detail.textContent = `Kapalı yatak ${s.T_chamberEnd.toFixed(0)}°C > 185°C! Open-Bolt'a geçin`;
+      detail.textContent = `Kapalı yatak ${s.T_chamberEnd.toFixed(0)}°C > ${s.T_cookoffC.toFixed(0)}°C · fişek ~${s.cookoffTimeS.toFixed(0)} s'de tutuşur! Open-Bolt'a geçin`;
     } else if (s.cookoffWarn) {
       badge.textContent = 'Yüksek Isı';
       badge.className = 'status-badge status-warn';
-      detail.textContent = `Yatak ${s.T_chamberEnd.toFixed(0)}°C · Eşik: 185°C`;
+      detail.textContent = `Yatak ${s.T_chamberEnd.toFixed(0)}°C · Eşik (${s.cookWaitS.toFixed(0)} s bekleme): ${s.T_cookoffC.toFixed(0)}°C`;
     } else {
       badge.textContent = params.mode === 'open' ? 'Açık · Soğuk' : 'Tam Çevrim';
       badge.className = 'status-badge status-ok';
@@ -3939,7 +3984,7 @@
     document.getElementById('hudXb').textContent = `${sample.xb_mm.toFixed(1)} mm`;
     document.getElementById('hudF').textContent = `${sample.Fmount_N.toFixed(0)} N`;
     document.getElementById('hudTemp').textContent = `${sample.T_ch.toFixed(1)} °C`;
-    document.getElementById('hudTemp').style.color = sample.T_ch >= 185 ? '#f87171' : (sample.T_ch >= 120 ? '#fb923c' : '#34d399');
+    document.getElementById('hudTemp').style.color = sample.T_ch >= (simResult ? simResult.summary.T_cookoffC : 185) ? '#f87171' : (sample.T_ch >= 120 ? '#fb923c' : '#34d399');
 
     const total = simResult.summary.totalMs;
     document.getElementById('timeReadout').textContent = `${sample.tMs.toFixed(2)} / ${total.toFixed(1)} ms`;
@@ -4133,12 +4178,12 @@
     const rCl = runSimulation({ ...p556, preHeat: 110, fireShots: 6 }, 'closed', 6);
     const rOp = runSimulation({ ...p556, preHeat: 110, fireShots: 6 }, 'open', 6);
     const t4Lock = rCl.summary.lockTimeMs < rOp.summary.lockTimeMs;
-    const t4Temp = rCl.summary.T_chamberEnd >= 185.0 && rCl.summary.cookoffRisk && !rOp.summary.cookoffRisk && rOp.summary.T_chamberEnd <= rCl.summary.T_chamberEnd;
+    const t4Temp = rCl.summary.T_chamberEnd >= rCl.summary.T_cookoffC && rCl.summary.cookoffTimeS <= rCl.summary.cookWaitS && rCl.summary.cookoffRisk && !rOp.summary.cookoffRisk && rOp.summary.T_chamberEnd <= rCl.summary.T_chamberEnd;
     results.push({
       id: 'T4',
       name: 'Open vs Closed & Cook-Off',
-      crit: 'Open lock gecikmeli; Closed ≥185°C cook-off uyarısı; Open yatak boş (risk yok) ve T_open ≤ T_closed',
-      val: `Lock: ${rCl.summary.lockTimeMs.toFixed(1)} < ${rOp.summary.lockTimeMs.toFixed(1)} ms | Yatak: ${rCl.summary.T_chamberEnd.toFixed(0)}°C vs ${rOp.summary.T_chamberEnd.toFixed(0)}°C`,
+      crit: 'Open lock gecikmeli; Closed yatak kritik sıcaklığı aşar ve fişek bekleme süresinde tutuşur; Open yatak boş (risk yok), T_open ≤ T_closed',
+      val: `Lock: ${rCl.summary.lockTimeMs.toFixed(1)} < ${rOp.summary.lockTimeMs.toFixed(1)} ms | Eşik ${rCl.summary.T_cookoffC.toFixed(0)}°C, tutuşma ${rCl.summary.cookoffTimeS.toFixed(0)} s | Yatak: ${rCl.summary.T_chamberEnd.toFixed(0)}°C vs ${rOp.summary.T_chamberEnd.toFixed(0)}°C`,
       pass: t4Lock && t4Temp
     });
 
