@@ -27,7 +27,7 @@
 Uygulama, üretime yönelik parça/kalıp çizimi yapmak yerine **Fizik Mühendisliği** odağıyla parametrik 3D mekanizma kesiti üzerinde şu fiziksel süreçleri gerçek zamanlı ve süper ağır çekimde modelleyip görselleştirir:
 
 - **İç Balistik & CFD Gaz Basıncı:** Toplu-parametre termodinamik model (Noble-Abel durum denklemi, Vieille yanma yasası, Résal enerji denklemi); tepe basınç $P_{\max}$ ve çıkış hızı $v_0$ girdi değil **sonuçtur**. $P(x)$ ve $P(t)$ basınç profilleri, Lagrange eksenel basınç gradyanı shader'ı ve gaz portu/piston darbesi.
-- **Namlu Ağız Freni & Geri Tepme Dinamiği (T3 Çözümü):** Parametrik 2 veya 3 odacıklı 3D namlu ağız freni ($\eta_{\text{brake}} \in [0\%, 60\%]$), yan gaz jetleri, Mach şok halkaları, genişleyen Fresnel basınç dalgası; fren gaz itkisi ve gövde kütle ataleti ile tepe gövde kuvvetinde ($F_{\text{peak}}$) %43.6'ya varan düşüş sağlanırken mekanizma tam çevrimi (strok) korunur.
+- **Namlu Ağız Freni & Geri Tepme Dinamiği (T3 Çözümü):** Parametrik 2 veya 3 odacıklı 3D namlu ağız freni ($\eta_{\text{brake}} \in [0\%, 60\%]$), yan gaz jetleri, Mach şok halkaları, genişleyen Fresnel basınç dalgası; fren gaz itkisi ve gövde kütle ataleti ile tepe gövde kuvvetinde ($F_{\text{peak}}$) %29.5'e varan düşüş sağlanırken mekanizma tam çevrimi (strok) korunur.
 - **Çoklu Atış (Tekli / 3'lü Burst / 6'lı Seri) & Kovan Fırlatma:** Çevrimsel atış hızı (RPM), Open-Bolt / Closed-Bolt API geri tepme karşılaştırması, tetik/horoz/tırnak mekanizması ve her atışta parabolik 3D yörüngeyle dönerek fırlayan pirinç kovan.
 - **FLIR Termal Kamera & Cook-Off Analizi:** Toplu kütleli namlu ısı modeli: atış başına ısı girişi iç balistikteki barut enerjisine bağlı ($Q = \varepsilon F C/(\gamma-1)$), soğuma doğal taşınım (Churchill–Chu) + ışınım ($\varepsilon\sigma T^4$); ön atış sayısı $N_{\text{pre}}$ ve temposu ile yatak sıcaklığı. Closed-Bolt'ta yatakta bekleyen fişek için $T_{\text{cook-off}} = 185^\circ\text{C}$ uyarısı; Open-Bolt'ta yatak boş beklediği için cook-off riski yoktur.
 - **ISA Atmosfer Modeli & 3D Dış Balistik (0–800 m):** Yerel sıcaklık ($T_{\text{amb}} \in [-20, +50]^\circ\text{C}$, irtifa gradyanı ikinci kez uygulanmaz), irtifa ($h_{\text{alt}} \in [0, 4000]\text{ m}$), barometrik hava yoğunluğu $\rho(h, T)$, sıcaklığa bağlı ses hızı $a(T)$, ayarlanabilir sıfırlama mesafesi ($R_{\text{zero}} \in [50, 300]\text{ m}$, 4 adımlı sekant çözücü) ve Didion yan rüzgâr sapması ($z(R)$). Sürüklenme, standart **G7/G1 Cd–Mach referans tabloları** × form faktörü $i$ ile hesaplanır ($BC = m_p/(i d^2)$).
@@ -86,7 +86,8 @@ flowchart LR
   $$m c_p \frac{dT}{dt} = Q\,\dot n - h(T)\,A_{\text{dış}}(T - T_\infty) - \varepsilon_r \sigma A_{\text{dış}}(T^4 - T_\infty^4) - h_{\text{iç}} A_{\text{iç}} (T - T_\infty), \qquad Q = 0.135\,\frac{F\,C}{\gamma - 1}$$
   $h(T)$ yatay silindir için Churchill–Chu doğal taşınım bağıntısından, $\varepsilon_r = 0.8$ (oksitli çelik, varsayım). Çelik $\rho = 7801$ kg/m³, $c_p = 480.3$ J/(kg·K) ve namlu içi doğal taşınım $h_{\text{iç}} = 11.35$ W/(m²K) Mărmureanu ve ark. 2024 (Defence Science Journal 74(1)) ölçümlerinden; $h_{\text{iç}}$ yalnızca açık sürgüde uygulanır. Yatak sıcaklığı $T_{\text{yatak}} = T_\infty + 1.65\,(T - T_\infty)$ (boğaz yoğunlaşması).
 - **Namlu Ağız Freni & Geri Tepme Dinamiği (T3 Çözümlü RK4):**
-  $$\beta_{\text{eff}} = \beta_0(1 - \eta_{\text{brake}}), \qquad I_{\text{toplam}} = m_p v_0 + \beta_{\text{eff}} m_c v_0, \qquad m_b \ddot{x}_b + c\dot{x}_b + k x_b + F_{\text{pre}} = F_{\text{drive}}(t) - F_{\text{stop}}$$
+  $$I_{\text{gaz}} = \tfrac{1}{2} C v_0 + (1 - \eta_{\text{brake}})\, I_{\text{ağız}}, \qquad I_{\text{ağız}} = \int \big(\dot m\, a^* + (p^* - p_\infty) A\big)\, dt, \qquad I_{\text{toplam}} = m_p v_0 + I_{\text{gaz}}, \qquad m_b \ddot{x}_b + c\dot{x}_b + k x_b + F_{\text{pre}} = F_{\text{drive}}(t) - F_{\text{stop}}$$
+  Gazın geri tepme katkısı sabit bir katsayı yerine iç balistikten hesaplanır: namlu içindeki gaz momentumu $\tfrac{1}{2}Cv_0$ ve mermi çıktıktan sonra namludaki gazın ağızdan sesli (choked) akışla izantropik boşalmasının itkisi $I_{\text{ağız}}$ (başlangıç durumu: ağız basıncı ve Noble-Abel ile bulunan gaz sıcaklığı, $R = F/T_v$). Fren yalnızca bu ard etkiyi saptırır. Ortaya çıkan gaz hız katsayısı $\beta = I_{\text{gaz}}/(C v_0)$ frensiz durumda 9mm için 3.03, tüfek profilleri için 1.79–1.83'tür; bu, geri tepme hesaplarında yaygın kullanılan efektif gaz hızı kabulleriyle (tabanca ≈ 1200 m/s, tüfek ≈ 1430 m/s) aynı mertebededir (model: 1160 m/s ve 1490–1620 m/s).
 - **Uluslararası Standart Atmosfer (ISA) & Didion 3D Dış Balistik:**
   $$T_k = T_{\text{amb}} + 273.15 \;\text{(yerel ölçüm)}, \qquad P = P_0\left(1 - \frac{0.0065 h_{\text{alt}}}{288.15}\right)^{5.2561}, \qquad \rho = \frac{P}{287.058 T_k}, \qquad a = \sqrt{1.40 \cdot 287.058 T_k}$$
   $$\frac{d\mathbf{v}}{dt} = \mathbf{g} - \frac{\rho C_d(M) A}{2 m_p} |\mathbf{v} - \mathbf{w}|(\mathbf{v} - \mathbf{w}), \qquad C_d(M) = i \cdot C_{d,G7/G1}(M)$$
@@ -131,15 +132,15 @@ Tüm profillerde iş–enerji tutarlılığı bağıl hatası $< \%0.001$ ve tü
 
 | Hazır Profil | Mod & Fren | $P_{\max}$ (hesaplanan) | $v_0$ | $E_k$ | RPM | Closed $F_{\text{peak}}$ | Open $F_{\text{peak}}$ (API) | 300 m Düşüş | 300 m Yan Sapma (4 m/s + spin + Coriolis, φ=40°, kuzey) | Süpersonik Menzil |
 |---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| **1. Kompakt Hafif (9mm)** | 3'lü · %15 Fren | 235 MPa | 383 m/s | 586 J | 1042 | 576 N | 560 N (**−%2.6**) | −340.6 cm | 101.8 cm | 47 m |
-| **2. Standart Piyade (5.56mm)** | Tekli · %35 Fren | 381 MPa | 886 m/s | 1572 J | 645 | 1573 N | 1550 N (**−%1.4**) | −53.2 cm | 32.1 cm | 647 m |
-| **3. Ağır Destek (7.62mm)** | 6'lı Seri · %40 Fren | 416 MPa | 852 m/s | 3517 J | 1011 | 2496 N | 2456 N (**−%1.6**) | −54.3 cm | 27.2 cm | 749 m |
-| **4. Hassas Uzun Namlu (7.62mm)** | Tekli · %50 Fren | 423 MPa | 830 m/s | 3893 J | 593 | 2339 N | 2310 N (**−%1.2**) | −53.4 cm | 21.5 cm | 804 m |
+| **1. Kompakt Hafif (9mm)** | 3'lü · %15 Fren | 235 MPa | 383 m/s | 586 J | 1033 | 576 N | 560 N (**−%2.8**) | −340.6 cm | 101.8 cm | 47 m |
+| **2. Standart Piyade (5.56mm)** | Tekli · %35 Fren | 381 MPa | 886 m/s | 1572 J | 645 | 1202 N | 1179 N (**−%1.9**) | −53.2 cm | 32.1 cm | 647 m |
+| **3. Ağır Destek (7.62mm)** | 6'lı Seri · %40 Fren | 416 MPa | 852 m/s | 3517 J | 1019 | 1479 N | 1438 N (**−%2.7**) | −54.3 cm | 27.2 cm | 749 m |
+| **4. Hassas Uzun Namlu (7.62mm)** | Tekli · %50 Fren | 423 MPa | 830 m/s | 3893 J | 593 | 1372 N | 1343 N (**−%2.1**) | −53.4 cm | 21.5 cm | 804 m |
 
 *T3 Namlu Ağız Freni Doğrulaması (5.56mm Standart Piyade):*
-- Fren Yok (%0 Fren): $F_{\text{peak}} = 2264\text{ N}$, $I_{\text{toplam}} = 5.521\text{ N}\cdot\text{s}$
-- %35 Fren (Varsayılan): $F_{\text{peak}} = 1573\text{ N}$ (**−%30.5**), $I_{\text{toplam}} = 4.829\text{ N}\cdot\text{s}$ (**−%12.5**)
-- %50 Fren (3-Odacık): $F_{\text{peak}} = 1277\text{ N}$ (**−%43.6**), $I_{\text{toplam}} = 4.533\text{ N}\cdot\text{s}$ (**−%17.9**), Strok tamamlama: **%104** (strok kesintisi yok).
+- Fren Yok (%0 Fren): $F_{\text{peak}} = 1515\text{ N}$, $I_{\text{toplam}} = 6.226\text{ N}\cdot\text{s}$
+- %35 Fren (Varsayılan): $F_{\text{peak}} = 1202\text{ N}$ (**−%20.7**), $I_{\text{toplam}} = 5.544\text{ N}\cdot\text{s}$ (**−%11.0**)
+- %50 Fren (3-Odacık): $F_{\text{peak}} = 1068\text{ N}$ (**−%29.5**), $I_{\text{toplam}} = 5.252\text{ N}\cdot\text{s}$ (**−%15.6**), Strok tamamlama: **%105** (strok kesintisi yok).
 
 *Termal Cook-Off Doğrulaması (5.56mm, $N_{\text{pre}} = 110$ ön atış, 120 atış/dk + 6'lı seri, ortam 15 °C):* atış başına namluya 795 J ısı girer (+1.46 K/atış). **Closed-Bolt** yatak sıcaklığı **288 °C** ile eşiği ($185^\circ\text{C}$) aşar ve cook-off uyarısı verir; soğuk namludan bu tempoda eşiğe **72 atışta** ulaşılır. **Open-Bolt** yatağı aynı ısıyı alır (**287 °C**; namlu içi hava akışı $h_{\text{iç}} = 11.35$ W/m²K yalnızca ~1 °C soğutur) ama atışlar arasında yatakta fişek beklemediği için cook-off riski yoktur.
 

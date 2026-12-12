@@ -1589,8 +1589,8 @@
   // Barut sınıfları (kapalı kap termokimyası; Kirshenbaum ve ark. 1983, ARLCD-TR-83005, Tablo 4)
   // F: kuvvet/impetus [J/kg], eta: Noble-Abel kovolümü [m³/kg], gamma: özgül ısı oranı, rho: katı yoğunluk [kg/m³]
   const PROPELLANTS = {
-    SB: { name: 'Tek bazlı (M6 sınıfı)', F: 927e3, eta: 1.071e-3, gamma: 1.2598, rho: 1580 },
-    DB: { name: 'Çift bazlı (JA2 sınıfı)', F: 1140e3, eta: 0.996e-3, gamma: 1.225, rho: 1600 }
+    SB: { name: 'Tek bazlı (M6 sınıfı)', F: 927e3, eta: 1.071e-3, gamma: 1.2598, rho: 1580, Tv: 2582 },
+    DB: { name: 'Çift bazlı (JA2 sınıfı)', F: 1140e3, eta: 0.996e-3, gamma: 1.225, rho: 1600, Tv: 3412 }
   };
 
   // Toplu-parametre iç balistik (Corner 1950; AMCP 706-150; STANAG 4367 yaklaşımı)
@@ -1664,7 +1664,39 @@
       if (i % 4 === 3 || x >= L) { tS.push(t); xS.push(x); vS.push(v); PS.push(PN * breechFac); PmS.push(PN); }
     }
     const exited = x >= L;
+
+    // Namlu ağzı gaz boşalması (ard etki): mermi çıkınca namludaki gaz, ağızdan sesli (choked) akışla
+    // izantropik olarak boşalır. İtki F = ṁ·a* + (p* − p∞)·A; R = F/T_v (barut kuvveti tanımı).
+    const Rg = prop.F / prop.Tv;
+    const g = prop.gamma;
+    const Vbore = V0 + A * L;
+    const mGas = C * Math.min(1, psiOf(f));
+    const Pm = Math.max(P0, 2e5);
+    const Tm = Math.max(300, (Pm * Math.max(1e-12, Vbore - prop.eta * mGas)) / (mGas * Rg));
+    const Pamb = 101325;
+    const critP = Math.pow(2 / (g + 1), g / (g - 1));
+    const critFlow = Math.pow(2 / (g + 1), (g + 1) / (2 * (g - 1)));
+    let mg = mGas, tb = 0, Iblow = 0, Fpeak = 0;
+    const dtb = 2e-6;
+    for (let i = 0; i < 20000; i++) {
+      const ratio = mg / mGas;
+      const Pg = Pm * Math.pow(ratio, g);
+      const Tg = Tm * Math.pow(ratio, g - 1);
+      if (Pg < 1.9 * Pamb) break;
+      const mdot = A * Pg * Math.sqrt(g / (Rg * Tg)) * critFlow;
+      const aStar = Math.sqrt(g * Rg * Tg * 2 / (g + 1));
+      const Fth = mdot * aStar + Math.max(0, Pg * critP - Pamb) * A;
+      if (Fth > Fpeak) Fpeak = Fth;
+      Iblow += Fth * dtb;
+      mg -= mdot * dtb;
+      tb += dtb;
+      if (mg <= 1e-9) break;
+    }
+    const IgasBore = 0.5 * C * v;                 // namlu içinde gazın momentumu (ağırlık merkezi ~v/2)
+    const betaGas = v > 1 ? (IgasBore + Iblow) / (C * v) : 1.5;
+
     return {
+      IgasBore, Iblow, betaGas, blowdownS: tb, blowdownPeakN: Fpeak, TmuzzleK: Tm,
       tS, xS, vS, PS, PmS,
       tExit: t, v0: v, exited,
       PmaxPa: PbrMax, xAtPmax, tAtPmax,
@@ -1708,12 +1740,11 @@
     const brakeEff = (p.brakeEff || 0) / 100;
     const preHeatShots = p.preHeat || 0;
 
-    const beta0 = 1.35;
-    const betaEff = beta0 * (1 - brakeEff);
+    // Gaz geri tepme itkisi: β = (½·C·v0 + I_ağız) / (C·v0), iç balistik ve ağız boşalmasından (sabit 1.35 yerine)
     const Fpre = k * 0.035;
     const kappaBolt = 0.78;
     const apiEff = 0.45;
-    const tauJet = 0.00035;
+
     const kBuf = 1.2e5;
     const cBuf = 380.0;
     const xGas = 0.66 * L; // gas port position along barrel
@@ -1721,6 +1752,10 @@
     // İç balistik çözüm (zamana bağlı; her atışta aynı)
     const ib = solveInteriorBallistics(p);
     const Pmax = ib.PmaxPa;
+    const beta0 = ib.betaGas;
+    // Fren yalnızca namlu ağzından çıkan gazın (ard etki) momentumunu saptırır
+    const betaEff = ib.Iblow > 0 && mc > 0 ? (ib.IgasBore + ib.Iblow * (1 - brakeEff)) / (mc * Math.max(1, ib.v0)) : beta0 * (1 - brakeEff);
+    const tauJet = Math.min(0.002, Math.max(0.00005, ib.Iblow > 0 ? ib.Iblow / Math.max(1, ib.blowdownPeakN) : 0.00035));
     function ibAt(tau) {
       const ts = ib.tS, n = ts.length;
       if (tau <= 0) return { x: 0, v: 0, P: ib.PS[0] };
@@ -2150,6 +2185,11 @@
         Ek,
         workErrPct,
         PmaxMPa: Pmax / 1e6,
+        betaGas: beta0,
+        betaGasBraked: betaEff,
+        IblowNs: ib.Iblow,
+        blowdownMs: ib.blowdownS * 1000,
+        TmuzzleK: ib.TmuzzleK,
         PmuzzleMPa: ib.PmuzzlePa / 1e6,
         burntFrac: ib.burntFrac,
         xAtPmaxMm: ib.xAtPmax * 1000,
