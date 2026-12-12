@@ -654,7 +654,8 @@
     padding: 10px clamp(14px, 3vw, 36px);
     background: #121821;
   }
-  .route-nav { display: flex; flex-wrap: wrap; gap: 4px; }
+  .route-nav { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+  .lang-btn { margin-left: 6px; padding: 4px 9px; font-size: 11px; font-weight: 700; letter-spacing: .04em; }
   .route-nav a {
     color: var(--text-muted);
     padding: 8px 13px;
@@ -833,6 +834,7 @@
       <a href="#simulasyon" aria-current="page">Simülasyon</a>
       <a href="#sonuclar">Sonuçlar</a>
       <a href="#galeri">3B Galeri</a>
+      <button id="btnLang" class="lang-btn" type="button" aria-label="Dil / Language" title="Türkçe / English">EN</button>
     </nav>
   </header>
 
@@ -1330,6 +1332,163 @@
 <script>
 (() => {
   'use strict';
+
+  // =========================================================================
+  // 0. DİL / LANGUAGE (TR ⇄ EN) — sabit metinler sözlükle, dinamik metinler T(tr, en) ile
+  // =========================================================================
+  const I18N_STATIC = {
+      "Simülasyon": "Simulation",
+      "Sonuçlar": "Results",
+      "3B Galeri": "3D Gallery",
+      "Simülasyon ayarları": "Simulation settings",
+      "Parametrik CAD Geometri": "Parametric CAD Geometry",
+      "Namlu Uzunluğu (L)": "Barrel Length (L)",
+      "Kalibre / İç Çap (d)": "Caliber / Bore (d)",
+      "Namlu Et Kalınlığı (t_w)": "Barrel Wall Thickness (t_w)",
+      "Sürgü Stroku (x_stroke)": "Bolt Stroke (x_stroke)",
+      "İç Balistik & Namlu Freni": "Interior Ballistics & Muzzle Brake",
+      "Barut Sınıfı": "Propellant Class",
+      "Tek bazlı (M6 sınıfı)": "Single-base (M6 class)",
+      "Çift bazlı (JA2 sınıfı)": "Double-base (JA2 class)",
+      "Yanma Hızı (u₁₀₀)": "Burn Rate (u₁₀₀)",
+      "Yükleme Yoğunluğu (Δ)": "Loading Density (Δ)",
+      "Mermi Kütlesi (m_p)": "Projectile Mass (m_p)",
+      "Barut Kütlesi (m_c)": "Propellant Mass (m_c)",
+      "Namlu Ağız Freni (η_brake)": "Muzzle Brake (η_brake)",
+      "Mekanizma & Geri Tepme": "Mechanism & Recoil",
+      "Sürgü Kütlesi (m_b)": "Bolt Mass (m_b)",
+      "Yay Sabiti (k)": "Spring Rate (k)",
+      "Sönümleme (c)": "Damping (c)",
+      "Sistem Kütlesi (M_sys)": "System Mass (M_sys)",
+      "Termal Yük & Cook-Off": "Thermal Load & Cook-Off",
+      "Ön Seri Atış Yükü (N_pre)": "Pre-fire Round Count (N_pre)",
+      "Ön Atış Temposu": "Pre-fire Rate",
+      "Yatakta Bekleme Süresi": "Dwell Time in Chamber",
+      "Atmosfer & Dış Balistik": "Atmosphere & Exterior Ballistics",
+      "Ortam Sıcaklığı (T_amb)": "Ambient Temperature (T_amb)",
+      "Bağıl Nem (RH)": "Relative Humidity (RH)",
+      "İrtifa / Rakım (h_alt)": "Altitude (h_alt)",
+      "Yan Rüzgâr Hızı (w_wind)": "Crosswind Speed (w_wind)",
+      "Sıfırlama Mesafesi (R_zero)": "Zero Range (R_zero)",
+      "Sürüklenme Modeli": "Drag Model",
+      "G7 (boat-tail)": "G7 (boat-tail)",
+      "G1 (düz taban)": "G1 (flat base)",
+      "Form Faktörü (i)": "Form Factor (i)",
+      "Spin Sapması & Coriolis": "Spin Drift & Coriolis",
+      "Yiv Adımı (mm/tur, sağ)": "Twist Rate (mm/turn, RH)",
+      "Mermi Boyu (mm)": "Bullet Length (mm)",
+      "Enlem (φ)": "Latitude (φ)",
+      "Atış Azimutu (kuzeyden)": "Firing Azimuth (from north)",
+      "1. Kompakt Hafif (9mm / 180 mm)": "1. Compact Light (9mm / 180 mm)",
+      "2. Standart Piyade (5.56mm / 406 mm)": "2. Standard Infantry (5.56mm / 406 mm)",
+      "3. Ağır Destek (7.62mm / 550 mm)": "3. Heavy Support (7.62mm / 550 mm)",
+      "4. Hassas Uzun Namlu (7.62mm / 660 mm)": "4. Precision Long Barrel (7.62mm / 660 mm)",
+      "Tekli": "Single",
+      "3'lü": "Burst 3",
+      "Seri (6)": "Auto (6)",
+      "Ateşle": "Fire",
+      "İzometrik": "Isometric",
+      "Yan Kesit": "Side Section",
+      "Üstten": "Top",
+      "Namlu Ağzı": "Muzzle",
+      "3D Kesit: Açık": "3D Section: On",
+      "3D Kesit: Kapalı": "3D Section: Off",
+      "CAD Etiketleri": "CAD Labels",
+      "Termal Kamera": "Thermal Camera",
+      "Tel Kafes": "Wireframe",
+      "Atış / Zaman": "Shot / Time",
+      "Gaz Basıncı P(t)": "Gas Pressure P(t)",
+      "Çekirdek Hızı": "Projectile Velocity",
+      "Sürgü Konumu": "Bolt Position",
+      "Geri Tepme F(t)": "Recoil F(t)",
+      "Yatak Sıcaklığı": "Chamber Temperature",
+      "Gaz Basıncı": "Gas Pressure",
+      "Termal (FLIR)": "Thermal (FLIR)",
+      "Sol tık: 3D Döndür · Tekerlek: Yakınlaştır · Sağ tık: Kaydır": "Left click: rotate · Wheel: zoom · Right click: pan",
+      "Oynat": "Play",
+      "Duraklat": "Pause",
+      "0.0015x (İç Balistik)": "0.0015x (Interior)",
+      "0.006x (Ağır Çekim)": "0.006x (Slow Motion)",
+      "0.025x (Orta)": "0.025x (Medium)",
+      "0.09x (Seri Çevrim)": "0.09x (Auto Cycle)",
+      "0.25x (Hızlı Seri)": "0.25x (Fast Auto)",
+      "Namlu Çıkış Hızı (v₀)": "Muzzle Velocity (v₀)",
+      "Kinetik Enerji (E_k)": "Kinetic Energy (E_k)",
+      "Geri Tepme I / Fren": "Recoil I / Brake",
+      "Atış Hızı / Tepe F": "Rate of Fire / Peak F",
+      "Çevrim & Cook-Off Isıl Durumu": "Cycle & Cook-Off Thermal State",
+      "Basınç & Hız (t)": "Pressure & Velocity (t)",
+      "Basınç & Hız (x)": "Pressure & Velocity (x)",
+      "Geri Tepme (t)": "Recoil (t)",
+      "Dış Balistik (3D)": "Exterior Ballistics (3D)",
+      "Parametre Tarama": "Parameter Sweep",
+      "Namlu içi yanma ve ivmelenme fazı": "In-bore combustion and acceleration phase",
+      "Metrik": "Metric",
+      "Menzil": "Range",
+      "Hız": "Velocity",
+      "Düşüş": "Drop",
+      "Yan Sapma": "Drift",
+      "Stüdyo ışığında 3B dış görünümler. Modeli aşağıdaki denetimle döndürebilirsin.": "3D exterior views under studio lighting. Rotate the model with the control below.",
+      "Gövde tipi": "Body type",
+      "Kompakt": "Compact",
+      "Klasik dipçikli": "Classic stock",
+      "Uzun gövdeli": "Long body",
+      "Döndürme açısı": "Rotation angle",
+      "Kabul Testleri Doğrulama Paneli (T1–T9)": "Acceptance Test Panel (T1–T9)",
+      "Test Tanımı": "Test",
+      "Kabul Kriteri": "Acceptance Criterion",
+      "Ölçülen Sonuç": "Measured Result",
+      "Durum": "Status",
+      "Kapat": "Close",
+      "Ana menü": "Main menu",
+      "Barut sınıfı": "Propellant class",
+      "Referans sürüklenme modeli": "Reference drag model",
+      "Hazır Mühendislik Tasarım Profili": "Engineering design preset",
+      "Simülasyon profili": "Simulation preset",
+      "Mekanizma Tipi": "Mechanism type",
+      "Atış Modu": "Fire mode",
+      "Ağır çekim oynatma hızı": "Slow-motion playback speed",
+      "Simülasyon zamanı": "Simulation time",
+      "T1–T9 Kabul Testlerini Koştur": "Run acceptance tests T1–T9",
+      "Simülasyon zaman serisini CSV olarak indir": "Download simulation time series as CSV",
+      "Kompakt dış silüet": "Compact exterior silhouette",
+      "Klasik dipçikli dış silüet": "Classic stock exterior silhouette",
+      "Uzun gövdeli dış silüet": "Long body exterior silhouette",
+      "Tam Çevrim": "Full Cycle",
+      "Kısa Strok": "Short Stroke",
+      "COOK-OFF RİSKİ!": "COOK-OFF RISK!",
+      "Yüksek Isı": "High Heat",
+      "Açık · Soğuk": "Open · Cool"
+  };
+  const I18N_PHASES = {"Horoz / Tetik Gecikmesi": "Hammer / Lock Time", "Sürgü Ön Hareket": "Bolt Forward Run", "Ateşleme (API)": "Ignition (API)", "İç Balistik Yanma": "In-Bore Combustion", "Namlu Gaz Boşalımı": "Muzzle Gas Blowdown", "Sürgü Geri Tepme": "Bolt Recoil", "Açık Kilitli (Soğuma)": "Held Open (Cooling)", "Sürgü İleri Besleme": "Bolt Forward Feed", "Kapalı (Hazır)": "Closed (Ready)"};
+  const I18N_REVERSE = Object.fromEntries(Object.entries(I18N_STATIC).map(([k, v]) => [v, k]));
+  let LANG = 'tr';
+  try {
+    const qs = new URLSearchParams(location.search).get('lang');
+    LANG = qs === 'en' || qs === 'tr' ? qs : (localStorage.getItem('balistikcad-lang') || 'tr');
+  } catch (e) { LANG = 'tr'; }
+  const T = (tr, en) => (LANG === 'en' ? en : tr);
+  const phaseText = ph => (LANG === 'en' ? (I18N_PHASES[ph] || ph) : ph);
+  function translateStatic(root) {
+    const map = LANG === 'en' ? I18N_STATIC : I18N_REVERSE;
+    const walker = document.createTreeWalker(root || document.body, NodeFilter.SHOW_TEXT);
+    let n;
+    while ((n = walker.nextNode())) {
+      const par = n.parentElement;
+      if (!par || par.tagName === 'SCRIPT' || par.tagName === 'STYLE') continue;
+      const raw = n.nodeValue, t = raw.trim();
+      if (t && Object.prototype.hasOwnProperty.call(map, t)) n.nodeValue = raw.replace(t, map[t]);
+    }
+    (root || document.body).querySelectorAll('[title],[aria-label],[placeholder]').forEach(el => {
+      for (const a of ['title', 'aria-label', 'placeholder']) {
+        const v = el.getAttribute(a);
+        if (v && Object.prototype.hasOwnProperty.call(map, v)) el.setAttribute(a, map[v]);
+      }
+    });
+    document.documentElement.lang = LANG;
+    const lb = document.getElementById('btnLang');
+    if (lb) lb.textContent = LANG === 'en' ? 'TR' : 'EN';
+  }
 
   // =========================================================================
   // 1. PRESETS & STATE
@@ -3595,16 +3754,16 @@
 
     // Continuous Top CAD Engineering Dimension Chain (Zero overlap with magazine!)
     const yDimTop = g.recH + 0.54;
-    drawDimLine(P(-g.stroke, yDimTop, 0), P(0, yDimTop, 0), `Strok = ${params.stroke} mm`, '#10b981');
+    drawDimLine(P(-g.stroke, yDimTop, 0), P(0, yDimTop, 0), T(`Strok = ${params.stroke} mm`, `Stroke = ${params.stroke} mm`), '#10b981');
     drawDimLine(P(0, yDimTop, 0), P(g.L, yDimTop, 0), `L = ${params.L} mm`, '#38bdf8');
 
     // Key Mechanical Part Callouts (cleanly spaced!)
-    drawCallout([g.xGas, g.rOut + 0.30, 0], 18, -26, 'Gaz Bloğu & Piston', '#fbbf24');
-    drawCallout([g.L * 0.38, -g.rOut, 0], 16, 28, `Yivli Namlu (Ø${params.d.toFixed(2)} mm)`, '#7dd3fc');
-    drawCallout([g.recBack + g.bufLen + 0.25, 0.08, 0], -18, -34, '3D Geri Getirme Yayı', '#e2c078');
-    drawCallout([-0.24, -g.recH - 0.72, 0], -24, 18, 'Şarjör & Mühimmat', '#94a3b8');
+    drawCallout([g.xGas, g.rOut + 0.30, 0], 18, -26, T('Gaz Bloğu & Piston', 'Gas Block & Piston'), '#fbbf24');
+    drawCallout([g.L * 0.38, -g.rOut, 0], 16, 28, T(`Yivli Namlu (Ø${params.d.toFixed(2)} mm)`, `Rifled Barrel (Ø${params.d.toFixed(2)} mm)`), '#7dd3fc');
+    drawCallout([g.recBack + g.bufLen + 0.25, 0.08, 0], -18, -34, T('3D Geri Getirme Yayı', '3D Recoil Spring'), '#e2c078');
+    drawCallout([-0.24, -g.recH - 0.72, 0], -24, 18, T('Şarjör & Mühimmat', 'Magazine & Rounds'), '#94a3b8');
     if (g.brakeLen > 0) {
-      drawCallout([g.L + g.brakeLen * 0.5, -g.rOut * 1.25, 0], 14, 28, `Namlu Freni (${params.brakeEff}%)`, '#fb923c');
+      drawCallout([g.L + g.brakeLen * 0.5, -g.rOut * 1.25, 0], 14, 28, T(`Namlu Freni (%${params.brakeEff})`, `Muzzle Brake (${params.brakeEff}%)`), '#fb923c');
     }
   }
 
@@ -3747,19 +3906,19 @@
 
     if (viewState.activeTab === 'compare') {
       cmpOverlay.classList.add('visible');
-      sub.textContent = 'Aynı geometri & balistik parametrelerle Open-Bolt vs Closed-Bolt geri tepme + termal farkı';
+      sub.textContent = T('Aynı geometri & balistik parametrelerle Open-Bolt vs Closed-Bolt geri tepme + termal farkı', 'Open-Bolt vs Closed-Bolt recoil and thermal difference with identical geometry and ballistics');
       renderCompareView();
       return;
     }
 
     if (viewState.activeTab === 'sweep') {
-      sub.textContent = `Namlu Boyu Parametre Taraması: L ∈ [150, 750] mm → v₀(L) ve E_k(L) eğrisi (T1 doğrulaması)`;
+      sub.textContent = T(`Namlu Boyu Parametre Taraması: L ∈ [150, 750] mm → v₀(L) ve E_k(L) eğrisi (T1 doğrulaması)`, `Barrel length sweep: L ∈ [150, 750] mm → v₀(L) and E_k(L) (T1 check)`);
       const sweep = computeParameterSweep(params);
       const maxV = Math.max(...sweep.map(p => p.v0));
       const maxEk = Math.max(...sweep.map(p => p.Ek));
       drawDualPlot(chartCanvas, {
-        xMin: 150, xMax: 750, xDecimals: 0, xLabel: 'Namlu Uzunluğu L (mm)',
-        y1Min: 350, y1Max: maxV * 1.08, y1Decimals: 0, color1: '#38bdf8', label1: 'Çıkış Hızı v₀(L) [m/s]',
+        xMin: 150, xMax: 750, xDecimals: 0, xLabel: T('Namlu Uzunluğu L (mm)', 'Barrel Length L (mm)'),
+        y1Min: 350, y1Max: maxV * 1.08, y1Decimals: 0, color1: '#38bdf8', label1: T('Çıkış Hızı v₀(L) [m/s]', 'Muzzle Velocity v₀(L) [m/s]'),
         y2Min: 400, y2Max: maxEk * 1.10, y2Decimals: 0, color2: '#f59e0b', label2: 'Kinetik Enerji E_k(L) [J]',
         series1: sweep.map(p => [p.L, p.v0]),
         series2: sweep.map(p => [p.L, p.Ek]),
@@ -3771,42 +3930,42 @@
     if (viewState.activeTab === 'ext') {
       extOverlay.classList.add('visible');
       const eb = simResult.externalBallistics;
-      sub.textContent = `${params.zeroDist || 100} m sıfırlama · Yan Rüzgâr: ${params.wind || 0} m/s · ρ=${eb.rho.toFixed(3)} kg/m³ · a=${eb.aSound.toFixed(1)} m/s · ${eb.dragModel} BC=${eb.bcImperial.toFixed(3)} · Sg=${eb.sg.toFixed(2)} · φ=${params.lat}° · Süpersonik (M>1): ${eb.supersonicRangeM.toFixed(0)} m`;
+      sub.textContent = `${params.zeroDist || 100} m ${T('sıfırlama', 'zero')} · ${T('Yan Rüzgâr', 'Crosswind')}: ${params.wind || 0} m/s · ρ=${eb.rho.toFixed(3)} kg/m³ · a=${eb.aSound.toFixed(1)} m/s · ${eb.dragModel} BC=${eb.bcImperial.toFixed(3)} · Sg=${eb.sg.toFixed(2)} · φ=${params.lat}° · ${T('Süpersonik', 'Supersonic')} (M>1): ${eb.supersonicRangeM.toFixed(0)} m`;
       renderExternalBallisticsView();
       return;
     }
 
     const s = simResult.summary;
     if (viewState.activeTab === 'pt') {
-      sub.textContent = `1. atış iç balistik penceresi (${s.tIgnMs.toFixed(2)} ms → ${(s.tExitMs + 1.4).toFixed(2)} ms)`;
+      sub.textContent = `${T('1. atış iç balistik penceresi', 'Shot 1 interior ballistics window')} (${s.tIgnMs.toFixed(2)} ms → ${(s.tExitMs + 1.4).toFixed(2)} ms)`;
       const tStart = Math.max(0, s.tIgnMs - 0.15);
       const tEnd = s.tExitMs + 1.4;
       const filt = simResult.frames.filter(f => f.tMs >= tStart && f.tMs <= tEnd);
       drawDualPlot(chartCanvas, {
         xMin: tStart, xMax: tEnd, xDecimals: 2, xLabel: 'Zaman t (ms)',
-        y1Max: s.PmaxMPa * 1.12, y1Decimals: 0, color1: '#f59e0b', label1: 'Kama Basıncı P(t) [MPa]',
-        y2Max: s.v0 * 1.12, y2Decimals: 0, color2: '#38bdf8', label2: 'Çekirdek Hızı v(t) [m/s]',
+        y1Max: s.PmaxMPa * 1.12, y1Decimals: 0, color1: '#f59e0b', label1: T('Kama Basıncı P(t) [MPa]', 'Breech Pressure P(t) [MPa]'),
+        y2Max: s.v0 * 1.12, y2Decimals: 0, color2: '#38bdf8', label2: T('Çekirdek Hızı v(t) [m/s]', 'Projectile Velocity v(t) [m/s]'),
         series1: filt.map(f => [f.tMs, f.P_MPa]),
         series2: filt.map(f => [f.tMs, f.vp_ms]),
         cursorX: sample ? sample.tMs : tStart
       });
     } else if (viewState.activeTab === 'px') {
-      sub.textContent = `Namlu boyunca (0 → ${params.L} mm) Noble-Abel gaz basıncı ve hız profili · P_max ${s.PmaxMPa.toFixed(0)} MPa @ ${s.xAtPmaxMm.toFixed(1)} mm`;
+      sub.textContent = `${T('Namlu boyunca', 'Along the bore')} (0 → ${params.L} mm) ${T('Noble-Abel gaz basıncı ve hız profili', 'Noble-Abel gas pressure and velocity profile')} · P_max ${s.PmaxMPa.toFixed(0)} MPa @ ${s.xAtPmaxMm.toFixed(1)} mm`;
       const ib = simResult.inBoreSamples;
       drawDualPlot(chartCanvas, {
-        xMin: 0, xMax: params.L, xDecimals: 0, xLabel: 'Namlu İçi Konum x (mm)',
-        y1Max: s.PmaxMPa * 1.12, y1Decimals: 0, color1: '#f59e0b', label1: 'Kama Basıncı P(x) [MPa]',
-        y2Max: s.v0 * 1.12, y2Decimals: 0, color2: '#38bdf8', label2: 'Çekirdek Hızı v(x) [m/s]',
+        xMin: 0, xMax: params.L, xDecimals: 0, xLabel: T('Namlu İçi Konum x (mm)', 'In-Bore Position x (mm)'),
+        y1Max: s.PmaxMPa * 1.12, y1Decimals: 0, color1: '#f59e0b', label1: T('Kama Basıncı P(x) [MPa]', 'Breech Pressure P(x) [MPa]'),
+        y2Max: s.v0 * 1.12, y2Decimals: 0, color2: '#38bdf8', label2: T('Çekirdek Hızı v(x) [m/s]', 'Projectile Velocity v(x) [m/s]'),
         series1: ib.map(f => [f.x_mm, f.P_MPa]),
         series2: ib.map(f => [f.x_mm, f.v_ms]),
         cursorX: sample ? Math.min(sample.xp_mm, params.L) : 0
       });
     } else if (viewState.activeTab === 'recoil') {
-      sub.textContent = `${simResult.totalShots} atışlık kütle-yay-sönümleyici (RK4) geri tepme F(t) ve sürgü x_b(t)`;
+      sub.textContent = T(`${simResult.totalShots} atışlık kütle-yay-sönümleyici (RK4) geri tepme F(t) ve sürgü x_b(t)`, `${simResult.totalShots}-shot mass-spring-damper (RK4) recoil F(t) and bolt x_b(t)`);
       drawDualPlot(chartCanvas, {
         xMin: 0, xMax: s.totalMs, xDecimals: 0, xLabel: 'Zaman t (ms)',
-        y1Max: Math.max(500, s.peakMountForce * 1.15), y1Decimals: 0, color1: '#ef4444', label1: 'İletilen Kuvvet F(t) [N]',
-        y2Max: params.stroke * 1.15, y2Decimals: 0, color2: '#10b981', label2: 'Sürgü Konumu x_b(t) [mm]',
+        y1Max: Math.max(500, s.peakMountForce * 1.15), y1Decimals: 0, color1: '#ef4444', label1: T('İletilen Kuvvet F(t) [N]', 'Transmitted Force F(t) [N]'),
+        y2Max: params.stroke * 1.15, y2Decimals: 0, color2: '#10b981', label2: T('Sürgü Konumu x_b(t) [mm]', 'Bolt Position x_b(t) [mm]'),
         series1: simResult.frames.map(f => [f.tMs, f.Fmount_N]),
         series2: simResult.frames.map(f => [f.tMs, f.xb_mm]),
         cursorX: sample ? sample.tMs : 0
@@ -3827,7 +3986,7 @@
     const opSeries = op.frames.filter(f => f.tMs >= op.summary.tIgnMs - 2).map(f => [f.tMs - op.summary.tIgnMs, f.Fmount_N]);
 
     drawDualPlot(compareCanvas, {
-      xMin: -2, xMax: 85, xDecimals: 0, xLabel: 'Ateşlemeye Göre Zaman (t − t_ign) [ms]',
+      xMin: -2, xMax: 85, xDecimals: 0, xLabel: T('Ateşlemeye Göre Zaman (t − t_ign) [ms]', 'Time from Ignition (t − t_ign) [ms]'),
       y1Max: maxF, y1Decimals: 0, color1: '#38bdf8', label1: 'Closed-Bolt F(t) [N]',
       y2Max: maxF, y2Decimals: 0, color2: '#f59e0b', label2: 'Open-Bolt F(t) [N]',
       series1: clSeries, series2: opSeries
@@ -3836,11 +3995,11 @@
     const peakDiffPct = ((op.summary.peakMountForce - cl.summary.peakMountForce) / Math.max(1, cl.summary.peakMountForce)) * 100;
     document.getElementById('compareTableBody').innerHTML = `
       <tr><td>Tetik Gecikmesi</td><td class="c-closed">${cl.summary.lockTimeMs.toFixed(1)} ms</td><td class="c-open">${op.summary.lockTimeMs.toFixed(1)} ms</td></tr>
-      <tr><td>İleri Sürgü p_fwd</td><td class="c-closed">0.00 N·s</td><td class="c-open">${op.summary.forwardMomentum.toFixed(2)} N·s</td></tr>
+      <tr><td>${T('İleri Sürgü p_fwd', 'Forward Bolt p_fwd')}</td><td class="c-closed">0.00 N·s</td><td class="c-open">${op.summary.forwardMomentum.toFixed(2)} N·s</td></tr>
       <tr><td>Tepe Kuvvet F_max</td><td class="c-closed">${cl.summary.peakMountForce.toFixed(0)} N</td><td class="c-open">${op.summary.peakMountForce.toFixed(0)} N</td></tr>
-      <tr><td>API Kuvvet Farkı</td><td colspan="2" style="text-align:right; color:${peakDiffPct <= 0 ? '#34d399' : '#fbbf24'}; font-weight:700;">${peakDiffPct >= 0 ? '+' : ''}${peakDiffPct.toFixed(1)}%</td></tr>
-      <tr><td>Yatak Sıcaklığı</td><td class="c-closed">${cl.summary.T_chamberEnd.toFixed(0)} °C</td><td class="c-open">${op.summary.T_chamberEnd.toFixed(0)} °C</td></tr>
-      <tr><td>Cook-Off Eşiği</td><td class="c-closed">${cl.summary.safeBurstRounds} atış</td><td class="c-open">Açık Yatak (Yok)</td></tr>
+      <tr><td>${T('API Kuvvet Farkı', 'API Force Difference')}</td><td colspan="2" style="text-align:right; color:${peakDiffPct <= 0 ? '#34d399' : '#fbbf24'}; font-weight:700;">${peakDiffPct >= 0 ? '+' : ''}${peakDiffPct.toFixed(1)}%</td></tr>
+      <tr><td>${T('Yatak Sıcaklığı', 'Chamber Temperature')}</td><td class="c-closed">${cl.summary.T_chamberEnd.toFixed(0)} °C</td><td class="c-open">${op.summary.T_chamberEnd.toFixed(0)} °C</td></tr>
+      <tr><td>${T('Cook-Off Eşiği', 'Cook-Off Threshold')}</td><td class="c-closed">${cl.summary.safeBurstRounds} ${T('atış', 'rounds')}</td><td class="c-open">${T('Açık Yatak (Yok)', 'Open Chamber (None)')}</td></tr>
     `;
   }
 
@@ -3852,8 +4011,8 @@
 
     drawDualPlot(extCanvas, {
       xMin: 0, xMax: 800, xDecimals: 0, xLabel: 'Menzil R (m)',
-      y1Min: minDrop, y1Max: maxDrop, y1Decimals: 0, color1: '#10b981', label1: 'Düşüş y(R) [cm]',
-      y2Min: 0, y2Max: maxDrift, y2Decimals: 0, color2: '#c084fc', label2: `Yan Rüzgâr Sapması z(R) [cm] (${params.wind || 0} m/s)`,
+      y1Min: minDrop, y1Max: maxDrop, y1Decimals: 0, color1: '#10b981', label1: T('Düşüş y(R) [cm]', 'Drop y(R) [cm]'),
+      y2Min: 0, y2Max: maxDrift, y2Decimals: 0, color2: '#c084fc', label2: `${T('Yan Sapma z(R) [cm]', 'Drift z(R) [cm]')} (${params.wind || 0} m/s)`,
       series1: eb.samples.map(s => [s.x, s.yCm]),
       series2: eb.samples.map(s => [s.x, s.zCm])
     });
@@ -3884,17 +4043,19 @@
 
   function formatSliderVal(key, val, unit, dec) {
     if (key === 'brakeEff') {
-      if (val <= 0) return '0% (Fren Yok)';
-      return val >= 40 ? `${val}% (3-Odacık)` : `${val}% (2-Odacık)`;
+      if (val <= 0) return T('0% (Fren Yok)', '0% (No brake)');
+      return val >= 40 ? `${val}% (${T('3-Odacık', '3-port')})` : `${val}% (${T('2-Odacık', '2-port')})`;
     }
-    if (key === 'wind') return `${Number(val).toFixed(1)} m/s (Yan)`;
-    if (key === 'zeroDist') return `${Number(val).toFixed(0)} m (Sıfır)`;
+    if (key === 'wind') return `${Number(val).toFixed(1)} m/s (${T('Yan', 'Cross')})`;
+    if (key === 'zeroDist') return `${Number(val).toFixed(0)} m (${T('Sıfır', 'Zero')})`;
     if (key === 'alt') return `${Number(val).toFixed(0)} m`;
     if (key === 'Tamb') return `${Number(val).toFixed(0)} °C`;
     if (key === 'formFactor') return Number(val).toFixed(2);
-    if (key === 'twistMm') return `${Number(val).toFixed(0)} mm/tur (1:${(val / 25.4).toFixed(1)}")`;
-    if (key === 'lat') return `${Number(val).toFixed(0)}° ${val >= 0 ? 'K' : 'G'}`;
+    if (key === 'twistMm') return `${Number(val).toFixed(0)} ${T('mm/tur', 'mm/turn')} (1:${(val / 25.4).toFixed(1)}")`;
+    if (key === 'lat') return `${Number(val).toFixed(0)}° ${val >= 0 ? T('K', 'N') : T('G', 'S')}`;
     if (key === 'azimuth') return `${Number(val).toFixed(0)}°`;
+    if (key === 'preHeat') return `${Number(val).toFixed(0)} ${T('atış', 'rds')}`;
+    if (key === 'preHeatRate') return `${Number(val).toFixed(0)} ${T('atış/dk', 'rds/min')}`;
     return `${Number(val).toFixed(dec)} ${unit}`;
   }
 
@@ -3922,11 +4083,11 @@
     const grad = document.getElementById('legendGrad');
     const maxEl = document.getElementById('legendMax');
     if (viewState.thermal) {
-      title.textContent = 'Termal (FLIR)';
+      title.textContent = T('Termal (FLIR)', 'Thermal (FLIR)');
       grad.className = 'legend-grad thermal';
       maxEl.textContent = '250 °C';
     } else {
-      title.textContent = 'Gaz Basıncı';
+      title.textContent = T('Gaz Basıncı', 'Gas Pressure');
       grad.className = 'legend-grad';
       maxEl.textContent = simResult ? `${simResult.summary.PmaxMPa.toFixed(0)} MPa` : '— MPa';
     }
@@ -3939,45 +4100,45 @@
     const ebK = simResult.externalBallistics;
     document.getElementById('bcReadout').textContent = `BC_${ebK.dragModel} = ${ebK.bcImperial.toFixed(3)} lb/in² (${ebK.bcSI.toFixed(0)} kg/m²)`;
     const sgEl = document.getElementById('sgReadout');
-    const sgTxt = ebK.sg < 1.0 ? 'kararsız (Sg < 1)' : ebK.sg < 1.3 ? 'sınırda (Sg < 1.3)' : 'kararlı';
-    sgEl.textContent = `Miller Sg = ${ebK.sg.toFixed(2)} · ${sgTxt}${ebK.spinOn ? '' : ' · spin sapması kapalı'}`;
+    const sgTxt = ebK.sg < 1.0 ? T('kararsız (Sg < 1)', 'unstable (Sg < 1)') : ebK.sg < 1.3 ? T('sınırda (Sg < 1.3)', 'marginal (Sg < 1.3)') : T('kararlı', 'stable');
+    sgEl.textContent = `Miller Sg = ${ebK.sg.toFixed(2)} · ${sgTxt}${ebK.spinOn ? '' : T(' · spin sapması kapalı', ' · spin drift off')}`;
     sgEl.style.color = ebK.sg < 1.0 ? '#f87171' : ebK.sg < 1.3 ? '#fbbf24' : '#94a3b8';
     document.getElementById('kpiEk').textContent = `${s.Ek.toFixed(0)} J`;
-    document.getElementById('kpiWorkErr').textContent = `P_max ${s.PmaxMPa.toFixed(0)} MPa · İş-Enerji Δ %${s.workErrPct.toFixed(3)}`;
-    document.getElementById('ibReadout').textContent = `P_max = ${s.PmaxMPa.toFixed(0)} MPa (hesaplanan) · ağızda ${s.PmuzzleMPa.toFixed(0)} MPa · yanan %${(s.burntFrac * 100).toFixed(0)}`;
+    document.getElementById('kpiWorkErr').textContent = T(`P_max ${s.PmaxMPa.toFixed(0)} MPa · İş-Enerji Δ %${s.workErrPct.toFixed(3)}`, `P_max ${s.PmaxMPa.toFixed(0)} MPa · Work-Energy Δ ${s.workErrPct.toFixed(3)}%`);
+    document.getElementById('ibReadout').textContent = T(`P_max = ${s.PmaxMPa.toFixed(0)} MPa (hesaplanan) · ağızda ${s.PmuzzleMPa.toFixed(0)} MPa · yanan %${(s.burntFrac * 100).toFixed(0)}`, `P_max = ${s.PmaxMPa.toFixed(0)} MPa (computed) · muzzle ${s.PmuzzleMPa.toFixed(0)} MPa · burnt ${(s.burntFrac * 100).toFixed(0)}%`);
     updateLegendBar();
-    document.getElementById('thermReadout').textContent = `Atış başına ısı ${s.QshotJ.toFixed(0)} J · namluda +${s.dTperShot.toFixed(2)} K/atış · cook-off eşiği ${s.T_cookoffC.toFixed(0)} °C (${s.cookWaitS.toFixed(0)} s), ${s.safeBurstRounds >= 1000 ? '>1000' : s.safeBurstRounds} atışta`;
+    document.getElementById('thermReadout').textContent = T(`Atış başına ısı ${s.QshotJ.toFixed(0)} J · namluda +${s.dTperShot.toFixed(2)} K/atış · cook-off eşiği ${s.T_cookoffC.toFixed(0)} °C (${s.cookWaitS.toFixed(0)} s), ${s.safeBurstRounds >= 1000 ? '>1000' : s.safeBurstRounds} atışta`, `Heat per shot ${s.QshotJ.toFixed(0)} J · barrel +${s.dTperShot.toFixed(2)} K/shot · cook-off threshold ${s.T_cookoffC.toFixed(0)} °C (${s.cookWaitS.toFixed(0)} s), reached at ${s.safeBurstRounds >= 1000 ? '>1000' : s.safeBurstRounds} rounds`);
     document.getElementById('kpiRecoilI').textContent = `${s.I_total.toFixed(2)} N·s`;
     document.getElementById('kpiRecoilE').textContent = params.brakeEff > 0
-      ? `Fren: −%${s.brakeRecoilDropPct.toFixed(1)} · E=${s.E_recoil.toFixed(1)} J`
-      : `Serbest E: ${s.E_recoil.toFixed(1)} J`;
+      ? T(`Fren: −%${s.brakeRecoilDropPct.toFixed(1)} · E=${s.E_recoil.toFixed(1)} J`, `Brake: −${s.brakeRecoilDropPct.toFixed(1)}% · E=${s.E_recoil.toFixed(1)} J`)
+      : T(`Serbest E: ${s.E_recoil.toFixed(1)} J`, `Free E: ${s.E_recoil.toFixed(1)} J`);
     document.getElementById('kpiRpm').textContent = `${s.rpm} RPM`;
-    document.getElementById('kpiPeakF').textContent = `Tepe F: ${s.peakMountForce.toFixed(0)} N · Lock ${s.lockTimeMs.toFixed(1)}ms`;
+    document.getElementById('kpiPeakF').textContent = T(`Tepe F: ${s.peakMountForce.toFixed(0)} N · Kilit ${s.lockTimeMs.toFixed(1)} ms`, `Peak F: ${s.peakMountForce.toFixed(0)} N · Lock ${s.lockTimeMs.toFixed(1)} ms`);
 
     const badge = document.getElementById('kpiCycleBadge');
     const detail = document.getElementById('kpiCycleDetail');
     if (s.shortStroke) {
-      badge.textContent = 'Kısa Strok';
+      badge.textContent = T('Kısa Strok', 'Short Stroke');
       badge.className = 'status-badge status-warn';
-      detail.textContent = `Sürgü max ${s.maxBoltMm.toFixed(0)}/${params.stroke} mm — Yay sert veya gaz basıncı düşük`;
+      detail.textContent = T(`Sürgü max ${s.maxBoltMm.toFixed(0)}/${params.stroke} mm — Yay sert veya gaz basıncı düşük`, `Bolt max ${s.maxBoltMm.toFixed(0)}/${params.stroke} mm — spring too stiff or gas pressure too low`);
     } else if (s.cookoffRisk) {
-      badge.textContent = 'COOK-OFF RİSKİ!';
+      badge.textContent = T('COOK-OFF RİSKİ!', 'COOK-OFF RISK!');
       badge.className = 'status-badge status-danger';
-      detail.textContent = `Kapalı yatak ${s.T_chamberEnd.toFixed(0)}°C > ${s.T_cookoffC.toFixed(0)}°C · fişek ~${s.cookoffTimeS.toFixed(0)} s'de tutuşur! Open-Bolt'a geçin`;
+      detail.textContent = T(`Kapalı yatak ${s.T_chamberEnd.toFixed(0)}°C > ${s.T_cookoffC.toFixed(0)}°C · fişek ~${s.cookoffTimeS.toFixed(0)} s'de tutuşur! Open-Bolt'a geçin`, `Closed chamber ${s.T_chamberEnd.toFixed(0)}°C > ${s.T_cookoffC.toFixed(0)}°C · round ignites in ~${s.cookoffTimeS.toFixed(0)} s! Switch to Open-Bolt`);
     } else if (s.cookoffWarn) {
-      badge.textContent = 'Yüksek Isı';
+      badge.textContent = T('Yüksek Isı', 'High Heat');
       badge.className = 'status-badge status-warn';
-      detail.textContent = `Yatak ${s.T_chamberEnd.toFixed(0)}°C · Eşik (${s.cookWaitS.toFixed(0)} s bekleme): ${s.T_cookoffC.toFixed(0)}°C`;
+      detail.textContent = T(`Yatak ${s.T_chamberEnd.toFixed(0)}°C · Eşik (${s.cookWaitS.toFixed(0)} s bekleme): ${s.T_cookoffC.toFixed(0)}°C`, `Chamber ${s.T_chamberEnd.toFixed(0)}°C · Threshold (${s.cookWaitS.toFixed(0)} s dwell): ${s.T_cookoffC.toFixed(0)}°C`);
     } else {
-      badge.textContent = params.mode === 'open' ? 'Açık · Soğuk' : 'Tam Çevrim';
+      badge.textContent = params.mode === 'open' ? T('Açık · Soğuk', 'Open · Cool') : T('Tam Çevrim', 'Full Cycle');
       badge.className = 'status-badge status-ok';
-      detail.textContent = `Yatak ${s.T_chamberEnd.toFixed(1)}°C · Strok ${s.maxBoltMm.toFixed(0)} mm`;
+      detail.textContent = T(`Yatak ${s.T_chamberEnd.toFixed(1)}°C · Strok ${s.maxBoltMm.toFixed(0)} mm`, `Chamber ${s.T_chamberEnd.toFixed(1)}°C · Stroke ${s.maxBoltMm.toFixed(0)} mm`);
     }
   }
 
   function updateHudAndScrubber(sample) {
     if (!sample || !simResult) return;
-    document.getElementById('hudPhaseText').textContent = sample.phase;
+    document.getElementById('hudPhaseText').textContent = phaseText(sample.phase);
     document.getElementById('hudT').textContent = `${sample.shotNum}/${simResult.totalShots} · ${sample.tMs.toFixed(2)} ms`;
     document.getElementById('hudP').textContent = `${sample.P_MPa.toFixed(1)} MPa`;
     document.getElementById('hudV').textContent = `${sample.vp_ms.toFixed(0)} m/s`;
@@ -3999,7 +4160,7 @@
     if (autoFire) {
       viewState.simTimeMs = 0;
       viewState.playing = true;
-      document.getElementById('btnPlayPause').textContent = 'Duraklat';
+      document.getElementById('btnPlayPause').textContent = T('Duraklat', 'Pause');
     } else {
       viewState.simTimeMs = Math.min(viewState.simTimeMs, simResult.summary.totalMs);
     }
@@ -4050,7 +4211,7 @@
     if (!simResult) return;
     if (viewState.simTimeMs >= simResult.summary.totalMs - 0.05) viewState.simTimeMs = 0;
     viewState.playing = !viewState.playing;
-    document.getElementById('btnPlayPause').textContent = viewState.playing ? 'Duraklat' : 'Oynat';
+    document.getElementById('btnPlayPause').textContent = viewState.playing ? T('Duraklat', 'Pause') : T('Oynat', 'Play');
   });
 
   document.getElementById('speedSelect').addEventListener('change', (e) => { viewState.playSpeed = parseFloat(e.target.value); });
@@ -4058,7 +4219,7 @@
   document.getElementById('timeScrubber').addEventListener('input', (e) => {
     if (!simResult) return;
     viewState.playing = false;
-    document.getElementById('btnPlayPause').textContent = 'Oynat';
+    document.getElementById('btnPlayPause').textContent = T('Oynat', 'Play');
     viewState.simTimeMs = (parseFloat(e.target.value) / 1000) * simResult.summary.totalMs;
     const sample = sampleFrameAtTime(simResult, viewState.simTimeMs);
     updateHudAndScrubber(sample);
@@ -4083,7 +4244,7 @@
   document.getElementById('btnCutaway').addEventListener('click', (e) => {
     viewState.cutaway = !viewState.cutaway;
     e.target.classList.toggle('active', viewState.cutaway);
-    e.target.textContent = viewState.cutaway ? '3D Kesit: Açık' : '3D Kesit: Kapalı';
+    e.target.textContent = viewState.cutaway ? T('3D Kesit: Açık', '3D Section: On') : T('3D Kesit: Kapalı', '3D Section: Off');
     rebuildCadGeometry();
     render3D(sampleFrameAtTime(simResult, viewState.simTimeMs));
   });
@@ -4120,7 +4281,7 @@
     if (!simResult) return;
     const header = 't_ms,shot,phase,pressure_MPa,proj_pos_mm,proj_vel_ms,bolt_pos_mm,recoil_force_N,chamber_temp_C\n';
     const rows = simResult.frames.map(f =>
-      `${f.tMs.toFixed(4)},${f.shotNum},"${f.phase}",${f.P_MPa.toFixed(3)},${f.xp_mm.toFixed(3)},${f.vp_ms.toFixed(2)},${f.xb_mm.toFixed(3)},${f.Fmount_N.toFixed(2)},${f.T_ch.toFixed(2)}`
+      `${f.tMs.toFixed(4)},${f.shotNum},"${phaseText(f.phase)}",${f.P_MPa.toFixed(3)},${f.xp_mm.toFixed(3)},${f.vp_ms.toFixed(2)},${f.xb_mm.toFixed(3)},${f.Fmount_N.toFixed(2)},${f.T_ch.toFixed(2)}`
     ).join('\n');
     const blob = new Blob([header + rows], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
@@ -4143,8 +4304,8 @@
     const t1Marginal = (v0s[1] - v0s[0]) / (Ls[1] - Ls[0]) > (v0s[3] - v0s[2]) / (Ls[3] - Ls[2]);
     results.push({
       id: 'T1',
-      name: 'Namlu Boyu Etkisi',
-      crit: 'L ↑ ⇒ v₀ ↑ ve Δv₀/ΔL ↓',
+      name: T('Namlu Boyu Etkisi', 'Barrel Length Effect'),
+      crit: T('L ↑ ⇒ v₀ ↑ ve Δv₀/ΔL ↓', 'L ↑ ⇒ v₀ ↑ and Δv₀/ΔL ↓'),
       val: `v₀: ${v0s[0].toFixed(0)} → ${v0s[1].toFixed(0)} → ${v0s[2].toFixed(0)} → ${v0s[3].toFixed(0)} m/s`,
       pass: t1Mono && t1Marginal
     });
@@ -4154,9 +4315,9 @@
     const errT2 = rT2.summary.workErrPct;
     results.push({
       id: 'T2',
-      name: 'İş–Enerji Tutarlılığı',
-      crit: 'Bağıl integral hatası < %1.0',
-      val: `Δ = %${errT2.toFixed(3)} (E_k=${rT2.summary.Ek.toFixed(0)} J)`,
+      name: T('İş–Enerji Tutarlılığı', 'Work–Energy Consistency'),
+      crit: T('Bağıl integral hatası < %1.0', 'Relative integral error < 1.0%'),
+      val: T(`Δ = %${errT2.toFixed(3)} (E_k=${rT2.summary.Ek.toFixed(0)} J)`, `Δ = ${errT2.toFixed(3)}% (E_k=${rT2.summary.Ek.toFixed(0)} J)`),
       pass: errT2 < 1.0
     });
 
@@ -4168,9 +4329,9 @@
     const strokeOk = rB50.summary.strokeRatio >= 0.95;
     results.push({
       id: 'T3',
-      name: 'Namlu Ağız Freni',
-      crit: 'I_toplam ve Tepe F düşmeli, strok tamamlanmalı',
-      val: `ΔI=−%${dropI.toFixed(1)}, ΔF=−%${dropF.toFixed(1)}, Strok=%${(rB50.summary.strokeRatio * 100).toFixed(0)}`,
+      name: T('Namlu Ağız Freni', 'Muzzle Brake'),
+      crit: T('I_toplam ve Tepe F düşmeli, strok tamamlanmalı', 'I_total and peak F drop, stroke completes'),
+      val: T(`ΔI=−%${dropI.toFixed(1)}, ΔF=−%${dropF.toFixed(1)}, Strok=%${(rB50.summary.strokeRatio * 100).toFixed(0)}`, `ΔI=−${dropI.toFixed(1)}%, ΔF=−${dropF.toFixed(1)}%, stroke=${(rB50.summary.strokeRatio * 100).toFixed(0)}%`),
       pass: dropI > 5.0 && dropF > 15.0 && strokeOk
     });
 
@@ -4182,8 +4343,8 @@
     results.push({
       id: 'T4',
       name: 'Open vs Closed & Cook-Off',
-      crit: 'Open lock gecikmeli; Closed yatak kritik sıcaklığı aşar ve fişek bekleme süresinde tutuşur; Open yatak boş (risk yok), T_open ≤ T_closed',
-      val: `Lock: ${rCl.summary.lockTimeMs.toFixed(1)} < ${rOp.summary.lockTimeMs.toFixed(1)} ms | Eşik ${rCl.summary.T_cookoffC.toFixed(0)}°C, tutuşma ${rCl.summary.cookoffTimeS.toFixed(0)} s | Yatak: ${rCl.summary.T_chamberEnd.toFixed(0)}°C vs ${rOp.summary.T_chamberEnd.toFixed(0)}°C`,
+      crit: T('Open lock gecikmeli; Closed yatak kritik sıcaklığı aşar ve fişek bekleme süresinde tutuşur; Open yatak boş (risk yok), T_open ≤ T_closed', 'Open has longer lock time; Closed chamber exceeds critical temperature and the round ignites within the dwell time; Open chamber is empty (no risk), T_open ≤ T_closed'),
+      val: `Lock: ${rCl.summary.lockTimeMs.toFixed(1)} < ${rOp.summary.lockTimeMs.toFixed(1)} ms | ${T('Eşik', 'Threshold')} ${rCl.summary.T_cookoffC.toFixed(0)}°C, ${T('tutuşma', 'ignition')} ${rCl.summary.cookoffTimeS.toFixed(0)} s | ${T('Yatak', 'Chamber')}: ${rCl.summary.T_chamberEnd.toFixed(0)}°C vs ${rOp.summary.T_chamberEnd.toFixed(0)}°C`,
       pass: t4Lock && t4Temp
     });
 
@@ -4193,9 +4354,9 @@
     const t5Rpm = rAuto.summary.rpm >= 400 && rAuto.summary.rpm <= 1800;
     results.push({
       id: 'T5',
-      name: 'Çoklu Atış & RPM',
-      crit: '6 atış kesintisiz çevrim ve geçerli RPM hesabı',
-      val: `${rAuto.shotEvents.length}/6 atış fırlatıldı, ${rAuto.summary.rpm} RPM`,
+      name: T('Çoklu Atış & RPM', 'Multi-shot & RPM'),
+      crit: T('6 atış kesintisiz çevrim ve geçerli RPM hesabı', '6 shots cycle without interruption, valid RPM'),
+      val: `${rAuto.shotEvents.length}/6 ${T('atış fırlatıldı', 'cases ejected')}, ${rAuto.summary.rpm} RPM`,
       pass: t5Shots && t5Rpm
     });
 
@@ -4213,9 +4374,9 @@
     }
     results.push({
       id: 'T6',
-      name: 'Uç Değer Kararlılığı',
-      crit: 'Tüm min/max sınırlarda sıfır NaN / Infinity',
-      val: t6Ok ? 'Tüm sınır değerler sayısal kararlı' : 'Sayısal taşma!',
+      name: T('Uç Değer Kararlılığı', 'Extreme-Value Stability'),
+      crit: T('Tüm min/max sınırlarda sıfır NaN / Infinity', 'No NaN / Infinity at any min/max limit'),
+      val: t6Ok ? T('Tüm sınır değerler sayısal kararlı', 'All limit values numerically stable') : T('Sayısal taşma!', 'Numerical overflow!'),
       pass: t6Ok
     });
 
@@ -4233,9 +4394,9 @@
     const t7Wind = Math.abs(dW[0]) < 0.01 && dW[1] > 0 && dW[2] > dW[1] && dW[3] > dW[2];
     results.push({
       id: 'T7',
-      name: 'Atmosfer & Yan Rüzgâr',
-      crit: 'ρ(0 m,15 °C,kuru)=1.2250, ρ(4 km,−11 °C)=0.8191; h ↑ ⇒ süpersonik menzil ↑; w ↑ ⇒ z ↑; 30 °C %100 nemde ρ %1.2–2.0 düşer, a artar',
-      val: `ρ: ${ebSea.rho.toFixed(4)} / ${ebHigh.rho.toFixed(4)} | M>1: ${ebSea.supersonicRangeM.toFixed(0)} → ${ebHigh.supersonicRangeM.toFixed(0)} m | z₅₀₀: ${dW.map(v => v.toFixed(0)).join('/')} cm | nem: −%${humDropPct.toFixed(2)}`,
+      name: T('Atmosfer & Yan Rüzgâr', 'Atmosphere & Crosswind'),
+      crit: T('ρ(0 m,15 °C,kuru)=1.2250, ρ(4 km,−11 °C)=0.8191; h ↑ ⇒ süpersonik menzil ↑; w ↑ ⇒ z ↑; 30 °C %100 nemde ρ %1.2–2.0 düşer, a artar', 'ρ(0 m,15 °C,dry)=1.2250, ρ(4 km,−11 °C)=0.8191; h ↑ ⇒ supersonic range ↑; w ↑ ⇒ z ↑; at 30 °C, 100% RH ρ drops 1.2–2.0% and a rises'),
+      val: `ρ: ${ebSea.rho.toFixed(4)} / ${ebHigh.rho.toFixed(4)} | M>1: ${ebSea.supersonicRangeM.toFixed(0)} → ${ebHigh.supersonicRangeM.toFixed(0)} m | z₅₀₀: ${dW.map(v => v.toFixed(0)).join('/')} cm | ${T('nem', 'humidity')}: −${humDropPct.toFixed(2)}%`,
       pass: t7Rho && t7Sup && t7Wind && t7Hum
     });
 
@@ -4246,9 +4407,9 @@
     }
     results.push({
       id: 'T8',
-      name: 'Sıfırlama Doğruluğu',
+      name: T('Sıfırlama Doğruluğu', 'Zeroing Accuracy'),
       crit: '|y(R_zero)| < 0.5 mm (50–300 m)',
-      val: `maks |y| = ${(t8Max * 1000).toExponential(1)} mm`,
+      val: `${T('maks', 'max')} |y| = ${(t8Max * 1000).toExponential(1)} mm`,
       pass: t8Max < 0.0005
     });
 
@@ -4263,8 +4424,8 @@
     const t9Cor = zN > 0 && zS < 0 && Math.abs(zN + zS) < 0.2 * zN && yE > yW;
     results.push({
       id: 'T9',
-      name: 'Spin Sapması & Coriolis',
-      crit: '1.3 < Sg < 3, spin sapması sağa ve monoton; K yarıkürede sağa, G\'de sola; doğuya atış daha yüksek',
+      name: T('Spin Sapması & Coriolis', 'Spin Drift & Coriolis'),
+      crit: T('1.3 < Sg < 3, spin sapması sağa ve monoton; K yarıkürede sağa, G\'de sola; doğuya atış daha yüksek', '1.3 < Sg < 3, spin drift rightward and monotonic; right in the N hemisphere, left in the S; eastward shot impacts higher'),
       val: `Sg=${ebSpin.sg.toFixed(2)}, spin₅₀₀=${spinRows.find(r => r.rangeM === 500).spinCm.toFixed(1)} cm | Cor z₅₀₀: ${zN.toFixed(1)} / ${zS.toFixed(1)} cm | y D/B: ${yE.toFixed(1)} / ${yW.toFixed(1)} cm`,
       pass: t9Spin && t9Cor
     });
@@ -4283,15 +4444,15 @@
       banner.style.background = 'rgba(16, 185, 129, 0.15)';
       banner.style.border = '1px solid rgba(16, 185, 129, 0.45)';
       banner.innerHTML = `
-        <div style="color:#34d399; font-weight:700; font-size:12.5px;">✓ TÜM KABUL TESTLERİ BAŞARILI (${report.results.length}/${report.results.length} PASS)</div>
-        <div style="color:#94a3b8; font-size:11px;">Çözüm süresi: ${report.elapsedMs} ms</div>
+        <div style="color:#34d399; font-weight:700; font-size:12.5px;">✓ ${T('TÜM KABUL TESTLERİ BAŞARILI', 'ALL ACCEPTANCE TESTS PASSED')} (${report.results.length}/${report.results.length} PASS)</div>
+        <div style="color:#94a3b8; font-size:11px;">${T('Çözüm süresi', 'Solve time')}: ${report.elapsedMs} ms</div>
       `;
     } else {
       banner.style.background = 'rgba(239, 68, 68, 0.15)';
       banner.style.border = '1px solid rgba(239, 68, 68, 0.45)';
       banner.innerHTML = `
-        <div style="color:#f87171; font-weight:700; font-size:12.5px;">⚠ BAZI TESTLER BAŞARISIZ OLDU</div>
-        <div style="color:#94a3b8; font-size:11px;">Çözüm süresi: ${report.elapsedMs} ms</div>
+        <div style="color:#f87171; font-weight:700; font-size:12.5px;">⚠ ${T('BAZI TESTLER BAŞARISIZ OLDU', 'SOME TESTS FAILED')}</div>
+        <div style="color:#94a3b8; font-size:11px;">${T('Çözüm süresi', 'Solve time')}: ${report.elapsedMs} ms</div>
       `;
     }
 
@@ -4303,7 +4464,7 @@
         <td style="font-family:var(--font-mono); font-size:10px; color:#cbd5e1;">${r.val}</td>
         <td style="text-align:center;">
           <span style="display:inline-block; padding:2px 6px; border-radius:4px; font-weight:700; font-size:10px; background:${r.pass ? 'rgba(16,185,129,0.2)' : 'rgba(239,68,68,0.2)'}; color:${r.pass ? '#34d399' : '#f87171'}; border:1px solid ${r.pass ? 'rgba(16,185,129,0.5)' : 'rgba(239,68,68,0.5)'};">
-            ${r.pass ? '✓ BAŞARILI' : '✗ BAŞARISIZ'}
+            ${r.pass ? T('✓ BAŞARILI', '✓ PASS') : T('✗ BAŞARISIZ', '✗ FAIL')}
           </span>
         </td>
       </tr>
@@ -4436,7 +4597,7 @@
       galleryModel.append(edge);
     }
     galleryModel.dataset.family = select.value;
-    galleryModel.setAttribute('aria-label', select.selectedOptions[0].textContent + ' dış silüet');
+    galleryModel.setAttribute('aria-label', select.selectedOptions[0].textContent + T(' dış silüet', ' exterior silhouette'));
   }
   const galleryFamily = document.getElementById('galleryFamily');
   updateGalleryModel(galleryFamily);
@@ -4446,7 +4607,17 @@
   });
   window.addEventListener('hashchange', updatePage);
 
+  document.getElementById('btnLang').addEventListener('click', () => {
+    LANG = LANG === 'en' ? 'tr' : 'en';
+    try { localStorage.setItem('balistikcad-lang', LANG); } catch (e) { /* depolama kapalı olabilir */ }
+    translateStatic();
+    syncSlidersFromParams();
+    recomputeAll(false);
+    if (document.getElementById('testModal').classList.contains('visible')) showTestModal();
+  });
+
   initWebGL();
+  translateStatic();
   syncSlidersFromParams();
   updatePage();
   recomputeAll(false);

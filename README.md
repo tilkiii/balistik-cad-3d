@@ -160,6 +160,7 @@ Kurulum, derleme veya internet bağlantısı gerektirmez:
 4. Profil, mekanizma (**Closed-Bolt / Open-Bolt**) ve atış modunu (**Tekli / 3'lü / Seri 6**) seçip **Ateşle** butonuna tıklayın.
 5. Sol panelden **Atmosfer & Dış Balistik** ($T_{\text{amb}}, h_{\text{alt}}, w_{\text{wind}}, R_{\text{zero}}$) ile **İç Balistik** (barut sınıfı, yanma hızı, yükleme yoğunluğu) ve **Namlu Ağız Freni** ayarlarını değiştirerek grafikleri ve 3D kesiti inceleyin.
 6. Grafik alanından **Parametre Tarama** sekmesine geçerek namlu boyu $L \in [150, 750]\text{ mm}$ değişiminin çıkış hızı ve enerjisine etkisini tek ekranda analiz edin.
+7. Arayüz dili: üst menüdeki **EN / TR** düğmesi Türkçe ile İngilizce arasında geçiş yapar; seçim tarayıcıda saklanır. Bağlantıyla dil seçmek için `index.html?lang=en` veya `?lang=tr` kullanılabilir. CSV'deki faz adları da seçili dilde yazılır.
 
 ---
 
