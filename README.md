@@ -1,6 +1,6 @@
 <div align="center">
 
-# BalistikCAD 3D `v3`
+# BalistikCAD 3D `v4`
 
 **Parametrik 3D İç/Dış Balistik, ISA Atmosfer Modeli, Yan Rüzgâr, Parametre Tarama, Termal Cook-Off ve Mekanizma Kinematik Simülatörü**
 
@@ -22,7 +22,7 @@
 
 ## Proje Hakkında
 
-**BalistikCAD 3D v3**, **sıfır harici bağımlılıkla** doğrudan tarayıcıda çevrimdışı çalışan SolidWorks/ANSYS tarzı etkileşimli bir 3D mühendislik CAD ve balistik simülatörüdür.
+**BalistikCAD 3D v4**, **sıfır harici bağımlılıkla** doğrudan tarayıcıda çevrimdışı çalışan SolidWorks/ANSYS tarzı etkileşimli bir 3D mühendislik CAD ve balistik simülatörüdür.
 
 Uygulama, üretime yönelik parça/kalıp çizimi yapmak yerine **Fizik Mühendisliği** odağıyla parametrik 3D mekanizma kesiti üzerinde şu fiziksel süreçleri gerçek zamanlı ve süper ağır çekimde modelleyip görselleştirir:
 
@@ -33,23 +33,32 @@ Uygulama, üretime yönelik parça/kalıp çizimi yapmak yerine **Fizik Mühendi
 - **ISA Atmosfer Modeli & 3D Dış Balistik (0–800 m):** Yerel sıcaklık ($T_{\text{amb}} \in [-20, +50]^\circ\text{C}$, irtifa gradyanı ikinci kez uygulanmaz), bağıl nem (RH, CIPM-2007), irtifa ($h_{\text{alt}} \in [0, 4000]\text{ m}$), barometrik hava yoğunluğu $\rho(h, T)$, sıcaklığa bağlı ses hızı $a(T)$, ayarlanabilir sıfırlama mesafesi ($R_{\text{zero}} \in [50, 300]\text{ m}$, 4 adımlı sekant çözücü) ve Didion yan rüzgâr sapması ($z(R)$). Sürüklenme, standart **G7/G1 Cd–Mach referans tabloları** × form faktörü $i$ ile hesaplanır ($BC = m_p/(i d^2)$).
 - **Spin Sapması & Coriolis:** Miller jiroskopik stabilite sayısı $S_g$ (yiv adımı, mermi boyu, hız ve hava yoğunluğu düzeltmeli), Litz ampirik spin sapması ve enlem/azimuta bağlı tam 3D Coriolis ivmesi $-2\boldsymbol{\Omega}\times\mathbf{v}$ (yatay sapma ve doğu/batı Eötvös etkisi).
 - **Parametre Tarama Grafiği:** $L \in [150, 750]\text{ mm}$ namlu boyuna karşı çıkış hızı $v_0(L)$ ve kinetik enerji $E_k(L)$ eşzamanlı çift eksenli taraması (Sekme 6).
+- **Fiziksel Tabanlı Görselleştirme (v4):** Saf WebGL1 ile GGX/Smith PBR malzemeler (pirinç, bakır, kurşun, fosfatlı çelik, eloksal, polimer), ACES ton eşleme, 2048 px gölge haritası ve yumuşak (PCF) gölgeler. Fişekler açık CIP/SAAMI dış ölçülerinden (9×19, 5.56×45, 7.62×51) dönel profil olarak üretilir; kesitte kovan duvarı, barut, kapsül, bakır gömlek ve kurşun çekirdek görünür. Gövde, el kundağı ve ray kalibre ve namlu boyuyla birlikte yeniden üretilir.
+- **Namlu Ağzı Parçacık Sistemi:** Alev, gaz bulutu, duman ve şok dalgası iç balistik sonuçlarından sürülür. Mach diski uzaklığı $x_M \approx 0.67\,D\sqrt{P_e/P_a}$ (Ashkenas–Sherman), ikincil alev ağız gazı sıcaklığı $T_e$ ve yanmamış barut payıyla büyür; bu yüzden kısa namlu (yüksek $P_e$) daha büyük alev verir. Şok kabuğu yerel ses hızıyla ilerler, duman yan rüzgârla sürüklenir.
+- **Telemetri ve Sunum Modu:** Zaman çubuğuyla eşzamanlı osiloskop (iç balistikte $P(t)$, $v(t)$; çevrimde sürgü $x(t)$, $F(t)$) ve iki gösterge. **Sunum modu** (üst menü veya `P` tuşu, `?present=1`) yan paneli gizler, yazıları uzaktan okunacak boyuta büyütür.
 - **Tek Tuşla Otomatik Doğrulama Paneli (T1–T9):** Kabul kriterlerini (aşağıdaki tablo) tarayıcı içinde tek tıkla koşturan dinamik modal test paneli.
 
 ---
 
-## Ekran Görüntüleri (`v3`)
+## Ekran Görüntüleri (`v4`)
 
 Arayüz, çeliğin ısındıkça aldığı tav renklerinden (saman, bronz, mor, mavi) türetilmiş bir paletle çizilir. Sol panelde dört silah profili ve beş parametre sekmesi (Namlu, Mühimmat, Mekanizma, Isı, Ortam) vardır. Uzman parametreleri varsayılan olarak gizlidir; panelin altındaki anahtarla açılır. Silahların dış gövdesi (kabza, dipçik, el kundağı, şarjör, nişangâh, çatal ayak) özgün ve genel bir tasarımdır, gerçek bir modelin ölçülerini taşımaz.
 
 <table>
   <tr>
     <td width="50%">
-      <img src="docs/live_muzzle_blast.jpg" alt="Namlu çıkışı, şok dalgası ve namlu freni jetleri" width="100%" />
-      <p align="center"><b>Namlu ağzı freni ve şok dalgası</b><br/><sub>Namlu içi gaz basıncı, fren yan jetleri, basınç dalgası ve uçuştaki çekirdek</sub></p>
+      <img src="docs/live_muzzle_blast.jpg" alt="Namlu çıkışından 0.3 ms sonra alev, Mach diski ve şok dalgası" width="100%" />
+      <p align="center"><b>Namlu ağzı efektleri</b><br/><sub>Çıkıştan 0.3 ms sonra birincil alev, ikincil alev ve şok kabuğu; altta eşzamanlı P(t), v(t)</sub></p>
     </td>
     <td width="50%">
       <img src="docs/live_thermal.jpg" alt="Termal kamera görünümü, 120 atışlık ön seriden sonra" width="100%" />
       <p align="center"><b>Termal görünüm</b><br/><sub>Destek makinalı, 120 atışlık ön seriden sonra namlu sıcaklık dağılımı</sub></p>
+    </td>
+  </tr>
+  <tr>
+    <td colspan="2">
+      <img src="docs/live_presentation.jpg" alt="Sunum modu: büyük telemetri ve göstergeler" width="100%" />
+      <p align="center"><b>Sunum modu</b><br/><sub>Yan panel gizli, büyük yazılı telemetri, osiloskop ve göstergeler</sub></p>
     </td>
   </tr>
   <tr>
@@ -172,10 +181,11 @@ Kurulum, derleme veya internet bağlantısı gerektirmez:
 balistik-cad-3d/
 ├── README.md                     # Proje dokümantasyonu, ekran görüntüleri ve doğrulama tablosu
 ├── CONTRIBUTING.md               # Katkı rehberi (kurallar, doğrulama kontrol listesi)
-├── index.html                    # Tek dosya 3D WebGL simülatör (v3)
+├── index.html                    # Tek dosya 3D WebGL simülatör (v4)
 └── docs/
     ├── hero_cutaway.jpg          # Simülasyon ekranı: iç balistik yanma ve 3D kesit
     ├── live_muzzle_blast.jpg     # Namlu freni ve şok dalgası
+    ├── live_presentation.jpg     # Sunum modu: telemetri ve göstergeler
     ├── live_thermal.jpg          # Termal görünüm, ön seriden sonra
     └── live_gallery.jpg          # Galeri: dış görünüş
 ```
