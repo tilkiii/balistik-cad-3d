@@ -1045,8 +1045,9 @@
         <p id="resultsProfile"></p>
       </div>
       <div class="page-actions">
-      <button id="btnRunTests" class="btn-verify" type="button" title="T1–T9 Kabul Testlerini Koştur">Test (T1–T9)</button>
+      <button id="btnRunTests" class="btn-verify" type="button" title="T1–T10 Kabul Testlerini Koştur">Test (T1–T10)</button>
       <button id="btnCsv" type="button" title="Simülasyon zaman serisini CSV olarak indir">CSV</button>
+      <button id="btnRangeCard" type="button" title="Menzil kartını (0–800 m, 50 m aralıkla) CSV olarak indir">Menzil kartı (CSV)</button>
       </div>
     </div>
       <section class="telemetry-pane">
@@ -1183,7 +1184,7 @@
     <div class="modal-head">
       <div style="display:flex; align-items:center; gap:8px;">
         <span style="font-size:16px;">🔬</span>
-        <h3 id="modalTitle" style="margin:0; font-size:13.5px; font-weight:700; color:#f8fafc;">Kabul Testleri Doğrulama Paneli (T1–T9)</h3>
+        <h3 id="modalTitle" style="margin:0; font-size:13.5px; font-weight:700; color:#f8fafc;">Kabul Testleri Doğrulama Paneli (T1–T10)</h3>
       </div>
       <button id="btnCloseModal" type="button" style="padding:2px 8px; font-size:14px; line-height:1;">✕</button>
     </div>
@@ -1315,7 +1316,7 @@
       "Klasik dipçikli": "Classic stock",
       "Uzun gövdeli": "Long body",
       "Döndürme açısı": "Rotation angle",
-      "Kabul Testleri Doğrulama Paneli (T1–T9)": "Acceptance Test Panel (T1–T9)",
+      "Kabul Testleri Doğrulama Paneli (T1–T10)": "Acceptance Test Panel (T1–T10)",
       "Test Tanımı": "Test",
       "Kabul Kriteri": "Acceptance Criterion",
       "Ölçülen Sonuç": "Measured Result",
@@ -1330,8 +1331,10 @@
       "Atış Modu": "Fire mode",
       "Ağır çekim oynatma hızı": "Slow-motion playback speed",
       "Simülasyon zamanı": "Simulation time",
-      "T1–T9 Kabul Testlerini Koştur": "Run acceptance tests T1–T9",
+      "T1–T10 Kabul Testlerini Koştur": "Run acceptance tests T1–T10",
       "Simülasyon zaman serisini CSV olarak indir": "Download simulation time series as CSV",
+      "Menzil kartı (CSV)": "Range card (CSV)",
+      "Menzil kartını (0–800 m, 50 m aralıkla) CSV olarak indir": "Download range card (0–800 m, every 50 m) as CSV",
       "Kompakt dış silüet": "Compact exterior silhouette",
       "Klasik dipçikli dış silüet": "Classic stock exterior silhouette",
       "Uzun gövdeli dış silüet": "Long body exterior silhouette",
@@ -1682,6 +1685,10 @@
     const tableMarks = [...new Set(rawMarks)].sort((a, b) => a - b);
     const tableRows = [];
     let nextMarkIdx = 0;
+    // Menzil kartı: 0–800 m arası her 50 m (tableRows ile aynı yöntem: işaret geçildiği RK4 adımında kaydedilir)
+    const cardMarks = Array.from({ length: 17 }, (_, i) => i * 50);
+    const cardRows = [];
+    let nextCardIdx = 0;
     let supersonicRangeM = 0;
 
     let x = 0, y = 0, z = 0, t = 0;
@@ -1706,12 +1713,25 @@
         });
         nextMarkIdx++;
       }
+      if (nextCardIdx < cardMarks.length && x >= cardMarks[nextCardIdx]) {
+        cardRows.push({
+          rangeM: cardMarks[nextCardIdx],
+          tMs: t * 1000,
+          v,
+          mach: v / aSound,
+          Ek: 0.5 * mp * v * v,
+          dropCm: y * 100,
+          driftCm: (z + spinDriftM(t)) * 100,
+          spinCm: spinDriftM(t) * 100
+        });
+        nextCardIdx++;
+      }
 
       [x, y, z, vx, vy, vz] = rk4Step([x, y, z, vx, vy, vz], dt);
       t += dt;
     }
 
-    return { samples, tableRows, supersonicRangeM, dragModel, formFactor, bcSI, bcImperial, sg, spinOn, zeroErrM, rho, aSound, Tk, Pbaro, zeroDist, wind, zeroAngleRad: theta };
+    return { samples, tableRows, cardRows, supersonicRangeM, dragModel, formFactor, bcSI, bcImperial, sg, spinOn, zeroErrM, rho, aSound, Tk, Pbaro, zeroDist, wind, zeroAngleRad: theta };
   }
 
   function computeParameterSweep(p) {
@@ -5295,7 +5315,37 @@
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `balistik_cad_v3_${params.mode}_${params.fireShots}x_${params.d}mm.csv`;
+    a.download = `balistik_cad_v4_${params.mode}_${params.fireShots}x_${params.d}mm.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  });
+
+  // Menzil kartı CSV'si (saf fonksiyon, DOM'a dokunmaz). Açısal düzeltme: düzeltme_mrad = −(sapma_cm·10)/menzil_m
+  const RANGE_CARD_HEADER = 'range_m,tof_ms,velocity_ms,mach,energy_J,drop_cm,drift_cm,spin_cm,elev_corr_mrad,wind_corr_mrad';
+  function buildRangeCardCsv(eb) {
+    const corr = (devCm, R) => (R > 0 ? -(devCm * 10) / R : 0);
+    const rows = eb.cardRows.map(r => [
+      r.rangeM,
+      r.tMs.toFixed(2),
+      r.v.toFixed(1),
+      r.mach.toFixed(3),
+      r.Ek.toFixed(0),
+      r.dropCm.toFixed(2),
+      r.driftCm.toFixed(2),
+      r.spinCm.toFixed(2),
+      corr(r.dropCm, r.rangeM).toFixed(2),
+      corr(r.driftCm, r.rangeM).toFixed(2)
+    ].join(','));
+    return [RANGE_CARD_HEADER, ...rows].join('\n') + '\n';
+  }
+
+  document.getElementById('btnRangeCard').addEventListener('click', () => {
+    if (!simResult) return;
+    const blob = new Blob([buildRangeCardCsv(simResult.externalBallistics)], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `balistik_cad_v4_range_card_${params.d}mm_zero${params.zeroDist}m.csv`;
     a.click();
     URL.revokeObjectURL(url);
   });
@@ -5438,6 +5488,27 @@
       pass: t9Spin && t9Cor
     });
 
+    // T10: Menzil Kartı (0–800 m, 50 m aralık)
+    const ebCard = runSimulation(p556).externalBallistics;
+    const card = ebCard.cardRows;
+    const t10Count = card.length === 17 && card.every((r, i) => r.rangeM === i * 50);
+    const t10Finite = card.every(r => ['rangeM', 'tMs', 'v', 'mach', 'Ek', 'dropCm', 'driftCm', 'spinCm'].every(k => isFinite(r[k])));
+    const t10Mono = card.every((r, i) => i === 0 || (r.v < card[i - 1].v && r.Ek < card[i - 1].Ek && r.tMs > card[i - 1].tMs));
+    const t10Same = [100, 300, 500].every(R => {
+      const a = card.find(r => r.rangeM === R), b = ebCard.tableRows.find(r => r.rangeM === R);
+      return a && b && ['tMs', 'v', 'Ek', 'dropCm', 'driftCm', 'spinCm'].every(k => a[k] === b[k]);
+    });
+    const csvLines = buildRangeCardCsv(ebCard).trim().split('\n');
+    const t10Csv = csvLines.length === 18 && csvLines[0] === RANGE_CARD_HEADER;
+    const r800 = card[card.length - 1];
+    results.push({
+      id: 'T10',
+      name: T('Menzil Kartı (CSV)', 'Range Card (CSV)'),
+      crit: T('0–800 m 17 satır, tümü sonlu; v ve E_k kesin azalır, t kesin artar; 100/300/500 m tablo satırlarıyla birebir aynı; CSV 1 başlık + 17 satır', '17 rows over 0–800 m, all finite; v and E_k strictly decrease, t strictly increases; 100/300/500 m identical to table rows; CSV 1 header + 17 rows'),
+      val: `${card.length} ${T('satır', 'rows')} | 800 m: v=${r800.v.toFixed(0)} m/s, t=${r800.tMs.toFixed(0)} ms, M=${r800.mach.toFixed(2)} | ${T('tablo eşleşmesi', 'table match')}: ${t10Same ? '✓' : '✗'} | CSV: ${csvLines.length} ${T('satır', 'lines')}`,
+      pass: t10Count && t10Finite && t10Mono && t10Same && t10Csv
+    });
+
     const elapsedMs = (performance.now() - tStart).toFixed(1);
     return { results, elapsedMs, allPass: results.every(r => r.pass) };
   }
@@ -5496,6 +5567,7 @@
   window.runSimulation = runSimulation;
   window.computeParameterSweep = computeParameterSweep;
   window.computeExternalBallistics = computeExternalBallistics;
+  window.buildRangeCardCsv = buildRangeCardCsv;
 
   let dragMode = null, lastMx = 0, lastMy = 0;
   glCanvas.addEventListener('contextmenu', (e) => e.preventDefault());
