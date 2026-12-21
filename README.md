@@ -10,7 +10,7 @@
 [![Canlı Demo](https://img.shields.io/badge/Canl%C4%B1%20Demo-tilkiii.github.io%2Fbalistik--cad--3d-0284c7?style=flat-square&logo=githubpages&logoColor=white)](https://tilkiii.github.io/balistik-cad-3d/)
 ![Bağımlılık](https://img.shields.io/badge/Harici%20Ba%C4%9F%C4%B1ml%C4%B1l%C4%B1k-S%C4%B1f%C4%B1r%20(Offline)-14532d?style=flat-square)
 ![Çözücü](https://img.shields.io/badge/Say%C4%B1sal%20%C3%87%C3%B6z%C3%BCc%C3%BC-RK4%20(4.%20Mertebe)-78350f?style=flat-square)
-![Kabul Testleri](https://img.shields.io/badge/Kabul%20Testleri%20(T1--T9)-9%2F9%20PASS%20(%E2%9C%93)-14532d?style=flat-square)
+![Kabul Testleri](https://img.shields.io/badge/Kabul%20Testleri%20(T1--T10)-10%2F10%20PASS%20(%E2%9C%93)-14532d?style=flat-square)
 
 <br />
 
@@ -36,7 +36,7 @@ Uygulama, üretime yönelik parça/kalıp çizimi yapmak yerine **Fizik Mühendi
 - **Fiziksel Tabanlı Görselleştirme (v4):** Saf WebGL1 ile GGX/Smith PBR malzemeler (pirinç, bakır, kurşun, fosfatlı çelik, eloksal, polimer), ACES ton eşleme, 2048 px gölge haritası ve yumuşak (PCF) gölgeler. Fişekler açık CIP/SAAMI dış ölçülerinden (9×19, 5.56×45, 7.62×51) dönel profil olarak üretilir; kesitte kovan duvarı, barut, kapsül, bakır gömlek ve kurşun çekirdek görünür. Gövde, el kundağı ve ray kalibre ve namlu boyuyla birlikte yeniden üretilir.
 - **Namlu Ağzı Parçacık Sistemi:** Alev, gaz bulutu, duman ve şok dalgası iç balistik sonuçlarından sürülür. Mach diski uzaklığı $x_M \approx 0.67\,D\sqrt{P_e/P_a}$ (Ashkenas–Sherman), ikincil alev ağız gazı sıcaklığı $T_e$ ve yanmamış barut payıyla büyür; bu yüzden kısa namlu (yüksek $P_e$) daha büyük alev verir. Şok kabuğu yerel ses hızıyla ilerler, duman yan rüzgârla sürüklenir.
 - **Telemetri ve Sunum Modu:** Zaman çubuğuyla eşzamanlı osiloskop (iç balistikte $P(t)$, $v(t)$; çevrimde sürgü $x(t)$, $F(t)$) ve iki gösterge. **Sunum modu** (üst menü veya `P` tuşu, `?present=1`) yan paneli gizler, yazıları uzaktan okunacak boyuta büyütür.
-- **Tek Tuşla Otomatik Doğrulama Paneli (T1–T9):** Kabul kriterlerini (aşağıdaki tablo) tarayıcı içinde tek tıkla koşturan dinamik modal test paneli.
+- **Tek Tuşla Otomatik Doğrulama Paneli (T1–T10):** Kabul kriterlerini (aşağıdaki tablo) tarayıcı içinde tek tıkla koşturan dinamik modal test paneli.
 
 ---
 
@@ -81,7 +81,7 @@ flowchart LR
     C --> D
     D --> E["3D→2D CAD Ölçü & Etiket Katmanı"]
     C --> F["6 Sekmeli Senkronize 2D Grafikler & CSV<br/>(İç Balistik / Basınç-Yol / Geri Tepme / Termal / Dış Balistik / Parametre Tarama)"]
-    C --> G["Tek Tuşla Otomatik Doğrulama Paneli<br/>(T1–T9 Kabul Kriterleri)"]
+    C --> G["Tek Tuşla Otomatik Doğrulama Paneli<br/>(T1–T10 Kabul Kriterleri)"]
 ```
 
 ---
@@ -123,9 +123,9 @@ M118 ve M852 tablolarındaki $C_D$ ölçülen sapma açısını (yaw) da içerdi
 
 ---
 
-## Kabul Testleri (T1–T9)
+## Kabul Testleri (T1–T10)
 
-`Test (T1–T9)` düğmesi veya tarayıcı konsolunda `runAllTests()` aşağıdaki kriterleri koşturur:
+`Test (T1–T10)` düğmesi veya tarayıcı konsolunda `runAllTests()` aşağıdaki kriterleri koşturur:
 
 | Test | Senaryo | Kabul kriteri |
 |---|---|---|
@@ -138,6 +138,7 @@ M118 ve M852 tablolarındaki $C_D$ ölçülen sapma açısını (yaw) da içerdi
 | **T7** | Atmosfer & yan rüzgâr | $\rho(0\text{ m}, 15^\circ\text{C}) = 1.2250 \pm 0.0005$, $\rho(4000\text{ m}, -11^\circ\text{C}) = 0.8191 \pm 0.001$ kg/m³; irtifa ↑ ⇒ süpersonik menzil ↑; rüzgâr ↑ ⇒ yan sapma monoton ↑; 30 °C, %100 nemde yoğunluk %1.2–2.0 düşer ve ses hızı artar. |
 | **T8** | Sıfırlama doğruluğu | $R_{\text{zero}}$ = 50/100/200/300 m'de $|y(R_{\text{zero}})| < 0.5$ mm. |
 | **T9** | Spin sapması & Coriolis | 5.56 için $1.3 < S_g < 3$, spin sapması sağa ve monoton; Coriolis kuzey yarıkürede sağa, güneyde sola; doğuya atış batıya göre daha yüksek. |
+| **T10** | Menzil kartı (CSV) | 5.56 için 0–800 m arası 50 m aralıklı 17 satır, tüm değerler sonlu; hız ve enerji kesin azalır, uçuş süresi kesin artar; 100/300/500 m satırları dış balistik tablosuyla birebir aynı (aynı RK4 adımı); CSV 1 başlık + 17 satır. |
 
 ---
 
@@ -167,11 +168,12 @@ Kurulum, derleme veya internet bağlantısı gerektirmez:
 
 1. Depoyu klonlayın veya ZIP olarak indirin.
 2. [`index.html`](index.html) dosyasını Chrome, Edge, Firefox veya Safari ile doğrudan açın.
-3. Üst menüden **Test (T1–T9)** butonuna basarak tüm kabul testlerini saniyeler içinde otomatik olarak doğrulayın.
+3. Üst menüden **Test (T1–T10)** butonuna basarak tüm kabul testlerini saniyeler içinde otomatik olarak doğrulayın.
 4. Profil, mekanizma (**Closed-Bolt / Open-Bolt**) ve atış modunu (**Tekli / 3'lü / Seri 6**) seçip **Ateşle** butonuna tıklayın.
 5. Sol panelden **Atmosfer & Dış Balistik** ($T_{\text{amb}}, h_{\text{alt}}, w_{\text{wind}}, R_{\text{zero}}$) ile **İç Balistik** (barut sınıfı, yanma hızı, yükleme yoğunluğu) ve **Namlu Ağız Freni** ayarlarını değiştirerek grafikleri ve 3D kesiti inceleyin.
 6. Grafik alanından **Parametre Tarama** sekmesine geçerek namlu boyu $L \in [150, 750]\text{ mm}$ değişiminin çıkış hızı ve enerjisine etkisini tek ekranda analiz edin.
-7. Arayüz dili: üst menüdeki **EN / TR** düğmesi Türkçe ile İngilizce arasında geçiş yapar; seçim tarayıcıda saklanır. Bağlantıyla dil seçmek için `index.html?lang=en` veya `?lang=tr` kullanılabilir. CSV'deki faz adları da seçili dilde yazılır.
+7. **Sonuçlar** sayfasındaki **Menzil kartı (CSV)** butonuyla 0–800 m arası her 50 m için uçuş süresi, hız, Mach, enerji, düşüş, yan sapma, spin sapması ve açısal düzeltmeleri (`elev_corr_mrad`, `wind_corr_mrad`) içeren CSV'yi indirin. Düzeltme $-(\text{sapma}_{\text{cm}} \cdot 10)/R_{\text{m}}$ ile hesaplanır, yani işareti sapmanın tersidir: pozitif değer yukarı/sağa, negatif değer aşağı/sola düzeltme demektir (ör. 500 m'de −50 cm düşüş → +1.0 mrad yukarı). Mermi 800 m'ye ulaşamazsa (ör. 9mm) satırlar ulaşabildiği mesafede biter.
+8. Arayüz dili: üst menüdeki **EN / TR** düğmesi Türkçe ile İngilizce arasında geçiş yapar; seçim tarayıcıda saklanır. Bağlantıyla dil seçmek için `index.html?lang=en` veya `?lang=tr` kullanılabilir. CSV'deki faz adları da seçili dilde yazılır.
 
 ---
 

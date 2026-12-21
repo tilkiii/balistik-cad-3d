@@ -19,7 +19,7 @@ BalistikCAD 3D'ye katkı vermek istediğin için teşekkürler! Lütfen başlama
 ```mermaid
 flowchart LR
     A["Issue aç / görev seç"] --> C["index.html içinde uygula"]
-    C --> D["T1–T9 + yeni testleri kontrol et"]
+    C --> D["T1–T10 + yeni testleri kontrol et"]
     D --> E["README / ekran görüntülerini güncelle"]
     E --> F["Pull Request"]
 ```
@@ -53,7 +53,7 @@ flowchart LR
 - Fizik sabitlerini sihirli sayı olarak gömme; `runSimulation` başındaki sabit bloğuna anlamlı bir adla ve **birim yorumuyla** ekle (`const cpSteel = 490.0; // J/(kg*K)`).
 - Yeni bir ODE varsa mevcut RK4 desenini kullan (k1–k4). Zaman adımını yorumda belirt.
 - Fizik motoru DOM'a dokunmaz: `runSimulation` saf bir fonksiyon gibi davranmalı (girdi `params`, çıktı `frames` + `summary`).
-- Kullanıcıya görünen metinler **Türkçe**, kod tanımlayıcıları İngilizce olabilir.
+- Kullanıcıya görünen metinler **Türkçe + İngilizce**; dinamik metin `T(tr, en)`, sabit metin `I18N_STATIC` ile çevrilir. Kod tanımlayıcıları İngilizce olabilir.
 - Mevcut yorumları ve açıklamaları silme; değiştirdiğin kodun yorumunu güncelle.
 
 ---
@@ -63,7 +63,7 @@ flowchart LR
 PR açmadan önce aşağıdakileri kontrol et:
 
 - [ ] `index.html` dosyası Chrome **ve** Firefox'ta doğrudan (`file://`) açılıyor, konsolda hata yok.
-- [ ] **Otomatik Doğrulama:** Üst menüdeki `Test (T1–T9)` butonuna basıldığında tüm testler yeşil (**✓ TÜM KABUL TESTLERİ BAŞARILI (9/9 PASS)**) veriyor (veya DevTools konsolunda `runAllTests().allPass === true`).
+- [ ] **Otomatik Doğrulama:** Üst menüdeki `Test (T1–T10)` butonuna basıldığında tüm testler yeşil (**✓ TÜM KABUL TESTLERİ BAŞARILI (10/10 PASS)**) veriyor (veya DevTools konsolunda `runAllTests().allPass === true`).
 - [ ] 4 hazır profilin hepsi `Ateşle` ile çalışıyor; Tekli / 3'lü / Seri (6) ve Closed / Open modlarının hepsi deneniyor.
 - [ ] **T1:** $L$ arttıkça $v_0$ artıyor ve Parametre Tarama grafiğinde azalan marjinal getiri görünüyor.
 - [ ] **T2:** KPI panelindeki iş–enerji hatası %1'in altında.
@@ -71,6 +71,7 @@ PR açmadan önce aşağıdakileri kontrol et:
 - [ ] **T4:** Open-Bolt tepe kuvveti Closed-Bolt'tan düşük; 5.56mm, $N_{pre}=110$ için Closed-Bolt cook-off uyarısı veriyor, Open-Bolt vermiyor.
 - [ ] **T5:** Çoklu atışta her atış ayrı kovan fırlatıyor, RPM görünüyor.
 - [ ] **T6:** Tüm kaydırıcılar uç değerlerdeyken (min/max) `NaN`/`Infinity` yok, grafikler bozulmuyor.
+- [ ] **T10:** Sonuçlar sayfasındaki `Menzil kartı (CSV)` butonu 0–800 m arası 50 m aralıklı 17 satırlık CSV indiriyor; 100/300/500 m satırları dış balistik tablosuyla aynı, `NaN` yok (9mm'de satırlar merminin ulaştığı yerde biter).
 - [ ] CSV dışa aktarımı açılıyor ve sütun başlıkları değişmedi (`t_ms, shot, phase, pressure_MPa, proj_pos_mm, proj_vel_ms, bolt_pos_mm, recoil_force_N, chamber_temp_C`).
 - [ ] Değişiklik README'deki doğrulama tablosundaki sayıları etkiliyorsa tablo güncellendi.
 
