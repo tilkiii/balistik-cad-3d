@@ -3,8 +3,8 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>BalistikCAD 3D v3 — Parametrik 3D İç/Dış Balistik, Atmosfer/Yan Rüzgâr &amp; Mekanizma Kinematik Simülatörü</title>
-<meta name="description" content="Açık kaynak balistik fizik simülatörü (v3): SolidWorks/ANSYS düzeyinde 3D parametrik CAD kesit modeli, yiv-set, gaz pistonu, ISA atmosfer ve yan rüzgâr sapmalı 3D dış balistik, parametre tarama (sweep), T1-T9 doğrulama ve termal cook-off simülatörü." />
+<title>BalistikCAD 3D v4 — Parametrik 3D İç/Dış Balistik, Atmosfer/Yan Rüzgâr &amp; Mekanizma Kinematik Simülatörü</title>
+<meta name="description" content="Açık kaynak balistik fizik simülatörü (v4): SolidWorks/ANSYS düzeyinde 3D parametrik CAD kesit modeli, yiv-set, gaz pistonu, ISA atmosfer ve yan rüzgâr sapmalı 3D dış balistik, parametre tarama (sweep), T1-T9 doğrulama ve termal cook-off simülatörü." />
 <style>
   /* Tav rengi paleti: çelik ısındıkça saman → bronz → mor → mavi oksit rengi alır.
      Arayüz bu fiziksel renk dizisini vurgu rengi olarak kullanır. */
@@ -1400,7 +1400,8 @@
       "Galeri": "Gallery",
       "Dört silah profilinin dış görünüşü. Simülasyondaki model aynı parametrelerle çiziliyor: namlu boyu veya çap değişince burada da değişir.": "Exterior views of the four weapon profiles. The model is drawn from the same parameters as the simulation, so barrel length or bore changes show here too.",
       "Otomatik dönüş": "Auto-rotate",
-      "İç yapıyı göster": "Show internals"
+      "İç yapıyı göster": "Show internals",
+      "Tekrar": "Replay"
   };
   const I18N_PHASES = {"Horoz / Tetik Gecikmesi": "Hammer / Lock Time", "Sürgü Ön Hareket": "Bolt Forward Run", "Ateşleme (API)": "Ignition (API)", "İç Balistik Yanma": "In-Bore Combustion", "Namlu Gaz Boşalımı": "Muzzle Gas Blowdown", "Sürgü Geri Tepme": "Bolt Recoil", "Açık Kilitli (Soğuma)": "Held Open (Cooling)", "Sürgü İleri Besleme": "Bolt Forward Feed", "Kapalı (Hazır)": "Closed (Ready)"};
   const I18N_REVERSE = Object.fromEntries(Object.entries(I18N_STATIC).map(([k, v]) => [v, k]));
@@ -1428,6 +1429,7 @@
       }
     });
     document.documentElement.lang = LANG;
+    if (!root) document.title = T('BalistikCAD 3D v4 — Parametrik 3D İç/Dış Balistik, Atmosfer/Yan Rüzgâr & Mekanizma Kinematik Simülatörü', 'BalistikCAD 3D v4 — Parametric 3D Interior/Exterior Ballistics, Atmosphere/Crosswind & Mechanism Kinematics Simulator');
     const lb = document.getElementById('btnLang');
     if (lb) lb.textContent = LANG === 'en' ? 'TR' : 'EN';
   }
@@ -4852,7 +4854,7 @@
       drawDualPlot(chartCanvas, {
         xMin: 150, xMax: 750, xDecimals: 0, xLabel: T('Namlu Uzunluğu L (mm)', 'Barrel Length L (mm)'),
         y1Min: 350, y1Max: maxV * 1.08, y1Decimals: 0, color1: '#7fa3e8', label1: T('Çıkış Hızı v₀(L) [m/s]', 'Muzzle Velocity v₀(L) [m/s]'),
-        y2Min: 400, y2Max: maxEk * 1.10, y2Decimals: 0, color2: '#e3b964', label2: 'Kinetik Enerji E_k(L) [J]',
+        y2Min: 400, y2Max: maxEk * 1.10, y2Decimals: 0, color2: '#e3b964', label2: T('Kinetik Enerji E_k(L) [J]', 'Kinetic Energy E_k(L) [J]'),
         series1: sweep.map(p => [p.L, p.v0]),
         series2: sweep.map(p => [p.L, p.Ek]),
         cursorX: params.L
@@ -4875,7 +4877,7 @@
       const tEnd = s.tExitMs + 1.4;
       const filt = simResult.frames.filter(f => f.tMs >= tStart && f.tMs <= tEnd);
       drawDualPlot(chartCanvas, {
-        xMin: tStart, xMax: tEnd, xDecimals: 2, xLabel: 'Zaman t (ms)',
+        xMin: tStart, xMax: tEnd, xDecimals: 2, xLabel: T('Zaman t (ms)', 'Time t (ms)'),
         y1Max: s.PmaxMPa * 1.12, y1Decimals: 0, color1: '#e3b964', label1: T('Kama Basıncı P(t) [MPa]', 'Breech Pressure P(t) [MPa]'),
         y2Max: s.v0 * 1.12, y2Decimals: 0, color2: '#7fa3e8', label2: T('Çekirdek Hızı v(t) [m/s]', 'Projectile Velocity v(t) [m/s]'),
         series1: filt.map(f => [f.tMs, f.P_MPa]),
@@ -4896,7 +4898,7 @@
     } else if (viewState.activeTab === 'recoil') {
       sub.textContent = T(`${simResult.totalShots} atışlık kütle-yay-sönümleyici (RK4) geri tepme F(t) ve sürgü x_b(t)`, `${simResult.totalShots}-shot mass-spring-damper (RK4) recoil F(t) and bolt x_b(t)`);
       drawDualPlot(chartCanvas, {
-        xMin: 0, xMax: s.totalMs, xDecimals: 0, xLabel: 'Zaman t (ms)',
+        xMin: 0, xMax: s.totalMs, xDecimals: 0, xLabel: T('Zaman t (ms)', 'Time t (ms)'),
         y1Max: Math.max(500, s.peakMountForce * 1.15), y1Decimals: 0, color1: '#ef4444', label1: T('İletilen Kuvvet F(t) [N]', 'Transmitted Force F(t) [N]'),
         y2Max: params.stroke * 1.15, y2Decimals: 0, color2: '#6cc59a', label2: T('Sürgü Konumu x_b(t) [mm]', 'Bolt Position x_b(t) [mm]'),
         series1: simResult.frames.map(f => [f.tMs, f.Fmount_N]),
@@ -4927,9 +4929,9 @@
 
     const peakDiffPct = ((op.summary.peakMountForce - cl.summary.peakMountForce) / Math.max(1, cl.summary.peakMountForce)) * 100;
     document.getElementById('compareTableBody').innerHTML = `
-      <tr><td>Tetik Gecikmesi</td><td class="c-closed">${cl.summary.lockTimeMs.toFixed(1)} ms</td><td class="c-open">${op.summary.lockTimeMs.toFixed(1)} ms</td></tr>
+      <tr><td>${T('Tetik Gecikmesi', 'Lock Time')}</td><td class="c-closed">${cl.summary.lockTimeMs.toFixed(1)} ms</td><td class="c-open">${op.summary.lockTimeMs.toFixed(1)} ms</td></tr>
       <tr><td>${T('İleri Sürgü p_fwd', 'Forward Bolt p_fwd')}</td><td class="c-closed">0.00 N·s</td><td class="c-open">${op.summary.forwardMomentum.toFixed(2)} N·s</td></tr>
-      <tr><td>Tepe Kuvvet F_max</td><td class="c-closed">${cl.summary.peakMountForce.toFixed(0)} N</td><td class="c-open">${op.summary.peakMountForce.toFixed(0)} N</td></tr>
+      <tr><td>${T('Tepe Kuvvet F_max', 'Peak Force F_max')}</td><td class="c-closed">${cl.summary.peakMountForce.toFixed(0)} N</td><td class="c-open">${op.summary.peakMountForce.toFixed(0)} N</td></tr>
       <tr><td>${T('API Kuvvet Farkı', 'API Force Difference')}</td><td colspan="2" style="text-align:right; color:${peakDiffPct <= 0 ? '#9fe0bf' : '#f0c977'}; font-weight:700;">${peakDiffPct >= 0 ? '+' : ''}${peakDiffPct.toFixed(1)}%</td></tr>
       <tr><td>${T('Yatak Sıcaklığı', 'Chamber Temperature')}</td><td class="c-closed">${cl.summary.T_chamberEnd.toFixed(0)} °C</td><td class="c-open">${op.summary.T_chamberEnd.toFixed(0)} °C</td></tr>
       <tr><td>${T('Cook-Off Eşiği', 'Cook-Off Threshold')}</td><td class="c-closed">${cl.summary.safeBurstRounds} ${T('atış', 'rounds')}</td><td class="c-open">${T('Açık Yatak (Yok)', 'Open Chamber (None)')}</td></tr>
@@ -4943,7 +4945,7 @@
     const maxDrift = Math.max(30, ...eb.samples.map(s => s.zCm)) * 1.15;
 
     drawDualPlot(extCanvas, {
-      xMin: 0, xMax: 800, xDecimals: 0, xLabel: 'Menzil R (m)',
+      xMin: 0, xMax: 800, xDecimals: 0, xLabel: T('Menzil R (m)', 'Range R (m)'),
       y1Min: minDrop, y1Max: maxDrop, y1Decimals: 0, color1: '#6cc59a', label1: T('Düşüş y(R) [cm]', 'Drop y(R) [cm]'),
       y2Min: 0, y2Max: maxDrift, y2Decimals: 0, color2: '#b48ad0', label2: `${T('Yan Sapma z(R) [cm]', 'Drift z(R) [cm]')} (${params.wind || 0} m/s)`,
       series1: eb.samples.map(s => [s.x, s.yCm]),
