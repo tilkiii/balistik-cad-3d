@@ -3,8 +3,8 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>BalistikCAD 3D v3 — Parametrik 3D İç/Dış Balistik, Atmosfer/Yan Rüzgâr &amp; Mekanizma Kinematik Simülatörü</title>
-<meta name="description" content="Açık kaynak balistik fizik simülatörü (v3): SolidWorks/ANSYS düzeyinde 3D parametrik CAD kesit modeli, yiv-set, gaz pistonu, ISA atmosfer ve yan rüzgâr sapmalı 3D dış balistik, parametre tarama (sweep), T1-T9 doğrulama ve termal cook-off simülatörü." />
+<title>BalistikCAD 3D v4 — Parametrik 3D İç/Dış Balistik, Atmosfer/Yan Rüzgâr &amp; Mekanizma Kinematik Simülatörü</title>
+<meta name="description" content="Açık kaynak balistik fizik simülatörü (v4): SolidWorks/ANSYS düzeyinde 3D parametrik CAD kesit modeli, yiv-set, gaz pistonu, ISA atmosfer ve yan rüzgâr sapmalı 3D dış balistik, parametre tarama (sweep), T1-T9 doğrulama ve termal cook-off simülatörü." />
 <style>
   /* Tav rengi paleti: çelik ısındıkça saman → bronz → mor → mavi oksit rengi alır.
      Arayüz bu fiziksel renk dizisini vurgu rengi olarak kullanır. */
@@ -1426,6 +1426,7 @@
       }
     });
     document.documentElement.lang = LANG;
+    if (!root) document.title = T('BalistikCAD 3D v4 — Parametrik 3D İç/Dış Balistik, Atmosfer/Yan Rüzgâr & Mekanizma Kinematik Simülatörü', 'BalistikCAD 3D v4 — Parametric 3D Interior/Exterior Ballistics, Atmosphere/Crosswind & Mechanism Kinematics Simulator');
     const lb = document.getElementById('btnLang');
     if (lb) lb.textContent = LANG === 'en' ? 'TR' : 'EN';
   }
