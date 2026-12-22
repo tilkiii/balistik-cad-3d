@@ -1,20 +1,20 @@
 <div align="center">
 
-# BalistikCAD 3D `v4`
+# BallistiScope `v4`
 
 **Parametrik 3D İç/Dış Balistik, ISA Atmosfer Modeli, Yan Rüzgâr, Parametre Tarama, Termal Cook-Off ve Mekanizma Kinematik Simülatörü**
 
 *Tarayıcıda çalışan, açık kaynaklı ve kaynakları gösterilmiş etkileşimli fizik simülasyonu*
 
-[![Canlı Demo](https://img.shields.io/badge/Canl%C4%B1%20Demo-tilkiii.github.io%2Fbalistik--cad--3d-0284c7?style=flat-square&logo=githubpages&logoColor=white)](https://tilkiii.github.io/balistik-cad-3d/)
+[![Canlı Demo](https://img.shields.io/badge/Canl%C4%B1%20Demo-tilkiii.github.io%2Fballistiscope-0284c7?style=flat-square&logo=githubpages&logoColor=white)](https://tilkiii.github.io/ballistiscope/)
 
-<img src="docs/hero_cutaway.jpg" alt="BalistikCAD simülasyon ekranı: iç balistik yanma anında 3D kesit" width="100%" />
+<img src="docs/hero_cutaway.jpg" alt="BallistiScope simülasyon ekranı: iç balistik yanma anında 3D kesit" width="100%" />
 
 </div>
 
 ## Proje Hakkında
 
-BalistikCAD 3D, bir atışın namlu içinden hedefe kadar olan fiziğini 3D kesit üzerinde gösteren bir simülatördür. Üç kişilik bir ekip geliştiriyor. Tek bir HTML dosyasından oluşur, kurulum istemez ve internetsiz çalışır.
+BallistiScope, bir atışın namlu içinden hedefe kadar olan fiziğini 3D kesit üzerinde gösteren bir simülatördür. Üç kişilik bir ekip geliştiriyor. Tek bir HTML dosyasından oluşur, kurulum istemez ve internetsiz çalışır.
 
 Kullanılan denklemler ve kaynakları aşağıda yazılıdır. Varsayım olan veya doğrulanamayan değerler de ayrıca belirtilmiştir. Üretime yönelik ölçü veya çizim içermez.
 
@@ -182,7 +182,7 @@ Kurulum, derleme veya internet bağlantısı gerektirmez:
 5. Sol panelden Atmosfer & Dış Balistik (T<sub>amb</sub>, h<sub>alt</sub>, w<sub>wind</sub>, R<sub>zero</sub>) ile İç Balistik (barut sınıfı, yanma hızı, yükleme yoğunluğu) ve Namlu Ağız Freni ayarlarını değiştirerek grafikleri ve 3D kesiti inceleyin.
 6. Grafik alanından Parametre Tarama sekmesine geçerek namlu boyu L ∈ [150, 750] mm değişiminin çıkış hızı ve enerjisine etkisini tek ekranda analiz edin.
 7. Sonuçlar sayfasındaki Menzil kartı (CSV) butonuyla 0–800 m arası her 50 m için uçuş süresi, hız, Mach, enerji, düşüş, yan sapma, spin sapması ve açısal düzeltmeleri (`elev_corr_mrad`, `wind_corr_mrad`) içeren CSV'yi indirin. Düzeltme −(sapma<sub>cm</sub> · 10)/R<sub>m</sub> ile hesaplanır, yani işareti sapmanın tersidir: pozitif değer yukarı/sağa, negatif değer aşağı/sola düzeltme demektir (ör. 500 m'de −50 cm düşüş → +1.0 mrad yukarı). Mermi 800 m'ye ulaşamazsa (ör. 9mm) satırlar ulaşabildiği mesafede biter.
-8. Arayüz dili: üst menüdeki EN / TR düğmesi Türkçe ile İngilizce arasında geçiş yapar; seçim tarayıcıda saklanır. Bağlantıyla dil seçmek için `index.html?lang=en` veya `?lang=tr` kullanılabilir. CSV'deki faz adları da seçili dilde yazılır.
+8. Arayüz dili: üst menüdeki EN / TR düğmesi Türkçe ile İngilizce arasında geçiş yapar. Uygulama ilk açılışta İngilizcedir; seçim tarayıcıda saklanır. Bağlantıyla dil seçmek için `index.html?lang=en` veya `?lang=tr` kullanılabilir. CSV'deki faz adları da seçili dilde yazılır.
 
 ## Ekip
 
@@ -195,7 +195,7 @@ Kurulum, derleme veya internet bağlantısı gerektirmez:
 ## Depo Yapısı
 
 ```text
-balistik-cad-3d/
+ballistiscope/
 ├── README.md                     # Proje dokümantasyonu, ekran görüntüleri ve doğrulama tablosu
 ├── CONTRIBUTING.md               # Katkı rehberi (kurallar, doğrulama kontrol listesi)
 ├── LICENSE                       # MIT lisansı

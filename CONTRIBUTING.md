@@ -1,6 +1,6 @@
-# Katkı Rehberi — BalistikCAD 3D
+# Katkı Rehberi — BallistiScope
 
-BalistikCAD 3D'ye katkı vermek istediğin için teşekkürler! Lütfen başlamadan önce bu dosyayı sonuna kadar oku.
+BallistiScope'a katkı vermek istediğin için teşekkürler! Lütfen başlamadan önce bu dosyayı sonuna kadar oku.
 
 ---
 
@@ -99,7 +99,7 @@ docs: README'ye atmosfer modelini ekle
 - Sürüm numarası değiştiğinde (ör. `v4` → `v5`) şu yerlerin **hepsini** güncelle:
   - `index.html`: `<title>`, `translateStatic` içindeki iki dilli `document.title` ve başlıktaki `<span class="ver">`
   - `README.md`: başlık, rozet, bölüm başlıkları
-  - CSV dosya adı öneki (`balistik_cad_v4_...`)
+  - CSV dosya adı öneki (`ballistiscope_v4_...`)
 - Ekran görüntüleri `docs/` klasörüne konur: JPG, 2560×1600, adlandırma `live_<konu>.jpg`. README'de göreli yolla (`docs/...`) bağlanır; büyük/küçük harf duyarlılığına dikkat et.
 
 ---

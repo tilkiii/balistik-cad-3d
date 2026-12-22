@@ -1,10 +1,10 @@
 <!DOCTYPE html>
-<html lang="tr">
+<html lang="en">
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>BalistikCAD 3D v4 — Parametrik 3D İç/Dış Balistik, Atmosfer/Yan Rüzgâr &amp; Mekanizma Kinematik Simülatörü</title>
-<meta name="description" content="Tarayıcıda çalışan etkileşimli balistik simülatörü: 3D kesit modeli, iç ve dış balistik, atmosfer ve yan rüzgâr, geri tepme, namlu ısınması ve kaynaklı fizik modelleri. Kurulum gerektirmez, çevrimdışı çalışır." />
+<title>BallistiScope v4 — Parametric 3D Interior/Exterior Ballistics, Atmosphere/Crosswind &amp; Mechanism Kinematics Simulator</title>
+<meta name="description" content="Interactive ballistics simulator that runs in the browser: 3D cutaway, interior and exterior ballistics, atmosphere and crosswind, recoil and barrel heating, with cited physics models. No install, works offline. Turkish interface included." />
 <style>
   /* Tav rengi paleti: çelik ısındıkça saman → bronz → mor → mavi oksit rengi alır.
      Arayüz bu fiziksel renk dizisini vurgu rengi olarak kullanır. */
@@ -625,7 +625,7 @@
         </svg>
       </div>
       <div>
-        <h1>BalistikCAD <span class="ver">v4</span></h1>
+        <h1>BallistiScope <span class="ver">v4</span></h1>
         <p class="brand-tag">Namlu içinden hedefe kadar balistik simülasyon</p>
       </div>
     </div>
@@ -1387,11 +1387,11 @@
   };
   const I18N_PHASES = {"Horoz / Tetik Gecikmesi": "Hammer / Lock Time", "Sürgü Ön Hareket": "Bolt Forward Run", "Ateşleme (API)": "Ignition (API)", "İç Balistik Yanma": "In-Bore Combustion", "Namlu Gaz Boşalımı": "Muzzle Gas Blowdown", "Sürgü Geri Tepme": "Bolt Recoil", "Açık Kilitli (Soğuma)": "Held Open (Cooling)", "Sürgü İleri Besleme": "Bolt Forward Feed", "Kapalı (Hazır)": "Closed (Ready)"};
   const I18N_REVERSE = Object.fromEntries(Object.entries(I18N_STATIC).map(([k, v]) => [v, k]));
-  let LANG = 'tr';
+  let LANG = 'en'; // varsayılan İngilizce; HTML'deki sabit metinler Türkçedir ve açılışta çevrilir
   try {
     const qs = new URLSearchParams(location.search).get('lang');
-    LANG = qs === 'en' || qs === 'tr' ? qs : (localStorage.getItem('balistikcad-lang') || 'tr');
-  } catch (e) { LANG = 'tr'; }
+    LANG = qs === 'en' || qs === 'tr' ? qs : (localStorage.getItem('balistikcad-lang') || 'en');
+  } catch (e) { LANG = 'en'; }
   const T = (tr, en) => (LANG === 'en' ? en : tr);
   const phaseText = ph => (LANG === 'en' ? (I18N_PHASES[ph] || ph) : ph);
   function translateStatic(root) {
@@ -1411,7 +1411,7 @@
       }
     });
     document.documentElement.lang = LANG;
-    if (!root) document.title = T('BalistikCAD 3D v4 — Parametrik 3D İç/Dış Balistik, Atmosfer/Yan Rüzgâr & Mekanizma Kinematik Simülatörü', 'BalistikCAD 3D v4 — Parametric 3D Interior/Exterior Ballistics, Atmosphere/Crosswind & Mechanism Kinematics Simulator');
+    if (!root) document.title = T('BallistiScope v4 — Parametrik 3D İç/Dış Balistik, Atmosfer/Yan Rüzgâr & Mekanizma Kinematik Simülatörü', 'BallistiScope v4 — Parametric 3D Interior/Exterior Ballistics, Atmosphere/Crosswind & Mechanism Kinematics Simulator');
     const lb = document.getElementById('btnLang');
     if (lb) lb.textContent = LANG === 'en' ? 'TR' : 'EN';
   }
@@ -5291,7 +5291,7 @@
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `balistik_cad_v4_${params.mode}_${params.fireShots}x_${params.d}mm.csv`;
+    a.download = `ballistiscope_v4_${params.mode}_${params.fireShots}x_${params.d}mm.csv`;
     a.click();
     URL.revokeObjectURL(url);
   });
@@ -5322,7 +5322,7 @@
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `balistik_cad_v4_range_card_${params.d}mm_zero${params.zeroDist}m.csv`;
+    a.download = `ballistiscope_v4_range_card_${params.d}mm_zero${params.zeroDist}m.csv`;
     a.click();
     URL.revokeObjectURL(url);
   });
