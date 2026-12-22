@@ -6,9 +6,9 @@
 
 *Tarayıcıda çalışan, açık kaynaklı ve kaynakları gösterilmiş etkileşimli fizik simülasyonu*
 
-[![Canlı Demo](https://img.shields.io/badge/Canl%C4%B1%20Demo-tilkiii.github.io%2Fballistiscope-0284c7?style=flat-square&logo=githubpages&logoColor=white)](https://tilkiii.github.io/ballistiscope/)
+[Canlı demoyu aç](https://tilkiii.github.io/ballistiscope/)
 
-<img src="docs/hero_cutaway.jpg" alt="BallistiScope simülasyon ekranı: iç balistik yanma anında 3D kesit" width="100%" />
+<img src="docs/hero_cutaway.jpg" alt="BallistiScope Tav Çeliği temasıyla iç balistik evresinde 3B kesit ve telemetri" width="100%" />
 
 </div>
 
@@ -23,7 +23,7 @@ Neleri gösterir:
 - **İç Balistik & Gaz Basıncı:** Toplu-parametre termodinamik model (Noble-Abel durum denklemi, Vieille yanma yasası, Résal enerji denklemi); tepe basınç P<sub>max</sub> ve çıkış hızı v<sub>0</sub> girdi değil sonuçtur. P(x) ve P(t) basınç profilleri, Lagrange eksenel basınç gradyanı shader'ı ve gaz portu/piston darbesi.
 - **Namlu Ağız Freni & Geri Tepme Dinamiği:** Parametrik 2 veya 3 odacıklı 3D namlu ağız freni (η<sub>brake</sub> ∈ [0%, 60%]), yan gaz jetleri, Mach şok halkaları, genişleyen Fresnel basınç dalgası; fren gaz itkisi ve gövde kütle ataleti ile tepe gövde kuvvetinde (F<sub>peak</sub>) %29.5'e varan düşüş sağlanırken mekanizma tam çevrimi (strok) korunur.
 - **Çoklu Atış (Tekli / 3'lü Burst / 6'lı Seri) & Kovan Fırlatma:** Çevrimsel atış hızı (RPM), Open-Bolt / Closed-Bolt API geri tepme karşılaştırması, tetik/horoz/tırnak mekanizması ve her atışta parabolik 3D yörüngeyle dönerek fırlayan pirinç kovan.
-- **FLIR Termal Kamera & Cook-Off Analizi:** Toplu kütleli namlu ısı modeli: atış başına ısı girişi iç balistikteki barut enerjisine bağlı (Q = ε F C/(γ−1)), soğuma doğal taşınım (Churchill–Chu) + ışınım (εσ T<sup>4</sup>); ön atış sayısı N<sub>pre</sub> ve temposu ile yatak sıcaklığı. Closed-Bolt'ta yatakta bekleyen fişeğin tutuşma süresi nitroselüloz bozunma kinetiğiyle (Arrhenius, Semenov ısıl patlama) hesaplanır ve seçilen bekleme süresine göre kritik yatak sıcaklığı bulunur; Open-Bolt'ta yatak boş beklediği için cook-off riski yoktur.
+- **Termal görünüm ve cook-off analizi.** Toplu kütleli namlu ısı modeli: atış başına ısı girişi iç balistikteki barut enerjisine bağlı (Q = ε F C/(γ−1)), soğuma doğal taşınım (Churchill–Chu) + ışınım (εσ T<sup>4</sup>); ön atış sayısı N<sub>pre</sub> ve temposu ile yatak sıcaklığı. Closed-Bolt'ta yatakta bekleyen fişeğin tutuşma süresi nitroselüloz bozunma kinetiğiyle (Arrhenius, Semenov ısıl patlama) hesaplanır ve seçilen bekleme süresine göre kritik yatak sıcaklığı bulunur; Open-Bolt'ta yatak boş beklediği için cook-off riski yoktur.
 - **ISA Atmosfer Modeli & 3D Dış Balistik (0–800 m):** Yerel sıcaklık (T<sub>amb</sub> ∈ [−20, +50]°C, irtifa gradyanı ikinci kez uygulanmaz), bağıl nem (RH, CIPM-2007), irtifa (h<sub>alt</sub> ∈ [0, 4000] m), barometrik hava yoğunluğu ρ(h, T), sıcaklığa bağlı ses hızı a(T), ayarlanabilir sıfırlama mesafesi (R<sub>zero</sub> ∈ [50, 300] m, 4 adımlı sekant çözücü) ve Didion yan rüzgâr sapması (z(R)). Sürüklenme, standart G7/G1 Cd–Mach referans tabloları × form faktörü i ile hesaplanır (BC = m<sub>p</sub>/(i d<sup>2</sup>)).
 - **Spin Sapması & Coriolis:** Miller jiroskopik stabilite sayısı S<sub>g</sub> (yiv adımı, mermi boyu, hız ve hava yoğunluğu düzeltmeli), Litz ampirik spin sapması ve enlem/azimuta bağlı tam 3D Coriolis ivmesi −2Ω×v (yatay sapma ve doğu/batı Eötvös etkisi).
 - **Parametre Tarama Grafiği:** L ∈ [150, 750] mm namlu boyuna karşı çıkış hızı v<sub>0</sub>(L) ve kinetik enerji E<sub>k</sub>(L) eşzamanlı çift eksenli taraması (Sekme 6).
@@ -34,23 +34,29 @@ Neleri gösterir:
 
 ## Ekran Görüntüleri (`v4`)
 
-Arayüz, çeliğin ısındıkça aldığı tav renklerinden (saman, bronz, mor, mavi) türetilmiş bir paletle çizilir. Sol panelde dört silah profili ve beş parametre sekmesi (Namlu, Mühimmat, Mekanizma, Isı, Ortam) vardır. Uzman parametreleri varsayılan olarak gizlidir; panelin altındaki anahtarla açılır. Silahların dış gövdesi (kabza, dipçik, el kundağı, şarjör, nişangâh, çatal ayak) özgün ve genel bir tasarımdır, gerçek bir modelin ölçülerini taşımaz.
+Tav Çeliği teması saman sarısı, bronz, mor ve maviyi koyu çelik tonlarıyla birleştirir. Uygulama dış görünümle açılır. Kesit, etiketler ve telemetri ayrı ayrı açılabilir. Dört profilin gövdesi şematiktir. Metal, polimer ve kauçuk yüzeyler ışığı farklı yansıtır. Atış sırasında namlu parlaması yakındaki yüzeyleri aydınlatır.
+
+Ayar paneli çıkış hızını, enerjiyi ve tepe basıncı gösterir. Değiştirilen ayarların yanında ve ilgili sekmede bir nokta görünür. `?` düğmesi kısa açıklamayı açar. `Profili sıfırla` seçili profilin başlangıç değerlerini geri yükler. Uzman ayarları panelin altından açılır.
+
+Telefonda modeli tek parmakla döndürün, iki parmakla yakınlaştırın. Sayfayı kaydırmak için 3B alanın dışında sürükleyin. `Anlık değerler` düğmesi ölçümleri açar. Sonuçlar sayfasında grafiğin üzerinde fareyle veya parmakla gezerek en yakın örneği okuyabilirsiniz. Klavyeyle grafiğe odaklanıp sağ ve sol okları kullanabilirsiniz.
+
+Termal görünümde sıcaklık ölçeği her simülasyon için belirlenir ve oynatma boyunca sabit kalır. Renkler modelin şematik sıcaklık dağılımını gösterir. Gerçek bir termal kameradan veri alınmaz.
 
 <table>
   <tr>
     <td width="50%">
-      <img src="docs/live_muzzle_blast.jpg" alt="Namlu çıkışından 0.3 ms sonra alev, Mach diski ve şok dalgası" width="100%" />
-      <p align="center"><b>Namlu ağzı efektleri</b><br/><sub>Çıkıştan 0.3 ms sonra birincil alev, ikincil alev ve şok kabuğu; altta eşzamanlı P(t), v(t)</sub></p>
+      <img src="docs/live_muzzle_blast.jpg" alt="Atış anında namlu parlaması ve telemetri" width="100%" />
+      <p align="center"><b>Namlu ağzı efektleri</b><br/><sub>Namlu parlaması, ışık yansıması ve eşzamanlı basınç ve hız eğrileri</sub></p>
     </td>
     <td width="50%">
-      <img src="docs/live_thermal.jpg" alt="Termal kamera görünümü, 120 atışlık ön seriden sonra" width="100%" />
+      <img src="docs/live_thermal.jpg" alt="120 atışlık ön serinin ardından termal kesit" width="100%" />
       <p align="center"><b>Termal görünüm</b><br/><sub>Destek makinalı, 120 atışlık ön seriden sonra namlu sıcaklık dağılımı</sub></p>
     </td>
   </tr>
   <tr>
     <td colspan="2">
       <img src="docs/live_gallery.jpg" alt="Galeri: uzun namlulu hassas atış profili" width="100%" />
-      <p align="center"><b>Galeri</b><br/><sub>Simülasyonla aynı parametrelerden çizilen dış görünüş; otomatik dönüş ve iç yapı görünümü</sub></p>
+      <p align="center"><b>Galeri</b><br/><sub>Uzun namlulu profilin dış görünüşü ve ölçüm özeti</sub></p>
     </td>
   </tr>
 </table>
@@ -177,9 +183,9 @@ Kurulum, derleme veya internet bağlantısı gerektirmez:
 
 1. Depoyu klonlayın veya ZIP olarak indirin.
 2. [`index.html`](index.html) dosyasını Chrome, Edge, Firefox veya Safari ile doğrudan açın.
-3. Üst menüden Test (T1–T10) butonuna basarak tüm kabul testlerini saniyeler içinde otomatik olarak doğrulayın.
+3. Kabul testlerini çalıştırmak için Sonuçlar sayfasında `Test (T1–T10)` düğmesine basın.
 4. Profil, mekanizma (Closed-Bolt / Open-Bolt) ve atış modunu (Tekli / 3'lü / Seri 6) seçip Ateşle butonuna tıklayın.
-5. Sol panelden Atmosfer & Dış Balistik (T<sub>amb</sub>, h<sub>alt</sub>, w<sub>wind</sub>, R<sub>zero</sub>) ile İç Balistik (barut sınıfı, yanma hızı, yükleme yoğunluğu) ve Namlu Ağız Freni ayarlarını değiştirerek grafikleri ve 3D kesiti inceleyin.
+5. Ayar panelinden Atmosfer & Dış Balistik (T<sub>amb</sub>, h<sub>alt</sub>, w<sub>wind</sub>, R<sub>zero</sub>) ile İç Balistik (barut sınıfı, yanma hızı, yükleme yoğunluğu) ve Namlu Ağız Freni ayarlarını değiştirerek grafikleri ve 3D kesiti inceleyin.
 6. Grafik alanından Parametre Tarama sekmesine geçerek namlu boyu L ∈ [150, 750] mm değişiminin çıkış hızı ve enerjisine etkisini tek ekranda analiz edin.
 7. Sonuçlar sayfasındaki Menzil kartı (CSV) butonuyla 0–800 m arası her 50 m için uçuş süresi, hız, Mach, enerji, düşüş, yan sapma, spin sapması ve açısal düzeltmeleri (`elev_corr_mrad`, `wind_corr_mrad`) içeren CSV'yi indirin. Düzeltme −(sapma<sub>cm</sub> · 10)/R<sub>m</sub> ile hesaplanır, yani işareti sapmanın tersidir: pozitif değer yukarı/sağa, negatif değer aşağı/sola düzeltme demektir (ör. 500 m'de −50 cm düşüş → +1.0 mrad yukarı). Mermi 800 m'ye ulaşamazsa (ör. 9mm) satırlar ulaşabildiği mesafede biter.
 8. Arayüz dili: üst menüdeki EN / TR düğmesi Türkçe ile İngilizce arasında geçiş yapar. Uygulama ilk açılışta İngilizcedir; seçim tarayıcıda saklanır. Bağlantıyla dil seçmek için `index.html?lang=en` veya `?lang=tr` kullanılabilir. CSV'deki faz adları da seçili dilde yazılır.
