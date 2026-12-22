@@ -35,7 +35,7 @@ Uygulama, üretime yönelik parça/kalıp çizimi yapmak yerine parametrik 3D me
 - **Parametre Tarama Grafiği:** $`L \in [150, 750]\text{ mm}`$ namlu boyuna karşı çıkış hızı $`v_0(L)`$ ve kinetik enerji $`E_k(L)`$ eşzamanlı çift eksenli taraması (Sekme 6).
 - **Fiziksel Tabanlı Görselleştirme (v4):** Saf WebGL1 ile GGX/Smith PBR malzemeler (pirinç, bakır, kurşun, fosfatlı çelik, eloksal, polimer), ACES ton eşleme, 2048 px gölge haritası ve yumuşak (PCF) gölgeler. Fişekler açık CIP/SAAMI dış ölçülerinden (9×19, 5.56×45, 7.62×51) dönel profil olarak üretilir; kesitte kovan duvarı, barut, kapsül, bakır gömlek ve kurşun çekirdek görünür. Gövde, el kundağı ve ray kalibre ve namlu boyuyla birlikte yeniden üretilir.
 - **Namlu Ağzı Parçacık Sistemi:** Alev, gaz bulutu, duman ve şok dalgası iç balistik sonuçlarından sürülür. Mach diski uzaklığı $`x_M \approx 0.67\,D\sqrt{P_e/P_a}`$ (Ashkenas–Sherman), ikincil alev ağız gazı sıcaklığı $`T_e`$ ve yanmamış barut payıyla büyür; bu yüzden kısa namlu (yüksek $`P_e`$) daha büyük alev verir. Şok kabuğu yerel ses hızıyla ilerler, duman yan rüzgârla sürüklenir.
-- **Telemetri ve Sunum Modu:** Zaman çubuğuyla eşzamanlı osiloskop (iç balistikte $`P(t)`$, $`v(t)`$; çevrimde sürgü $`x(t)`$, $`F(t)`$) ve iki gösterge. **Sunum modu** (üst menü veya `P` tuşu, `?present=1`) yan paneli gizler, yazıları uzaktan okunacak boyuta büyütür.
+- **Telemetri:** Zaman çubuğuyla eşzamanlı osiloskop (iç balistikte $`P(t)`$, $`v(t)`$; çevrimde sürgü $`x(t)`$, $`F(t)`$) ve iki gösterge.
 - **Tek Tuşla Otomatik Doğrulama Paneli (T1–T10):** Kabul kriterlerini (aşağıdaki tablo) tarayıcı içinde tek tıkla koşturan dinamik modal test paneli.
 
 ---
@@ -53,12 +53,6 @@ Arayüz, çeliğin ısındıkça aldığı tav renklerinden (saman, bronz, mor, 
     <td width="50%">
       <img src="docs/live_thermal.jpg" alt="Termal kamera görünümü, 120 atışlık ön seriden sonra" width="100%" />
       <p align="center"><b>Termal görünüm</b><br/><sub>Destek makinalı, 120 atışlık ön seriden sonra namlu sıcaklık dağılımı</sub></p>
-    </td>
-  </tr>
-  <tr>
-    <td colspan="2">
-      <img src="docs/live_presentation.jpg" alt="Sunum modu: büyük telemetri ve göstergeler" width="100%" />
-      <p align="center"><b>Sunum modu</b><br/><sub>Yan panel gizli, büyük yazılı telemetri, osiloskop ve göstergeler</sub></p>
     </td>
   </tr>
   <tr>
@@ -217,7 +211,6 @@ balistik-cad-3d/
 └── docs/
     ├── hero_cutaway.jpg          # Simülasyon ekranı: iç balistik yanma ve 3D kesit
     ├── live_muzzle_blast.jpg     # Namlu freni ve şok dalgası
-    ├── live_presentation.jpg     # Sunum modu: telemetri ve göstergeler
     ├── live_thermal.jpg          # Termal görünüm, ön seriden sonra
     └── live_gallery.jpg          # Galeri: dış görünüş
 ```

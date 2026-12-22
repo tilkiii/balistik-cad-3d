@@ -566,7 +566,7 @@
   }
 
 
-  /* ---------- Telemetri osiloskobu ve sunum modu ---------- */
+  /* ---------- Telemetri osiloskobu ---------- */
   .scope-break { flex-basis: 100%; height: 0; }
   .scope {
     width: 330px; height: 132px;
@@ -577,23 +577,7 @@
     pointer-events: none;
   }
   .scope canvas { width: 100%; height: 100%; display: block; }
-  .present-btn {
-    font: inherit; font-size: 13px; color: var(--text-muted);
-    background: transparent; border: 1px solid var(--steel-700); border-radius: var(--radius-sm);
-    padding: 5px 10px; cursor: pointer;
-  }
-  .present-btn:hover { color: var(--text); border-color: var(--steel-600); }
-  .present-btn[aria-pressed="true"] { color: var(--steel-950); background: var(--straw); border-color: var(--straw); }
-  .present-btn:focus-visible { outline: 2px solid var(--straw); outline-offset: 2px; }
-  body.present .sidebar, body.present .viewport-hint, body.present .brand-tag { display: none; }
-  body.present .workspace { grid-template-columns: minmax(0, 1fr); }
-  body.present .hud-box { min-width: 330px; padding: 14px 18px; }
-  body.present .hud-phase { font-size: 19px; }
-  body.present .hud-grid { font-size: 17px; row-gap: 7px; }
-  body.present .scope { width: 520px; height: 196px; }
   body.no-scope .scope { display: none; }
-  body.present .legend-bar { font-size: 14px; }
-  body.present .cad-pill-btn, body.present .seg-btn { font-size: 15px; }
   @media (max-width: 760px) { .scope { display: none; } }
 
   /* ---------- Duyarlı ---------- */
@@ -650,7 +634,6 @@
       <a href="#simulasyon" aria-current="page">Simülasyon</a>
       <a href="#sonuclar">Sonuçlar</a>
       <a href="#galeri">3B Galeri</a>
-      <button id="btnPresent" class="present-btn" type="button" aria-pressed="false" title="P">Sunum modu</button>
       <button id="btnLang" class="lang-btn" type="button" aria-label="Dil / Language" title="Türkçe / English">EN</button>
     </nav>
   </header>
@@ -1218,7 +1201,6 @@
   // =========================================================================
   const I18N_STATIC = {
       "Simülasyon": "Simulation",
-      "Sunum modu": "Presentation",
       "Telemetri": "Telemetry",
       "Sonuçlar": "Results",
       "3B Galeri": "3D Gallery",
@@ -5087,8 +5069,7 @@
     const c = cv.getContext('2d');
     c.setTransform(dpr, 0, 0, dpr, 0, 0);
     c.clearRect(0, 0, W, H);
-    const big = document.body.classList.contains('present');
-    const fs = big ? 14 : 11;
+    const fs = 11;
     const sum = simResult.summary, fr = simResult.frames;
     const t = sample ? sample.tMs : 0;
     // Pencere: atış içindeysek iç balistik (ateşleme → çıkış + 1 ms), değilse tüm çevrim
@@ -5096,7 +5077,7 @@
     for (const e of simResult.shotEvents) if (t >= e.tIgnMs - 0.3) ev = e;
     const interior = ev && t <= ev.tExitMs + 1.0;
     const t0 = interior ? ev.tIgnMs - 0.1 : 0, t1 = interior ? ev.tExitMs + 1.0 : sum.totalMs;
-    const gw = big ? 240 : 168; // gösterge sütunu
+    const gw = 168; // gösterge sütunu
     const L = 34, R = W - gw - 8, T0 = fs + 14, B = H - fs - 10;
     c.font = `600 ${fs}px ${getComputedStyle(document.body).getPropertyValue('--font-sans')}`;
     c.fillStyle = '#a0aab5';
@@ -5108,7 +5089,7 @@
     const pick = interior ? [['P_MPa', sum.PmaxMPa * 1.05, '#f0c977'], ['vp_ms', sum.v0 * 1.08, '#7fa3e8']]
                           : [['xb_mm', Math.max(1, params.stroke) * 1.1, '#c9d1da'], ['Fmount_N', Math.max(1, sum.peakMountForce || 1) * 1.1, '#c07a3e']];
     for (const [key, vmax, col] of pick) {
-      c.strokeStyle = col; c.lineWidth = big ? 2.2 : 1.6; c.beginPath();
+      c.strokeStyle = col; c.lineWidth = 1.6; c.beginPath();
       let started = false, step = Math.max(1, Math.floor(fr.length / 1400));
       for (let i = 0; i < fr.length; i += step) {
         const f = fr[i]; if (f.tMs < t0 || f.tMs > t1) continue;
@@ -5132,7 +5113,7 @@
       const gy = T0 + (H - T0) * (i + 0.5) / 2 - 2;
       const r = Math.min(gr, (H - T0) / 4 - 4), ax = R + 14 + r, tx = ax + r + 10;
       const a0 = Math.PI * 0.75, a1 = Math.PI * 2.25, f = Math.max(0, Math.min(1, val / Math.max(1e-6, max)));
-      c.lineWidth = big ? 6 : 4; c.lineCap = 'round';
+      c.lineWidth = 4; c.lineCap = 'round';
       c.strokeStyle = 'rgba(160,170,181,.18)'; c.beginPath(); c.arc(ax, gy + 2, r, a0, a1); c.stroke();
       c.strokeStyle = col; c.beginPath(); c.arc(ax, gy + 2, r, a0, a0 + (a1 - a0) * f); c.stroke();
       c.lineCap = 'butt';
@@ -5142,14 +5123,6 @@
       c.fillStyle = '#a0aab5'; c.font = `500 ${fs}px ${getComputedStyle(document.body).getPropertyValue('--font-sans')}`;
       c.fillText(`${name} · ${unit}`, tx, gy + fs + 5);
     });
-  }
-
-  function setPresentation(on) {
-    document.body.classList.toggle('present', on);
-    const b = document.getElementById('btnPresent');
-    if (b) b.setAttribute('aria-pressed', on ? 'true' : 'false');
-    window.dispatchEvent(new Event('resize'));
-    if (document.getElementById('page-galeri').hidden) frameCamera();
   }
 
   function updateHudAndScrubber(sample) {
@@ -5177,7 +5150,7 @@
     const span = front - back;
     viewState.distance = gallery ? Math.max(7, span * 1.38) : Math.max(8.5, Math.min(21, span * 1.42));
     viewState.panX = (front + back) * 0.5 - g.L * 0.25 - (gallery ? 0 : span * 0.06);
-    viewState.panY = gallery ? -0.25 : (document.body.classList.contains('present') ? -0.15 : -0.45);
+    viewState.panY = gallery ? -0.25 : -0.45;
     if (gallery) { viewState.yaw = -0.62; viewState.pitch = 0.14; }
   }
 
@@ -5605,12 +5578,6 @@
     applyScope(localStorage.getItem('balistikcad-scope') !== '0');
     sb.addEventListener('click', () => { const on = document.body.classList.contains('no-scope'); applyScope(on); localStorage.setItem('balistikcad-scope', on ? '1' : '0'); if (on && simResult) renderScope(sampleFrameAtTime(simResult, viewState.simTimeMs || 0)); });
   }
-  document.getElementById('btnPresent').addEventListener('click', () => setPresentation(!document.body.classList.contains('present')));
-  document.addEventListener('keydown', (e) => {
-    if ((e.key === 'p' || e.key === 'P') && !e.ctrlKey && !e.metaKey && !e.altKey && !/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)) setPresentation(!document.body.classList.contains('present'));
-    if (e.key === 'Escape' && document.body.classList.contains('present')) setPresentation(false);
-  });
-  if (new URLSearchParams(location.search).get('present') === '1') setPresentation(true);
   window.addEventListener('resize', () => {
     if (!simResult) return;
     const sample = sampleFrameAtTime(simResult, viewState.simTimeMs);
