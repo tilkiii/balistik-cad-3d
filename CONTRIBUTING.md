@@ -65,10 +65,10 @@ PR açmadan önce aşağıdakileri kontrol et:
 - [ ] `index.html` dosyası Chrome **ve** Firefox'ta doğrudan (`file://`) açılıyor, konsolda hata yok.
 - [ ] **Otomatik Doğrulama:** Üst menüdeki `Test (T1–T10)` butonuna basıldığında tüm testler yeşil (**✓ TÜM KABUL TESTLERİ BAŞARILI (10/10 PASS)**) veriyor (veya DevTools konsolunda `runAllTests().allPass === true`).
 - [ ] 4 hazır profilin hepsi `Ateşle` ile çalışıyor; Tekli / 3'lü / Seri (6) ve Closed / Open modlarının hepsi deneniyor.
-- [ ] **T1:** $L$ arttıkça $v_0$ artıyor ve Parametre Tarama grafiğinde azalan marjinal getiri görünüyor.
+- [ ] **T1:** L arttıkça v<sub>0</sub> artıyor ve Parametre Tarama grafiğinde azalan marjinal getiri görünüyor.
 - [ ] **T2:** KPI panelindeki iş–enerji hatası %1'in altında.
 - [ ] **T3:** Fren verimi arttıkça toplam geri tepme itkisi ve tepe gövde kuvveti düşüyor, sürgü strokunu tamamlıyor.
-- [ ] **T4:** Open-Bolt tepe kuvveti Closed-Bolt'tan düşük; 5.56mm, $N_{pre}=110$ için Closed-Bolt cook-off uyarısı veriyor, Open-Bolt vermiyor.
+- [ ] **T4:** Open-Bolt tepe kuvveti Closed-Bolt'tan düşük; 5.56mm, N<sub>pre</sub>=110 için Closed-Bolt cook-off uyarısı veriyor, Open-Bolt vermiyor.
 - [ ] **T5:** Çoklu atışta her atış ayrı kovan fırlatıyor, RPM görünüyor.
 - [ ] **T6:** Tüm kaydırıcılar uç değerlerdeyken (min/max) `NaN`/`Infinity` yok, grafikler bozulmuyor.
 - [ ] **T10:** Sonuçlar sayfasındaki `Menzil kartı (CSV)` butonu 0–800 m arası 50 m aralıklı 17 satırlık CSV indiriyor; 100/300/500 m satırları dış balistik tablosuyla aynı, `NaN` yok (9mm'de satırlar merminin ulaştığı yerde biter).
