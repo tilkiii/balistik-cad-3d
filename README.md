@@ -1,224 +1,191 @@
-<div align="center">
+# BallistiScope v4
 
-# BallistiScope `v4`
+BallistiScope, iç ve dış balistiği, mekanizma hareketini ve ısınmayı tarayıcıda görselleştiren açık kaynaklı bir fizik simülatörüdür. Dört şematik profil için 3B görünümü, zaman serilerini ve sayısal sonuçları birlikte sunar.
 
-**Parametrik 3D İç/Dış Balistik, ISA Atmosfer Modeli, Yan Rüzgâr, Parametre Tarama, Termal Cook-Off ve Mekanizma Kinematik Simülatörü**
+[Simülatörü aç](https://tilkiii.github.io/ballistiscope/) · [Türkçe başlat](https://tilkiii.github.io/ballistiscope/?lang=tr)
 
-*Tarayıcıda çalışan, açık kaynaklı ve kaynakları gösterilmiş etkileşimli fizik simülasyonu*
+![Tav Çeliği temasında kesit, gaz basıncı ve hız eğrileri](docs/hero_cutaway.jpg)
 
-[Canlı demoyu aç](https://tilkiii.github.io/ballistiscope/)
+## Başlangıç
 
-<img src="docs/hero_cutaway.jpg" alt="BallistiScope Tav Çeliği temasıyla iç balistik evresinde 3B kesit ve telemetri" width="100%" />
+Çevrimdışı kullanım için [`index.html`](index.html) dosyasını kaydedip WebGL 1 destekleyen bir tarayıcıda açın. Kurulum, derleme veya harici kaynak gerekmez. İlk açılışta dil İngilizcedir. `TR` ve `EN` düğmeleriyle yaptığınız seçim tarayıcıda saklanır.
 
-</div>
+| Sayfa | Kullanım |
+|---|---|
+| Simülasyon · Simulation | Bir profil seçin. `Ateşle` ile oynatın veya zaman çubuğuyla bir anı inceleyin. `Telemetri`, eğrileri aynı zaman noktasında gösterir. |
+| Sonuçlar · Results | Basınç ve hızı zamana veya konuma göre inceleyin. Diğer sekmeler geri tepmeyi, açık ve kapalı sürgü karşılaştırmasını, dış balistiği ve parametre taramasını gösterir. |
+| 3B Galeri · 3D Gallery | Modeli döndürün. `İç yapıyı göster` ile dış görünüm ve kesit arasında geçiş yapın. |
 
-## Proje Hakkında
+Ayar paneli çıkış hızını, enerjiyi ve tepe basıncını gösterir. `?` düğmesi parametreyi açıklar. Değiştirilen ayarlar ve ilgili sekmeler bir noktayla işaretlenir. `Profili sıfırla` seçili profilin başlangıç değerlerini geri yükler.
 
-BallistiScope, bir atışın namlu içinden hedefe kadar olan fiziğini 3D kesit üzerinde gösteren bir simülatördür. Üç kişilik bir ekip geliştiriyor. Tek bir HTML dosyasından oluşur, kurulum istemez ve internetsiz çalışır.
+Telefonda modeli tek parmakla döndürün, iki parmakla yakınlaştırın. Sayfayı kaydırmak için 3B alanın dışında sürükleyin. `Anlık değerler` ölçümleri açar. Grafiklerde bir örneği okumak için fareyi veya parmağınızı eğri üzerinde gezdirin. Klavyeyle grafiğe odaklanıp sağ ve sol okları kullanabilirsiniz.
 
-Kullanılan denklemler ve kaynakları aşağıda yazılıdır. Varsayım olan veya doğrulanamayan değerler de ayrıca belirtilmiştir. Üretime yönelik ölçü veya çizim içermez.
+## Görünümler ve veriler
 
-Neleri gösterir:
+`Kesit` modelin içini açar. `Yan Kesit` kamerayı yandan bakacak şekilde konumlandırır. Profili yandan kesitte incelemek için iki denetimi birlikte kullanın. Etiketler, tel kafes ve termal görünüm ayrı ayrı açılabilir.
 
-- **İç Balistik & Gaz Basıncı:** Toplu-parametre termodinamik model (Noble-Abel durum denklemi, Vieille yanma yasası, Résal enerji denklemi); tepe basınç P<sub>max</sub> ve çıkış hızı v<sub>0</sub> girdi değil sonuçtur. P(x) ve P(t) basınç profilleri, Lagrange eksenel basınç gradyanı shader'ı ve gaz portu/piston darbesi.
-- **Namlu Ağız Freni & Geri Tepme Dinamiği:** Parametrik 2 veya 3 odacıklı 3D namlu ağız freni (η<sub>brake</sub> ∈ [0%, 60%]), yan gaz jetleri, Mach şok halkaları, genişleyen Fresnel basınç dalgası; fren gaz itkisi ve gövde kütle ataleti ile tepe gövde kuvvetinde (F<sub>peak</sub>) %29.5'e varan düşüş sağlanırken mekanizma tam çevrimi (strok) korunur.
-- **Çoklu Atış (Tekli / 3'lü Burst / 6'lı Seri) & Kovan Fırlatma:** Çevrimsel atış hızı (RPM), Open-Bolt / Closed-Bolt API geri tepme karşılaştırması, tetik/horoz/tırnak mekanizması ve her atışta parabolik 3D yörüngeyle dönerek fırlayan pirinç kovan.
-- **Termal görünüm ve cook-off analizi.** Toplu kütleli namlu ısı modeli: atış başına ısı girişi iç balistikteki barut enerjisine bağlı (Q = ε F C/(γ−1)), soğuma doğal taşınım (Churchill–Chu) + ışınım (εσ T<sup>4</sup>); ön atış sayısı N<sub>pre</sub> ve temposu ile yatak sıcaklığı. Closed-Bolt'ta yatakta bekleyen fişeğin tutuşma süresi nitroselüloz bozunma kinetiğiyle (Arrhenius, Semenov ısıl patlama) hesaplanır ve seçilen bekleme süresine göre kritik yatak sıcaklığı bulunur; Open-Bolt'ta yatak boş beklediği için cook-off riski yoktur.
-- **ISA Atmosfer Modeli & 3D Dış Balistik (0–800 m):** Yerel sıcaklık (T<sub>amb</sub> ∈ [−20, +50]°C, irtifa gradyanı ikinci kez uygulanmaz), bağıl nem (RH, CIPM-2007), irtifa (h<sub>alt</sub> ∈ [0, 4000] m), barometrik hava yoğunluğu ρ(h, T), sıcaklığa bağlı ses hızı a(T), ayarlanabilir sıfırlama mesafesi (R<sub>zero</sub> ∈ [50, 300] m, 4 adımlı sekant çözücü) ve Didion yan rüzgâr sapması (z(R)). Sürüklenme, standart G7/G1 Cd–Mach referans tabloları × form faktörü i ile hesaplanır (BC = m<sub>p</sub>/(i d<sup>2</sup>)).
-- **Spin Sapması & Coriolis:** Miller jiroskopik stabilite sayısı S<sub>g</sub> (yiv adımı, mermi boyu, hız ve hava yoğunluğu düzeltmeli), Litz ampirik spin sapması ve enlem/azimuta bağlı tam 3D Coriolis ivmesi −2Ω×v (yatay sapma ve doğu/batı Eötvös etkisi).
-- **Parametre Tarama Grafiği:** L ∈ [150, 750] mm namlu boyuna karşı çıkış hızı v<sub>0</sub>(L) ve kinetik enerji E<sub>k</sub>(L) eşzamanlı çift eksenli taraması (Sekme 6).
-- **Fiziksel Tabanlı Görselleştirme (v4):** Saf WebGL1 ile GGX/Smith PBR malzemeler (pirinç, bakır, kurşun, fosfatlı çelik, eloksal, polimer), ACES ton eşleme, 2048 px gölge haritası ve yumuşak (PCF) gölgeler. Fişekler açık CIP/SAAMI dış ölçülerinden (9×19, 5.56×45, 7.62×51) dönel profil olarak üretilir; kesitte kovan duvarı, barut, kapsül, bakır gömlek ve kurşun çekirdek görünür. Gövde, el kundağı ve ray kalibre ve namlu boyuyla birlikte yeniden üretilir.
-- **Namlu Ağzı Parçacık Sistemi:** Alev, gaz bulutu, duman ve şok dalgası iç balistik sonuçlarından sürülür. Mach diski uzaklığı x<sub>M</sub> ≈ 0.67 D√(P<sub>e</sub>/P<sub>a</sub>) (Ashkenas–Sherman), ikincil alev ağız gazı sıcaklığı T<sub>e</sub> ve yanmamış barut payıyla büyür; bu yüzden kısa namlu (yüksek P<sub>e</sub>) daha büyük alev verir. Şok kabuğu yerel ses hızıyla ilerler, duman yan rüzgârla sürüklenir.
-- **Telemetri:** Zaman çubuğuyla eşzamanlı osiloskop (iç balistikte P(t), v(t); çevrimde sürgü x(t), F(t)) ve iki gösterge.
-- **Tek Tuşla Otomatik Doğrulama Paneli (T1–T10):** Kabul kriterlerini (aşağıdaki tablo) tarayıcı içinde tek tıkla koşturan dinamik modal test paneli.
-
-## Ekran Görüntüleri (`v4`)
-
-Tav Çeliği teması saman sarısı, bronz, mor ve maviyi koyu çelik tonlarıyla birleştirir. Uygulama dış görünümle açılır. Kesit, etiketler ve telemetri ayrı ayrı açılabilir. Dört profilin gövdesi şematiktir. Metal, polimer ve kauçuk yüzeyler ışığı farklı yansıtır. Atış sırasında namlu parlaması yakındaki yüzeyleri aydınlatır.
-
-Ayar paneli çıkış hızını, enerjiyi ve tepe basıncı gösterir. Değiştirilen ayarların yanında ve ilgili sekmede bir nokta görünür. `?` düğmesi kısa açıklamayı açar. `Profili sıfırla` seçili profilin başlangıç değerlerini geri yükler. Uzman ayarları panelin altından açılır.
-
-Telefonda modeli tek parmakla döndürün, iki parmakla yakınlaştırın. Sayfayı kaydırmak için 3B alanın dışında sürükleyin. `Anlık değerler` düğmesi ölçümleri açar. Sonuçlar sayfasında grafiğin üzerinde fareyle veya parmakla gezerek en yakın örneği okuyabilirsiniz. Klavyeyle grafiğe odaklanıp sağ ve sol okları kullanabilirsiniz.
-
-Termal görünümde sıcaklık ölçeği her simülasyon için belirlenir ve oynatma boyunca sabit kalır. Renkler modelin şematik sıcaklık dağılımını gösterir. Gerçek bir termal kameradan veri alınmaz.
+Termal görünüm, modelin hesapladığı sıcaklıklardan üretilen şematik bir renk dağılımıdır. Renk ölçeği her simülasyon için belirlenir ve oynatma sırasında sabit kalır. Farklı çalıştırmaları karşılaştırırken ölçek uçlarındaki sıcaklıkları kontrol edin.
 
 <table>
   <tr>
     <td width="50%">
       <img src="docs/live_muzzle_blast.jpg" alt="Atış anında namlu parlaması ve telemetri" width="100%" />
-      <p align="center"><b>Namlu ağzı efektleri</b><br/><sub>Namlu parlaması, ışık yansıması ve eşzamanlı basınç ve hız eğrileri</sub></p>
+      <p align="center"><b>Namlu ağzı efektleri</b><br/><sub>Namlu parlamasıyla eşzamanlı basınç ve hız eğrileri</sub></p>
     </td>
     <td width="50%">
       <img src="docs/live_thermal.jpg" alt="120 atışlık ön serinin ardından termal kesit" width="100%" />
-      <p align="center"><b>Termal görünüm</b><br/><sub>Destek makinalı, 120 atışlık ön seriden sonra namlu sıcaklık dağılımı</sub></p>
+      <p align="center"><b>Termal görünüm</b><br/><sub>Destek profilinde 120 atışlık ön serinin ardından şematik sıcaklık dağılımı</sub></p>
     </td>
   </tr>
   <tr>
     <td colspan="2">
-      <img src="docs/live_gallery.jpg" alt="Galeri: uzun namlulu hassas atış profili" width="100%" />
-      <p align="center"><b>Galeri</b><br/><sub>Uzun namlulu profilin dış görünüşü ve ölçüm özeti</sub></p>
+      <img src="docs/live_gallery.jpg" alt="Uzun namlulu profilin galeri görünümü" width="100%" />
+      <p align="center"><b>Galeri</b><br/><sub>Uzun namlulu profilin dış görünüşü ve sonuç özeti</sub></p>
     </td>
   </tr>
 </table>
 
-## Sistem Mimarisi
+Sonuçlar sayfasında `CSV` zaman serisini, `Menzil kartı (CSV)` mesafeye göre örneklenmiş sonuçları indirir. Menzil kartı 0–800 m aralığında 50 m adımlarla oluşturulur. Yörünge daha erken sonlanırsa dosya son erişilen örnekle biter.
 
-```mermaid
-flowchart LR
-    A["Parametrik Girdiler<br/>(L, d, t_w, η_brake, barut, u₁₀₀, Δ, m_b, k, c, N_pre)<br/>+ Atmosfer (T_amb, h_alt, w_wind, R_zero)"] --> B["3D Prosedürel CAD Kernel<br/>(Yivli Namlu, Gaz Pistonu, Fren, Şarjör, 3D Yay)"]
-    A --> C["Çoklu Atış RK4 + ISA Atmosfer + 3D Yörünge Motoru<br/>(SI Birimleri, 4. Mertebe RK4, Sekant Sıfırlama)"]
-    B --> D["Native WebGL1 (3 GLSL Shader)<br/>(Studio PBR / FLIR Termal / Gaz ve Mach Etkileri)"]
-    C --> D
-    D --> E["3D→2D CAD Ölçü & Etiket Katmanı"]
-    C --> F["6 Sekmeli Senkronize 2D Grafikler & CSV<br/>(İç Balistik / Basınç-Yol / Geri Tepme / Termal / Dış Balistik / Parametre Tarama)"]
-    C --> G["Tek Tuşla Otomatik Doğrulama Paneli<br/>(T1–T10 Kabul Kriterleri)"]
+## Modelin kapsamı
+
+Hesaplar SI birimlerine dayanır. Arayüzde uzunluk için mm, basınç için MPa ve sıcaklık için °C de kullanılır. Hazır profiller karşılaştırma amaçlıdır. Bazı katsayılar kalibre edilmiş veya varsayılmıştır. Sonuçlar gerçek bir sistemin performansını ya da güvenlik sınırlarını belirlemek için kullanılamaz.
+
+3B sahne WebGL 1 ile, grafikler ve açıklamalar Canvas 2D ile çizilir. Kesitte bazı parçalar okunabilirlik için farklı ölçeklerde gösterilir. Modeller şematiktir. Uygulama imalat çizimi, STL veya STEP dosyası üretmez.
+
+| Bileşen | Yöntem | Gösterilen sonuç |
+|---|---|---|
+| İç balistik | Toplu parametreli termodinamik model ve dördüncü mertebeden Runge–Kutta yöntemi (RK4) | Basınç ve hız eğrileri |
+| Mekanizma | Kütle, yay ve sönüm modeli | Sürgü konumu ve gövde kuvveti |
+| Isı transferi | Toplu ısıl kapasite, taşınım ve ışınım | Namlu ve yatak sıcaklıkları, modelin ısıl tutuşma göstergesi |
+| Atmosfer ve dış balistik | İrtifaya bağlı basınç, nem düzeltmesi, G1/G7 sürüklenme tabloları ve üç boyutlu yörünge hesabı | Hız, enerji, düşüş ve yanal sapma |
+
+<details>
+<summary>Denklemler, varsayımlar ve kaynaklar</summary>
+
+### İç balistik
+
+Model, Corner (1950), AMCP 706-150 ve STANAG 4367’deki toplu parametre yaklaşımını temel alır.
+
+```text
+P (V_0 + A x − (C/ρ_b)(1−ψ) − η C ψ) = (1−ε) F C ψ − (γ−1) · ½ φ m_p v²
+V_0 = C/Δ
+
+df/dt = u_100 · (P/100 MPa)^n
+ψ = (1+θ) f − θ f²
+φ m_p dv/dt = A P
+φ = 1 + 0.05 + C/(3 m_p)
+```
+C barut kütlesi, ψ yanmış kesir, F barut kuvveti, η kovolüm, ε = 0.135 ısı kaybı payı, n = 0.8 (AMCP 706-150). Kama basıncı P<sub>kama</sub> = P (1 + C/(2m<sub>p</sub>))/(1 + C/(3m<sub>p</sub>)) (Lagrange gradyanı). Modelde taban basıncı 30 MPa’yı aşınca hareket başlar. İç balistikte RK4 zaman adımı 0.25 μs’dir.
+
+Kirshenbaum ve arkadaşlarının kapalı kap verilerine göre (1983, ARLCD-TR-83005) tek bazlı M6 sınıfı F = 927 J/g, η = 1.071 cm³/g, γ = 1.260 alınır. Çift bazlı JA2 sınıfı F = 1140 J/g, η = 0.996 cm³/g, γ = 1.225 alınır. Her profilin u<sub>100</sub> değeri, profil için seçilen tepe basıncına göre kalibre edilmiştir. Bu nedenle tepe basıncının referans değere yakınlığı bağımsız doğrulama sağlamaz. Δ (yükleme yoğunluğu) sınıf düzeyindedir. Gerçek fişek dolum tarifi içermez.
+
+### Namlu ısınması
+
+```text
+m c_p dT/dt = Q ṅ − h(T) A_dış(T − T_∞) − ε_r σ A_dış(T⁴ − T_∞⁴) − h_iç A_iç (T − T_∞)
+Q = 0.135 F C/(γ − 1)
+```
+h(T) yatay silindir için Churchill–Chu doğal taşınım bağıntısından hesaplanır. Oksitli çelik yüzey için ε<sub>r</sub> = 0.8 varsayılır. Çelik ρ = 7801 kg/m³, c<sub>p</sub> = 480.3 J/(kg·K) ve namlu içi doğal taşınım h<sub>iç</sub> = 11.35 W/(m²K) Mărmureanu ve ark. 2024 (Defence Science Journal 74(1)) çalışmasından alınmıştır. h<sub>iç</sub> yalnızca açık sürgüde uygulanır. Yatak sıcaklığı T<sub>yatak</sub> = T<sub>∞</sub> + 1.65 (T − T<sub>∞</sub>) (boğaz yoğunlaşması).
+
+### Cook-off (yatakta bekleyen fişek, Semenov ısıl patlaması)
+
+```text
+dT_f/dt = (T_yatak − T_f)/τ_k + (Q/c_p) k(T_f) (1−α)
+dα/dt = k(T_f)(1−α)
+k(T) = A T^m e^(−E/(RT))
+```
+Nitroselüloz kinetiği ln A = 35, m = −2, E/R = 15400 K (Hobbs ve ark., Sandia SAND2022-13247C, HMX bileşimindeki NC için verilmiş, burada temsili olarak kullanılır), Q = F/(γ−1), c<sub>p</sub> = 1200 J/(kg·K). Fişek–yatak ısıl zaman sabiti τ<sub>k</sub> = 15 s varsayımdır. Fişek, T<sub>f</sub> yatak sıcaklığını 50 K aşınca tutuşmuş sayılır. Seçilen bekleme süresinde tutuşmaya yol açan en düşük yatak sıcaklığı "kritik sıcaklık" olarak gösterilir.
+
+### Namlu ağız freni ve geri tepme
+
+```text
+I_gaz = ½ C v_0 + (1 − η_brake) I_ağız
+I_ağız = ∫ (ṁ a* + (p* − p_∞) A) dt
+I_toplam = m_p v_0 + I_gaz
+m_b ẍ_b + c ẋ_b + k x_b + F_pre = F_drive(t) − F_stop
+```
+Gazın geri tepmeye katkısı iç balistikten hesaplanır. Namlu içindeki gaz momentumu ½ C v<sub>0</sub> ve mermi çıktıktan sonra namludaki gazın ağızdan boğulmuş akış (choked flow) varsayımıyla boşalmasının itkisi I<sub>ağız</sub> (R = F/T<sub>v</sub>) bu katkıyı oluşturur. Fren yalnızca bu ard etkiyi saptırır.
+
+### Atmosfer ve üç boyutlu dış balistik
+
+```text
+T_k = T_amb + 273.15 (yerel sıcaklık girdisi)
+P = P_0 · (1 − 0.0065 h_alt/288.15)^5.2561
+ρ_kuru = P/(287.058 T_k)
 ```
 
-## Fiziksel Modelleme Özeti
+Nem düzeltmesi için [Picard ve ark. (2008), CIPM-2007](https://www.nist.gov/system/files/documents/calibrations/CIPM-2007.pdf) bağıntısı kullanılır. Kuru hava yoğunluğu, ρ<sub>CIPM</sub>(RH) / ρ<sub>CIPM</sub>(0) oranıyla çarpılır. Ses hızı, nemli karışımın mol kütlesi ve özgül ısı oranıyla hesaplanır.
 
-- **İç Balistik — Toplu-Parametre Termodinamik Model (Corner 1950; AMCP 706-150; STANAG 4367 yaklaşımı):**
-  ```text
-  P (V_0 + A x − (C/ρ_b)(1−ψ) − η C ψ) = (1−ε) F C ψ − (γ−1) · ½ φ m_p v²
-  V_0 = C/Δ
-  ```
-  ```text
-  df/dt = u_100 · (P/100 MPa)^n
-  ψ = (1+θ) f − θ f²
-  φ m_p dv/dt = A P
-  φ = 1 + 0.05 + C/(3 m_p)
-  ```
-  C barut kütlesi, ψ yanmış kesir, F barut kuvveti, η kovolüm, ε = 0.135 ısı kaybı payı, n = 0.8 (AMCP 706-150). Kama basıncı P<sub>kama</sub> = P (1 + C/(2m<sub>p</sub>))/(1 + C/(3m<sub>p</sub>)) (Lagrange gradyanı); mermi taban basıncı 30 MPa'yı geçince harekete başlar. RK4, Δt = 0.25 μs.
-  Barut sınıfları (kapalı kap termokimyası, Kirshenbaum ve ark. 1983, ARLCD-TR-83005): tek bazlı M6 sınıfı F = 927 J/g, η = 1.071 cm³/g, γ = 1.260; çift bazlı JA2 sınıfı F = 1140 J/g, η = 0.996 cm³/g, γ = 1.225. Küçük silah barutları için açık yanma hızı verisi bulunamadığından her profilin u<sub>100</sub> değeri, kalibrenin yaygın kabul gören tepe basıncına (9mm 235, 5.56 380, 7.62 415–425 MPa) kalibre edilmiştir; Δ (yükleme yoğunluğu) sınıf düzeyindedir. Gerçek fişek dolum tarifi içermez.
-- **Namlu Isınması (toplu kütle, h·A):**
-  ```text
-  m c_p dT/dt = Q ṅ − h(T) A_dış(T − T_∞) − ε_r σ A_dış(T⁴ − T_∞⁴) − h_iç A_iç (T − T_∞)
-  Q = 0.135 F C/(γ − 1)
-  ```
-  h(T) yatay silindir için Churchill–Chu doğal taşınım bağıntısından, ε<sub>r</sub> = 0.8 (oksitli çelik, varsayım). Çelik ρ = 7801 kg/m³, c<sub>p</sub> = 480.3 J/(kg·K) ve namlu içi doğal taşınım h<sub>iç</sub> = 11.35 W/(m²K) Mărmureanu ve ark. 2024 (Defence Science Journal 74(1)) ölçümlerinden; h<sub>iç</sub> yalnızca açık sürgüde uygulanır. Yatak sıcaklığı T<sub>yatak</sub> = T<sub>∞</sub> + 1.65 (T − T<sub>∞</sub>) (boğaz yoğunlaşması).
-- **Cook-off (yatakta bekleyen fişek, Semenov ısıl patlaması):**
-  ```text
-  dT_f/dt = (T_yatak − T_f)/τ_k + (Q/c_p) k(T_f) (1−α)
-  dα/dt = k(T_f)(1−α)
-  k(T) = A T^m e^(−E/(RT))
-  ```
-  Nitroselüloz kinetiği ln A = 35, m = −2, E/R = 15400 K (Hobbs ve ark., Sandia SAND2022-13247C; HMX bileşimindeki NC için verilmiş, burada temsili olarak kullanılır), Q = F/(γ−1), c<sub>p</sub> = 1200 J/(kg·K). Fişek–yatak ısıl zaman sabiti τ<sub>k</sub> = 15 s varsayımdır. Fişek, T<sub>f</sub> yatak sıcaklığını 50 K aşınca tutuşmuş sayılır; seçilen bekleme süresinde tutuşmaya yol açan en düşük yatak sıcaklığı "kritik sıcaklık" olarak gösterilir.
-- **Namlu Ağız Freni & Geri Tepme Dinamiği:**
-  ```text
-  I_gaz = ½ C v_0 + (1 − η_brake) I_ağız
-  I_ağız = ∫ (ṁ a* + (p* − p_∞) A) dt
-  I_toplam = m_p v_0 + I_gaz
-  m_b ẍ_b + c ẋ_b + k x_b + F_pre = F_drive(t) − F_stop
-  ```
-  Gazın geri tepme katkısı sabit bir katsayı yerine iç balistikten hesaplanır: namlu içindeki gaz momentumu ½ C v<sub>0</sub> ve mermi çıktıktan sonra namludaki gazın ağızdan sesli (choked) akışla izantropik boşalmasının itkisi I<sub>ağız</sub> (başlangıç durumu: ağız basıncı ve Noble-Abel ile bulunan gaz sıcaklığı, R = F/T<sub>v</sub>). Fren yalnızca bu ard etkiyi saptırır. Ortaya çıkan gaz hız katsayısı β = I<sub>gaz</sub>/(C v<sub>0</sub>) frensiz durumda 9mm için 3.03, tüfek profilleri için 1.79–1.83'tür; bu, geri tepme hesaplarında yaygın kullanılan efektif gaz hızı kabulleriyle (tabanca ≈ 1200 m/s, tüfek ≈ 1430 m/s) aynı mertebededir (model: 1160 m/s ve 1490–1620 m/s).
-- **Uluslararası Standart Atmosfer (ISA) & Didion 3D Dış Balistik:**
-  ```text
-  T_k = T_amb + 273.15 (yerel ölçüm)
-  P = P_0 · (1 − 0.0065 h_alt/288.15)^5.2561
-  ρ = P/(287.058 T_k)
-  a = √(1.40 · 287.058 T_k)
-  ```
-  Nem: CIPM-2007 nemli hava yoğunluğu formülü (Picard ve ark. 2008, *Metrologia* 45:149; doygun buhar basıncı, artırma faktörü, sıkıştırılabilirlik Z) kuru ISA yoğunluğuna oran olarak uygulanır: ρ = ρ<sub>kuru</sub> ρ<sub>CIPM</sub>(RH)/ρ<sub>CIPM</sub>(0). Ses hızı nemli karışımın mol kütlesi ve γ'sıyla hesaplanır. Profiller %50 nemle başlar; 30 °C doygun havada yoğunluk %1.6 düşer.
-  **Geçerlilik sınırı:** CIPM-2007 formülü 15–27 °C ve 600–1100 hPa için önerilir. Uygulama −20…+50 °C aralığına izin verdiğinden bu sıcaklık aralığının dışındaki nem düzeltmesi bir ekstrapolasyondur. Basınç, irtifadan standart atmosferle hesaplanır; o günün hava durumuna bağlı basınç değişimi modele girmez.
-  ```text
-  dv/dt = g − [ρ C_d(M) A/(2 m_p)] · |v − w| · (v − w)
-  C_d(M) = i · C_d,G7/G1(M)
-  ```
-  G7 (84 nokta) ve G1 (79 nokta) tabloları BRL kökenli standart referans verileridir; açık kaynak py-ballisticcalc `drag_tables.py` dosyasından alınmıştır. Profillerin G7 form faktörleri, açık erişimli serbest uçuş (spark range) ölçümlerinden hesaplanmıştır: süpersonik ölçüm noktalarında i = C<sub>D0</sub>/C<sub>d,G7</sub>(M) ortalaması alınmış ve raporun referans çapı (mermi çapı) uygulamanın kalibre girdisine ölçeklenmiştir (i<sub>kod</sub> = i · (d<sub>ref</sub>/d)<sup>2</sup>).
+CIPM-2007 için önerilen aralık 15–27 °C ve 600–1100 hPa’dır. Uygulamadaki −20 ile +50 °C arasındaki seçeneklerin bir bölümü bu aralığın dışındadır. Bu koşullarda nem düzeltmesi bir ekstrapolasyondur. Basınç irtifadan hesaplanır. Günlük meteorolojik basınç değişimleri modele girmez.
+
+```text
+dv/dt = g − [ρ C_d(M) A/(2 m_p)] · |v − w| · (v − w)
+C_d(M) = i · C_d,G7/G1(M)
+```
+G7 (84 nokta) ve G1 (79 nokta) tabloları BRL kökenli standart referans verileridir. Açık kaynaklı py-ballisticcalc `drag_tables.py` dosyasından alınmıştır. Profillerin G7 form faktörleri için kullanılan ölçüm kaynakları ve örneklerin nasıl seçildiği aşağıdaki tabloda gösterilmiştir.
 
 | Profil | Model | i | Kaynak (açık erişim) |
 |---|---|---:|---|
-| 5.56mm (4.0 g) | G7 | 1.21 | Silton & Howell, ARL-TR-5182 (2010), M855, Tablo 8 (C<sub>X0</sub>, M 1.18–2.62) |
-| 7.62mm (9.7 g) | G7 | 1.28 | AD0815788, M80 top mermi, Tablo II (C<sub>D</sub>, M 1.30–2.77, medyan) |
-| 7.62mm (11.3 g) | G7 | 1.16 | McCoy, BRL-MR-3733 (1988), M118, Tablo 2 (alt zarf, M 1.40–2.18) |
-| 9mm (8.0 g) | G1 | 0.94 | Doğrulanmamış temsili değer (açık ölçüm bulunamadı) |
+| 5.56 mm (4.0 g) | G7 | 1.21 | Silton & Howell, ARL-TR-5182 (2010), M855, Tablo 8 (C<sub>X0</sub>, M 1.18–2.62) |
+| 7.62 mm (9.7 g) | G7 | 1.28 | AD0815788, M80 mermisi, Tablo II (C<sub>D</sub>, M 1.30–2.77, medyan) |
+| 7.62 mm (11.3 g) | G7 | 1.16 | McCoy, BRL-MR-3733 (1988), M118, Tablo 2 (alt zarf, M 1.40–2.18) |
+| 9 mm (8.0 g) | G1 | 0.94 | Doğrulanmamış temsili değer (açık ölçüm bulunamadı) |
 
-M118 ve M852 tablolarındaki C<sub>D</sub> ölçülen sapma açısını (yaw) da içerdiği için bu değerler hafif yukarı yönlü olabilir.
+M118 ölçümlerinde yönelim açısının sürüklenmeye katkısı, tahmin edilen form faktörünü etkileyebilir.
 
-- **Spin sapması ve Coriolis:**
-  ```text
-  S_g = [30·m/(t² d³ l (1+l²))] · (v/2800)^(1/3) · [(T_F + 460)/519] · (29.92/P_inHg)
-  z_spin = 1.25 (S_g + 1.2) t_uçuş^1.83 [in]
-  a_Cor = −2 Ω×v
-  ```
-  (m grain, d inç, t ve l kalibre; Miller 2005 ve Litz 2009 ampirik bağıntıları.) Yiv adımları (5.56: 178 mm/tur; 7.62: 305 mm/tur) ve mermi boyları sınıf düzeyindedir; 5.56 mermi boyu (23.1 mm) ARL-TR-5182'den alınmıştır. Litz bağıntısı tüfek mermileri için türetildiğinden 9mm profilinde spin sapması kapalıdır. Ω = 7.292×10<sup>−5</sup> rad/s; eksenler x atış yönü, y yukarı, z sağ.
-
-## Kabul Testleri (T1–T10)
-
-`Test (T1–T10)` düğmesi veya tarayıcı konsolunda `runAllTests()` aşağıdaki kriterleri koşturur:
-
-| Test | Senaryo | Kabul kriteri |
-|---|---|---|
-| **T1** | Namlu boyu etkisi | L arttıkça v<sub>0</sub> monoton artar, Δv<sub>0</sub>/ΔL azalır. |
-| **T2** | İş–enerji tutarlılığı | ∫<sub>0</sub><sup>L</sup> A P dx ile ½ φ m<sub>p</sub> v<sub>0</sub><sup>2</sup> arası bağıl hata &lt; %1. |
-| **T3** | Namlu ağız freni | Fren %0 → %50: I<sub>toplam</sub> %5'ten, F<sub>peak</sub> %15'ten fazla düşer; strok ≥ %95. |
-| **T4** | Open vs Closed & cook-off | Closed tetik gecikmesi daha kısa; 5.56mm, N<sub>pre</sub> = 110 (120 atış/dk) + 6 atışta Closed yatak kritik sıcaklığı aşar ve fişek bekleme süresi (60 s) içinde tutuşur; Open'da yatak boş olduğundan risk yok ve T<sub>open</sub> ≤ T<sub>closed</sub>. |
-| **T5** | Çoklu atış | 6 atış kesintisiz çevrim, RPM 400–1800 arası. |
-| **T6** | Uç değer kararlılığı | Min/max parametrelerde `NaN`/`Infinity` yok. |
-| **T7** | Atmosfer & yan rüzgâr | ρ(0 m, 15°C) = 1.2250 ± 0.0005, ρ(4000 m, −11°C) = 0.8191 ± 0.001 kg/m³; irtifa ↑ ⇒ süpersonik menzil ↑; rüzgâr ↑ ⇒ yan sapma monoton ↑; 30 °C, %100 nemde yoğunluk %1.2–2.0 düşer ve ses hızı artar. |
-| **T8** | Sıfırlama doğruluğu | R<sub>zero</sub> = 50/100/200/300 m'de \|y(R<sub>zero</sub>)\| &lt; 0.5 mm. |
-| **T9** | Spin sapması & Coriolis | 5.56 için 1.3 &lt; S<sub>g</sub> &lt; 3, spin sapması sağa ve monoton; Coriolis kuzey yarıkürede sağa, güneyde sola; doğuya atış batıya göre daha yüksek. |
-| **T10** | Menzil kartı (CSV) | 5.56 için 0–800 m arası 50 m aralıklı 17 satır, tüm değerler sonlu; hız ve enerji kesin azalır, uçuş süresi kesin artar; 100/300/500 m satırları dış balistik tablosuyla birebir aynı (aynı RK4 adımı); CSV 1 başlık + 17 satır. |
-
-## Doğrulanmış Profil Sonuçları (RK4 Çıktıları)
-
-Tüm profillerde iş–enerji tutarlılığı bağıl hatası &lt; %0.001 ve tüm uç değerlerde sıfır `NaN`/`Infinity` olarak doğrulanmıştır:
-
-| Hazır Profil | Mod & Fren | P<sub>max</sub> (hesaplanan) | v<sub>0</sub> | E<sub>k</sub> | RPM | Closed F<sub>peak</sub> | Open F<sub>peak</sub> (API) | 300 m Düşüş | 300 m Yan Sapma (4 m/s + spin + Coriolis, φ=40°, kuzey) | Süpersonik Menzil |
-|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| **1. Kompakt Hafif (9mm)** | 3'lü · %15 Fren | 235 MPa | 383 m/s | 586 J | 1033 | 576 N | 560 N (**−%2.8**) | −340.8 cm | 101.4 cm | 46 m |
-| **2. Standart Piyade (5.56mm)** | Tekli · %35 Fren | 381 MPa | 886 m/s | 1572 J | 645 | 1202 N | 1179 N (**−%1.9**) | −53.2 cm | 32.0 cm | 648 m |
-| **3. Ağır Destek (7.62mm)** | 6'lı Seri · %40 Fren | 416 MPa | 852 m/s | 3517 J | 1019 | 1479 N | 1438 N (**−%2.7**) | −54.3 cm | 27.1 cm | 750 m |
-| **4. Hassas Uzun Namlu (7.62mm)** | Tekli · %50 Fren | 423 MPa | 830 m/s | 3893 J | 593 | 1372 N | 1343 N (**−%2.1**) | −53.5 cm | 21.5 cm | 805 m |
-
-*T3 Namlu Ağız Freni Doğrulaması (5.56mm Standart Piyade):*
-- Fren Yok (%0 Fren): F<sub>peak</sub> = 1515 N, I<sub>toplam</sub> = 6.226 N·s
-- %35 Fren (Varsayılan): F<sub>peak</sub> = 1202 N (−%20.7), I<sub>toplam</sub> = 5.544 N·s (−%11.0)
-- %50 Fren (3-Odacık): F<sub>peak</sub> = 1068 N (−%29.5), I<sub>toplam</sub> = 5.252 N·s (−%15.6), Strok tamamlama: %105 (strok kesintisi yok).
-
-*Termal Cook-Off Doğrulaması (5.56mm, N<sub>pre</sub> = 110 ön atış, 120 atış/dk + 6'lı seri, ortam 15 °C):* atış başına namluya 795 J ısı girer (+1.46 K/atış). 60 s bekleme için kritik yatak sıcaklığı **240 °C** (uzun beklemede Semenov sınırı ≈ 218 °C). **Closed-Bolt** yatağı **288 °C**'ye ulaşır; yatakta kalan fişek yaklaşık **33 s** içinde tutuşur. Soğuk namludan bu tempoda eşiğe **96 atışta** ulaşılır. **Open-Bolt** yatağı aynı ısıyı alır (**287 °C**; namlu içi hava akışı h<sub>iç</sub> = 11.35 W/m²K yalnızca ~1 °C soğutur) ama atışlar arasında yatakta fişek beklemediği için cook-off riski yoktur.
-
-## Hızlı Başlangıç
-
-Kurulum, derleme veya internet bağlantısı gerektirmez:
-
-1. Depoyu klonlayın veya ZIP olarak indirin.
-2. [`index.html`](index.html) dosyasını Chrome, Edge, Firefox veya Safari ile doğrudan açın.
-3. Kabul testlerini çalıştırmak için Sonuçlar sayfasında `Test (T1–T10)` düğmesine basın.
-4. Profil, mekanizma (Closed-Bolt / Open-Bolt) ve atış modunu (Tekli / 3'lü / Seri 6) seçip Ateşle butonuna tıklayın.
-5. Ayar panelinden Atmosfer & Dış Balistik (T<sub>amb</sub>, h<sub>alt</sub>, w<sub>wind</sub>, R<sub>zero</sub>) ile İç Balistik (barut sınıfı, yanma hızı, yükleme yoğunluğu) ve Namlu Ağız Freni ayarlarını değiştirerek grafikleri ve 3D kesiti inceleyin.
-6. Grafik alanından Parametre Tarama sekmesine geçerek namlu boyu L ∈ [150, 750] mm değişiminin çıkış hızı ve enerjisine etkisini tek ekranda analiz edin.
-7. Sonuçlar sayfasındaki Menzil kartı (CSV) butonuyla 0–800 m arası her 50 m için uçuş süresi, hız, Mach, enerji, düşüş, yan sapma, spin sapması ve açısal düzeltmeleri (`elev_corr_mrad`, `wind_corr_mrad`) içeren CSV'yi indirin. Düzeltme −(sapma<sub>cm</sub> · 10)/R<sub>m</sub> ile hesaplanır, yani işareti sapmanın tersidir: pozitif değer yukarı/sağa, negatif değer aşağı/sola düzeltme demektir (ör. 500 m'de −50 cm düşüş → +1.0 mrad yukarı). Mermi 800 m'ye ulaşamazsa (ör. 9mm) satırlar ulaşabildiği mesafede biter.
-8. Arayüz dili: üst menüdeki EN / TR düğmesi Türkçe ile İngilizce arasında geçiş yapar. Uygulama ilk açılışta İngilizcedir; seçim tarayıcıda saklanır. Bağlantıyla dil seçmek için `index.html?lang=en` veya `?lang=tr` kullanılabilir. CSV'deki faz adları da seçili dilde yazılır.
-
-## Ekip
-
-| | GitHub | Katkılarından bazıları |
-|---|---|---|
-| **Mucteba Özdemir** | [@tilkiii](https://github.com/tilkiii) | Simülatörün geliştirilmesi, fizik modelleri, 3D görselleştirme ve arayüz |
-| **Özgür Deniz Akgün** | [@ozgurdenizakgun](https://github.com/ozgurdenizakgun) | Menzil kartı (CSV), T10 testi ve dokümantasyon |
-| **Elmas İlksen Eldeş** | [@eelmasilkseneldes](https://github.com/eelmasilkseneldes) | İngilizce grafik ve tablo çevirileri, dile göre sayfa başlığı |
-
-## Depo Yapısı
+### Spin sapması ve Coriolis
 
 ```text
-ballistiscope/
-├── README.md                     # Proje dokümantasyonu, ekran görüntüleri ve doğrulama tablosu
-├── CONTRIBUTING.md               # Katkı rehberi (kurallar, doğrulama kontrol listesi)
-├── LICENSE                       # MIT lisansı
-├── LICENSES/                     # Üçüncü taraf lisans metinleri (LGPL-3.0, GPL-3.0)
-├── .github/                      # Issue ve PR şablonları
-├── index.html                    # Tek dosya 3D WebGL simülatör (v4)
-└── docs/
-    ├── hero_cutaway.jpg          # Simülasyon ekranı: iç balistik yanma ve 3D kesit
-    ├── live_muzzle_blast.jpg     # Namlu freni ve şok dalgası
-    ├── live_thermal.jpg          # Termal görünüm, ön seriden sonra
-    └── live_gallery.jpg          # Galeri: dış görünüş
+S_g = [30·m/(t² d³ l (1+l²))] · (v/2800)^(1/3) · [(T_F + 460)/519] · (29.92/P_inHg)
+z_spin = 1.25 (S_g + 1.2) t_uçuş^1.83 [in]
+a_Cor = −2 Ω×v
 ```
+(Miller 2005 ve Litz 2009 bağıntılarında kütle grain, çap inç, t ve l kalibre cinsinden ifade edilir.) Yiv adımları (5.56 mm için 178 mm/tur, 7.62 mm için 305 mm/tur) ve mermi boyları sınıf düzeyindedir. 5.56 mm profilindeki mermi boyu (23.1 mm) ARL-TR-5182'den alınmıştır. Litz bağıntısı tüfek mermileri için türetildiğinden 9 mm profilinde spin sapması kapalıdır. Ω = 7.292×10<sup>−5</sup> rad/s. Eksenler x atış yönü, y yukarı, z sağ.
+
+</details>
+
+## Örnek simülasyon sonuçları
+
+Aşağıdaki değerler her profilin başlangıç ayarlarıyla hesaplanmış ve ekrandaki hassasiyete yuvarlanmıştır. İş–enerji hesabındaki bağıl fark dört profilde de %0,001’in altındadır. Bu fark, model içindeki iki hesap arasındaki tutarlılığı ifade eder. Gerçek bir sistemin ölçüm hatasını göstermez.
+
+| Profil | Sürgü | Atış sayısı | Tepe basıncı (MPa) | Çıkış hızı (m/s) | Enerji (J) |
+|---|---|---:|---:|---:|---:|
+| Kompakt | Açık | 3 | 235 | 383 | 586 |
+| Piyade tüfeği | Kapalı | 1 | 381 | 886 | 1572 |
+| Destek makinalı | Açık | 6 | 416 | 852 | 3517 |
+| Uzun namlu hassas | Kapalı | 1 | 423 | 830 | 3893 |
+
+Bir satırı yeniden üretmek için Simülasyon sayfasında ilgili profili seçin, `Profili sıfırla` düğmesine basın ve ayar panelindeki üç değeri karşılaştırın.
+
+## Kabul testleri
+
+Sonuçlar sayfasındaki `Test (T1–T10)` düğmesi on senaryoyu çalıştırır. Aynı sonuçlara tarayıcı konsolundan da erişebilirsiniz.
+
+```js
+const report = window.runAllTests()
+console.table(report.results)
+```
+
+`report.allPass` yalnızca bütün senaryoların kabul koşulları sağlandığında `true` döndürür. Testler yazılımın tanımlı davranışlarını sınar. Deneysel geçerliliği değerlendirmek için bağımsız ölçümler ve belirsizlik analizi gerekir.
+
+| Test | Kontrol edilen davranış |
+|---|---|
+| T1 | Örneklenen dört namlu boyunda hız artar. İlk aralıktaki eğim son aralıktakinden büyüktür. |
+| T2 | Basınçtan hesaplanan iş ile modelin kinetik enerji terimi arasındaki bağıl fark %1’in altındadır. |
+| T3 | İki fren ayarı karşılaştırıldığında toplam itki ve tepe kuvveti için tanımlanmış düşüş eşikleri ile asgari strok koşulu sağlanır. |
+| T4 | Açık ve kapalı sürgü senaryolarında gecikme, sıcaklık ve modelin tutuşma göstergesi karşılaştırılır. |
+| T5 | Altı atış olayı kaydedilir ve hesaplanan çevrim hızı test aralığında kalır. |
+| T6 | İki uç parametre birleşiminde seçili mekanik ve yörünge çıktılarında sayısal hata aranır. |
+| T7 | İki referans hava yoğunluğu, nemin etkisi, süpersonik uçuş mesafesi ve yan rüzgârla sapmanın değişimi kontrol edilir. |
+| T8 | Dört sıfırlama mesafesindeki en büyük mutlak düşey hata 0,5 mm’nin altındadır. |
+| T9 | Dönmeden kaynaklanan sapmanın yönü ve artışı ile Coriolis etkisinin enleme ve yöne göre değişimi sınanır. |
+| T10 | Referans profilin menzil kartında 17 veri satırı bulunur. Seçili mesafelerdeki sonuçlar tabloyla eşleşir. Hız, enerji ve uçuş süresinin değişimi ile CSV yapısı kontrol edilir. |
+
+Uygulamanın kod yapısı ve değişikliklerin nasıl sınanacağı [katkı rehberinde](CONTRIBUTING.md) açıklanır.
 
 ## Lisans
 
 Projenin kendi kodu [MIT lisansı](LICENSE) ile yayımlanır.
 
-**Üçüncü taraf veri:** `index.html` içindeki G1 ve G7 standart sürüklenme tabloları [py-ballisticcalc](https://github.com/o-murphy/py-ballisticcalc) projesinin `drag_tables.py` dosyasından alınmıştır (Copyright © 2023 Yaroshenko Dmytro). Yalnızca biçimleri JavaScript dizisine çevrilmiştir. O proje [LGPL-3.0](LICENSES/LGPL-3.0.txt) lisanslıdır (dayandığı [GPL-3.0](LICENSES/GPL-3.0.txt) metniyle birlikte) ve bu tablolar MIT lisansının kapsamında değildir.
-
-> **Kapsam Uyarısı:** Bu proje iç/dış balistik, gaz dinamiği, ısı transferi ve mekanizma kinematiğini görselleştirmek için geliştirilmiş şematik bir simülasyon aracıdır; gerçek üretim ölçüsü veya imalat dosyası içermez.
+G1 ve G7 sürüklenme tabloları [py-ballisticcalc](https://github.com/o-murphy/py-ballisticcalc) projesindeki `drag_tables.py` dosyasından JavaScript dizilerine dönüştürülmüştür (Copyright © 2023 Yaroshenko Dmytro). Tabloların [LGPL-3.0](LICENSES/LGPL-3.0.txt) lisansı korunur. İlgili [GPL-3.0](LICENSES/GPL-3.0.txt) metni de depoda yer alır.
