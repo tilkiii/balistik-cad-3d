@@ -4,7 +4,7 @@
 
 **Parametrik 3D İç/Dış Balistik, ISA Atmosfer Modeli, Yan Rüzgâr, Parametre Tarama, Termal Cook-Off ve Mekanizma Kinematik Simülatörü**
 
-*Açık kaynak fizik simülasyonu — portfolyo projesi*
+*Tarayıcıda çalışan, açık kaynaklı ve kaynakları gösterilmiş etkileşimli fizik simülasyonu*
 
 ![Platform](https://img.shields.io/badge/Platform-HTML5%20%7C%20WebGL1%20GLSL%20%7C%20Canvas%202D-0f172a?style=flat-square&logo=webgl&logoColor=38bdf8)
 [![Canlı Demo](https://img.shields.io/badge/Canl%C4%B1%20Demo-tilkiii.github.io%2Fbalistik--cad--3d-0284c7?style=flat-square&logo=githubpages&logoColor=white)](https://tilkiii.github.io/balistik-cad-3d/)
@@ -22,11 +22,11 @@
 
 ## Proje Hakkında
 
-**BalistikCAD 3D v4**, **sıfır harici bağımlılıkla** doğrudan tarayıcıda çevrimdışı çalışan SolidWorks/ANSYS tarzı etkileşimli bir 3D mühendislik CAD ve balistik simülatörüdür.
+**BalistikCAD 3D v4**, **sıfır harici bağımlılıkla** doğrudan tarayıcıda çevrimdışı çalışan etkileşimli bir 3D balistik simülatörüdür.
 
-Uygulama, üretime yönelik parça/kalıp çizimi yapmak yerine **Fizik Mühendisliği** odağıyla parametrik 3D mekanizma kesiti üzerinde şu fiziksel süreçleri gerçek zamanlı ve süper ağır çekimde modelleyip görselleştirir:
+Uygulama, üretime yönelik parça/kalıp çizimi yapmak yerine parametrik 3D mekanizma kesiti üzerinde şu fiziksel süreçleri gerçek zamanlı ve süper ağır çekimde modelleyip görselleştirir:
 
-- **İç Balistik & CFD Gaz Basıncı:** Toplu-parametre termodinamik model (Noble-Abel durum denklemi, Vieille yanma yasası, Résal enerji denklemi); tepe basınç $`P_{\max}`$ ve çıkış hızı $`v_0`$ girdi değil **sonuçtur**. $`P(x)`$ ve $`P(t)`$ basınç profilleri, Lagrange eksenel basınç gradyanı shader'ı ve gaz portu/piston darbesi.
+- **İç Balistik & Gaz Basıncı:** Toplu-parametre termodinamik model (Noble-Abel durum denklemi, Vieille yanma yasası, Résal enerji denklemi); tepe basınç $`P_{\max}`$ ve çıkış hızı $`v_0`$ girdi değil **sonuçtur**. $`P(x)`$ ve $`P(t)`$ basınç profilleri, Lagrange eksenel basınç gradyanı shader'ı ve gaz portu/piston darbesi.
 - **Namlu Ağız Freni & Geri Tepme Dinamiği (T3 Çözümü):** Parametrik 2 veya 3 odacıklı 3D namlu ağız freni ($`\eta_{\text{brake}} \in [0\%, 60\%]`$), yan gaz jetleri, Mach şok halkaları, genişleyen Fresnel basınç dalgası; fren gaz itkisi ve gövde kütle ataleti ile tepe gövde kuvvetinde ($`F_{\text{peak}}`$) %29.5'e varan düşüş sağlanırken mekanizma tam çevrimi (strok) korunur.
 - **Çoklu Atış (Tekli / 3'lü Burst / 6'lı Seri) & Kovan Fırlatma:** Çevrimsel atış hızı (RPM), Open-Bolt / Closed-Bolt API geri tepme karşılaştırması, tetik/horoz/tırnak mekanizması ve her atışta parabolik 3D yörüngeyle dönerek fırlayan pirinç kovan.
 - **FLIR Termal Kamera & Cook-Off Analizi:** Toplu kütleli namlu ısı modeli: atış başına ısı girişi iç balistikteki barut enerjisine bağlı ($`Q = \varepsilon F C/(\gamma-1)`$), soğuma doğal taşınım (Churchill–Chu) + ışınım ($`\varepsilon\sigma T^4`$); ön atış sayısı $`N_{\text{pre}}`$ ve temposu ile yatak sıcaklığı. Closed-Bolt'ta yatakta bekleyen fişeğin tutuşma süresi nitroselüloz bozunma kinetiğiyle (Arrhenius, Semenov ısıl patlama) hesaplanır ve seçilen bekleme süresine göre kritik yatak sıcaklığı bulunur; Open-Bolt'ta yatak boş beklediği için cook-off riski yoktur.
@@ -77,7 +77,7 @@ Arayüz, çeliğin ısındıkça aldığı tav renklerinden (saman, bronz, mor, 
 flowchart LR
     A["Parametrik Girdiler<br/>(L, d, t_w, η_brake, barut, u₁₀₀, Δ, m_b, k, c, N_pre)<br/>+ Atmosfer (T_amb, h_alt, w_wind, R_zero)"] --> B["3D Prosedürel CAD Kernel<br/>(Yivli Namlu, Gaz Pistonu, Fren, Şarjör, 3D Yay)"]
     A --> C["Çoklu Atış RK4 + ISA Atmosfer + 3D Yörünge Motoru<br/>(SI Birimleri, 4. Mertebe RK4, Sekant Sıfırlama)"]
-    B --> D["Native WebGL1 (3 GLSL Shader)<br/>(Studio PBR / FLIR Termal / CFD Mach Gaz)"]
+    B --> D["Native WebGL1 (3 GLSL Shader)<br/>(Studio PBR / FLIR Termal / Gaz ve Mach Etkileri)"]
     C --> D
     D --> E["3D→2D CAD Ölçü & Etiket Katmanı"]
     C --> F["6 Sekmeli Senkronize 2D Grafikler & CSV<br/>(İç Balistik / Basınç-Yol / Geri Tepme / Termal / Dış Balistik / Parametre Tarama)"]
@@ -117,6 +117,7 @@ flowchart LR
   T_k = T_{\text{amb}} + 273.15 \;\text{(yerel ölçüm)}, \qquad P = P_0\left(1 - \frac{0.0065 h_{\text{alt}}}{288.15}\right)^{5.2561}, \qquad \rho = \frac{P}{287.058 T_k}, \qquad a = \sqrt{1.40 \cdot 287.058 T_k}
   ```
   Nem: CIPM-2007 nemli hava yoğunluğu formülü (Picard ve ark. 2008, *Metrologia* 45:149; doygun buhar basıncı, artırma faktörü, sıkıştırılabilirlik $`Z`$) kuru ISA yoğunluğuna oran olarak uygulanır: $`\rho = \rho_{\text{kuru}}\,\rho_{\text{CIPM}}(RH)/\rho_{\text{CIPM}}(0)`$. Ses hızı nemli karışımın mol kütlesi ve $`\gamma`$'sıyla hesaplanır. Profiller %50 nemle başlar; 30 °C doygun havada yoğunluk %1.6 düşer.
+  **Geçerlilik sınırı:** CIPM-2007 formülü 15–27 °C ve 600–1100 hPa için önerilir. Uygulama −20…+50 °C aralığına izin verdiğinden bu sıcaklık aralığının dışındaki nem düzeltmesi bir ekstrapolasyondur. Basınç, irtifadan standart atmosferle hesaplanır; o günün hava durumuna bağlı basınç değişimi modele girmez.
   ```math
   \frac{d\mathbf{v}}{dt} = \mathbf{g} - \frac{\rho C_d(M) A}{2 m_p} |\mathbf{v} - \mathbf{w}|(\mathbf{v} - \mathbf{w}), \qquad C_d(M) = i \cdot C_{d,G7/G1}(M)
   ```
@@ -193,12 +194,25 @@ Kurulum, derleme veya internet bağlantısı gerektirmez:
 
 ---
 
+## Ekip
+
+| | GitHub | Katkılarından bazıları |
+|---|---|---|
+| **Mucteba Özdemir** | [@tilkiii](https://github.com/tilkiii) | Simülatörün geliştirilmesi, fizik modelleri, 3D görselleştirme ve arayüz |
+| **Özgür Deniz Akgün** | [@ozgurdenizakgun](https://github.com/ozgurdenizakgun) | Menzil kartı (CSV), T10 testi ve dokümantasyon |
+| **Elmas İlksen Eldeş** | [@eelmasilkseneldes](https://github.com/eelmasilkseneldes) | İngilizce grafik ve tablo çevirileri, dile göre sayfa başlığı |
+
+---
+
 ## Depo Yapısı
 
 ```text
 balistik-cad-3d/
 ├── README.md                     # Proje dokümantasyonu, ekran görüntüleri ve doğrulama tablosu
 ├── CONTRIBUTING.md               # Katkı rehberi (kurallar, doğrulama kontrol listesi)
+├── LICENSE                       # MIT lisansı
+├── LICENSES/                     # Üçüncü taraf lisans metinleri (LGPL-3.0, GPL-3.0)
+├── .github/                      # Issue ve PR şablonları
 ├── index.html                    # Tek dosya 3D WebGL simülatör (v4)
 └── docs/
     ├── hero_cutaway.jpg          # Simülasyon ekranı: iç balistik yanma ve 3D kesit
@@ -207,6 +221,14 @@ balistik-cad-3d/
     ├── live_thermal.jpg          # Termal görünüm, ön seriden sonra
     └── live_gallery.jpg          # Galeri: dış görünüş
 ```
+
+---
+
+## Lisans
+
+Projenin kendi kodu [MIT lisansı](LICENSE) ile yayımlanır.
+
+**Üçüncü taraf veri:** `index.html` içindeki G1 ve G7 standart sürüklenme tabloları [py-ballisticcalc](https://github.com/o-murphy/py-ballisticcalc) projesinin `drag_tables.py` dosyasından alınmıştır (Copyright © 2023 Yaroshenko Dmytro). Yalnızca biçimleri JavaScript dizisine çevrilmiştir. O proje [LGPL-3.0](LICENSES/LGPL-3.0.txt) lisanslıdır (dayandığı [GPL-3.0](LICENSES/GPL-3.0.txt) metniyle birlikte) ve bu tablolar MIT lisansının kapsamında değildir.
 
 ---
 

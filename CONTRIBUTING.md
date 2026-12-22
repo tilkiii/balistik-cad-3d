@@ -29,9 +29,9 @@ flowchart LR
    - `feat/yan-ruzgar`: yeni özellik
    - `fix/t3-tepe-kuvvet`: hata düzeltme
    - `docs/readme`: yalnızca dokümantasyon
-3. **Kod:** [`index.html`](index.html) içinde uygula (bkz. Bölüm 3). Yeni fiziksel modelde denklemi, sabitlerin kaynağını, parametre aralığını ve yeni kabul testini (T7, T8 …) ekle.
+3. **Kod:** [`index.html`](index.html) içinde uygula (bkz. Bölüm 3). Yeni fiziksel modelde denklemi, sabitlerin kaynağını, parametre aralığını ve yeni kabul testini (T11, T12 …) ekle.
 4. **Doğrulama:** Bölüm 4'teki kontrol listesini uygula.
-5. **Pull Request:** Bölüm 5'teki şablonla PR aç.
+5. **Pull Request:** PR aç; şablon otomatik gelir.
 
 ---
 
@@ -50,7 +50,7 @@ flowchart LR
 
 **Stil kuralları:**
 - Vanilla JS, `'use strict'`, `const`/`let` (asla `var`). Mevcut 2 boşluk girintisini koru.
-- Fizik sabitlerini sihirli sayı olarak gömme; `runSimulation` başındaki sabit bloğuna anlamlı bir adla ve **birim yorumuyla** ekle (`const cpSteel = 490.0; // J/(kg*K)`).
+- Fizik sabitlerini sihirli sayı olarak gömme; `runSimulation` başındaki sabit bloğuna anlamlı bir adla ve **birim yorumuyla** ekle (`const cpSteel = 480.3; // J/(kg·K)`).
 - Yeni bir ODE varsa mevcut RK4 desenini kullan (k1–k4). Zaman adımını yorumda belirt.
 - Fizik motoru DOM'a dokunmaz: `runSimulation` saf bir fonksiyon gibi davranmalı (girdi `params`, çıktı `frames` + `summary`).
 - Kullanıcıya görünen metinler **Türkçe + İngilizce**; dinamik metin `T(tr, en)`, sabit metin `I18N_STATIC` ile çevrilir. Kod tanımlayıcıları İngilizce olabilir.
@@ -90,31 +90,17 @@ fix: T3 tepe kuvvetinin frenle değişmemesini düzelt
 docs: README'ye atmosfer modelini ekle
 ```
 
-**PR açıklaması şablonu:**
-
-```markdown
-## Ne değişti?
-<!-- Kısa özet -->
-
-## Kaynak / model
-<!-- Örn: USSA-1976, yeni test T7 -->
-
-## Doğrulama
-<!-- Kontrol listesindeki maddeler ve ölçtüğün sayılar (önce → sonra) -->
-
-## Ekran görüntüsü
-<!-- Görsel bir değişiklik varsa -->
-```
+**PR açıklaması:** Yeni PR açtığında [şablon](.github/pull_request_template.md) otomatik gelir; bölümlerini doldur.
 
 ---
 
 ## 6. Sürüm ve Görseller
 
-- Sürüm numarası değiştiğinde (ör. `v2.0` → `v2.1`) şu yerlerin **hepsini** güncelle:
-  - `index.html`: `<title>` ve başlıktaki `<span class="ver">`
+- Sürüm numarası değiştiğinde (ör. `v4` → `v5`) şu yerlerin **hepsini** güncelle:
+  - `index.html`: `<title>`, `translateStatic` içindeki iki dilli `document.title` ve başlıktaki `<span class="ver">`
   - `README.md`: başlık, rozet, bölüm başlıkları
-  - CSV dosya adı öneki (`balistik_cad_v2_...`)
-- Ekran görüntüleri `docs/` klasörüne konur: PNG, 1440×900, adlandırma `live_<konu>.png`. README'de göreli yolla (`docs/...`) bağlanır; büyük/küçük harf duyarlılığına dikkat et.
+  - CSV dosya adı öneki (`balistik_cad_v4_...`)
+- Ekran görüntüleri `docs/` klasörüne konur: JPG, 2560×1600, adlandırma `live_<konu>.jpg`. README'de göreli yolla (`docs/...`) bağlanır; büyük/küçük harf duyarlılığına dikkat et.
 
 ---
 

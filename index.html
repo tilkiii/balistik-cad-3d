@@ -4,7 +4,7 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>BalistikCAD 3D v4 — Parametrik 3D İç/Dış Balistik, Atmosfer/Yan Rüzgâr &amp; Mekanizma Kinematik Simülatörü</title>
-<meta name="description" content="Açık kaynak balistik fizik simülatörü (v4): SolidWorks/ANSYS düzeyinde 3D parametrik CAD kesit modeli, yiv-set, gaz pistonu, ISA atmosfer ve yan rüzgâr sapmalı 3D dış balistik, parametre tarama (sweep), T1-T9 doğrulama ve termal cook-off simülatörü." />
+<meta name="description" content="Tarayıcıda çalışan etkileşimli balistik simülatörü: 3D kesit modeli, iç ve dış balistik, atmosfer ve yan rüzgâr, geri tepme, namlu ısınması ve kaynaklı fizik modelleri. Kurulum gerektirmez, çevrimdışı çalışır." />
 <style>
   /* Tav rengi paleti: çelik ısındıkça saman → bronz → mor → mavi oksit rengi alır.
      Arayüz bu fiziksel renk dizisini vurgu rengi olarak kullanır. */
@@ -1516,7 +1516,8 @@
   // =========================================================================
   // 2. PHYSICS ENGINE (MULTI-ROUND RK4 + THERMAL COOK-OFF + EXTERNAL BALLISTICS)
   // =========================================================================
-  // Standart referans sürüklenme tabloları Cd_G(M) (BRL kökenli; kaynak: py-ballisticcalc drag_tables.py).
+  // Standart referans sürüklenme tabloları Cd_G(M) (BRL kökenli; kaynak: py-ballisticcalc drag_tables.py,
+  // Copyright (C) 2023 Yaroshenko Dmytro, LGPL-3.0: https://www.gnu.org/licenses/lgpl-3.0.html; MIT kapsamında değildir, yalnızca biçimi değiştirildi).
   // G7: uzun ogival boat-tail (84 nokta), G1: düz tabanlı (79 nokta), M ∈ [0, 5].
   const DRAG_TABLES = {
     G7: {
@@ -2779,7 +2780,7 @@
   }
 
   // =========================================================================
-  // 5. NATIVE WEBGL1 STUDIO PBR / THERMAL / CFD SHADER PIPELINE
+  // 5. NATIVE WEBGL1 STUDIO PBR / THERMAL / GAS SHADER PIPELINE
   // =========================================================================
   const glCanvas = document.getElementById('glCanvas');
   const overlayCanvas = document.getElementById('overlayCanvas');
@@ -3036,7 +3037,7 @@
     gl.attachShader(progLit, compileShader(gl.FRAGMENT_SHADER, fsLit));
     gl.linkProgram(progLit);
 
-    // 2. CFD Axial Pressure Gradient Gas Shader (for internal bore combustion & Mach shock plumes)
+    // 2. Axial Pressure Gradient Gas Shader (for internal bore combustion & Mach shock plumes)
     const vsGas = `
       attribute vec3 aPos;
       attribute vec3 aNorm;
@@ -3964,7 +3965,7 @@
     cadMeshes.jacketSec = uploadMesh(cCut.jacketSection);
     cadMeshes.coreSec = cCut.coreSection ? uploadMesh(cCut.coreSection) : null;
 
-    // 10. CFD Bore Gas Column, Open-Ended Multi-Slice Muzzle Mach Plume, Brake Lateral Jets & Expanding Shockwave Sphere
+    // 10. Bore Gas Column, Open-Ended Multi-Slice Muzzle Mach Plume, Brake Lateral Jets & Expanding Shockwave Sphere
     function buildOpenConeX(r0, r1, segs, slices) {
       const pos = [], norm = [];
       const step = (Math.PI * 2) / segs;
@@ -4550,7 +4551,7 @@
       drawLines(edgeBuf, M4.multiply(vp, asmMat), gl.LINES, 1);
     }
 
-    // 10. CFD High-Pressure Bore Gas Gradient + Vertical Gas Port & Horizontal Gas Tube Pulse
+    // 10. High-Pressure Bore Gas Gradient + Vertical Gas Port & Horizontal Gas Tube Pulse
     if (sample && sample.P_MPa > 1.0) {
       const gasStart = Math.max(-xbWorld, 0.04);
       const gasLen = Math.max(0.08, Math.min(xpVisual, g.L) - gasStart);
@@ -5326,17 +5327,18 @@
   const RANGE_CARD_HEADER = 'range_m,tof_ms,velocity_ms,mach,energy_J,drop_cm,drift_cm,spin_cm,elev_corr_mrad,wind_corr_mrad';
   function buildRangeCardCsv(eb) {
     const corr = (devCm, R) => (R > 0 ? -(devCm * 10) / R : 0);
+    const fix = (x, n) => x.toFixed(n).replace(/^-(0(?:\.0+)?)$/, '$1'); // yuvarlanınca sıfır olan değer "-0.00" yazılmasın
     const rows = eb.cardRows.map(r => [
       r.rangeM,
       r.tMs.toFixed(2),
       r.v.toFixed(1),
       r.mach.toFixed(3),
       r.Ek.toFixed(0),
-      r.dropCm.toFixed(2),
-      r.driftCm.toFixed(2),
-      r.spinCm.toFixed(2),
-      corr(r.dropCm, r.rangeM).toFixed(2),
-      corr(r.driftCm, r.rangeM).toFixed(2)
+      fix(r.dropCm, 2),
+      fix(r.driftCm, 2),
+      fix(r.spinCm, 2),
+      fix(corr(r.dropCm, r.rangeM), 2),
+      fix(corr(r.driftCm, r.rangeM), 2)
     ].join(','));
     return [RANGE_CARD_HEADER, ...rows].join('\n') + '\n';
   }
