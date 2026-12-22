@@ -1,109 +1,106 @@
-# Katkı Rehberi — BallistiScope
+# Contributing to BallistiScope
 
-BallistiScope'a katkı vermek istediğin için teşekkürler! Lütfen başlamadan önce bu dosyayı sonuna kadar oku.
+BallistiScope runs offline from a single [`index.html`](index.html) file. Read the [model scope and limitations](README.md#model-scope-and-limitations) before proposing a change to the simulator.
 
----
+## 1. Project requirements
 
-## 1. Altın Kurallar
+- Cite the source of each new physical model or constant in the pull request and, where relevant, in the README. Include the equation, variable definitions, units, and a reference to a paper, standard, or public dataset.
+- Add an acceptance test to `runAllTests()` for new behavior. Preserve existing tests and their acceptance criteria.
+- Keep the application self-contained and compatible with WebGL 1. Do not introduce a build step, npm packages, CDNs, or external fonts or images.
+- Use SI units for calculations. Convert interface inputs such as mm, g, and MPa at the calculation boundary. Use kelvin for thermodynamic calculations and °C for display.
+- Keep models schematic. Exclude manufacturing dimensions, fabrication drawings, STL or STEP exports, and technical specifications for actual weapons.
 
-1. **Kaynak göster.** Yeni bir fiziksel model ya da sabit eklerken denklemi, değişkenleri ve sabitin kaynağını (standart, makale, açık veri) PR açıklamasına ve gerekiyorsa README'ye yaz.
-2. **Testi koru.** Yeni bir davranış eklediysen `runAllTests()` içine bir kabul testi ekle; mevcut testleri gevşetme.
-3. **Tek dosya, sıfır bağımlılık.** [`index.html`](index.html) tek başına, internetsiz açılabilmeli. CDN, npm paketi, harici font/görsel, build adımı eklenmez. WebGL **1** ile uyumluluk korunur.
-4. **SI birimleri.** Fizik motorunda tüm hesaplar m, kg, s, N, Pa, J, K (°C yalnızca gösterimde) birimleriyle yapılır. Arayüzde mm, g, MPa gösterilebilir ama dönüşüm fonksiyonun girişinde yapılır (bkz. `runSimulation` başı).
-5. **Kapsam.** Proje şematik bir simülatördür. Gerçek üretim ölçüsü, imalat çizimi, STL/STEP çıktısı veya gerçek bir silaha ait teknik veri **eklenmez**.
+## 2. Contribution workflow
 
----
+1. Open a [GitHub issue](https://github.com/tilkiii/ballistiscope/issues) or claim an existing one.
+2. Create a branch from `main`. Use a descriptive name such as `feat/chart-labels`, `fix/mobile-layout`, or `docs/readme`.
+3. Implement application changes in [`index.html`](index.html). For a new physical model, document its parameter range and sources and add the next numbered test (T11, T12, and so on).
+4. Complete the checks in [Section 4](#4-verification-checklist). Update the README and screenshots when the change affects them.
+5. Open a pull request and complete the [pull request template](.github/pull_request_template.md).
 
-## 2. Katkı Akışı
+## 3. Code structure and style
 
-```mermaid
-flowchart LR
-    A["Issue aç / görev seç"] --> C["index.html içinde uygula"]
-    C --> D["T1–T10 + yeni testleri kontrol et"]
-    D --> E["README / ekran görüntülerini güncelle"]
-    E --> F["Pull Request"]
-```
+The script in `index.html` groups related functions by responsibility.
 
-1. **Issue:** Yapmak istediğin değişikliği bir GitHub Issue olarak aç ya da var olan bir issue'yu üstlen.
-2. **Branch:** `main`'den yeni bir branch aç:
-   - `feat/yan-ruzgar`: yeni özellik
-   - `fix/t3-tepe-kuvvet`: hata düzeltme
-   - `docs/readme`: yalnızca dokümantasyon
-3. **Kod:** [`index.html`](index.html) içinde uygula (bkz. Bölüm 3). Yeni fiziksel modelde denklemi, sabitlerin kaynağını, parametre aralığını ve yeni kabul testini (T11, T12 …) ekle.
-4. **Doğrulama:** Bölüm 4'teki kontrol listesini uygula.
-5. **Pull Request:** PR aç; şablon otomatik gelir.
-
----
-
-## 3. Kod Yapısı ve Stil
-
-`index.html` içindeki `<script>` bloğu numaralı bölümlere ayrılmıştır:
-
-| Bölüm | İçerik | Önemli fonksiyonlar |
+| Area | Responsibility | Entry points |
 |---|---|---|
-| 1. Presets & State | Hazır profiller, görünüm durumu | `PRESETS`, `params`, `viewState` |
-| 2. Physics Engine | İç balistik, sürgü, termal, dış balistik | `runSimulation`, `computeExternalBallistics` |
-| 3+. Geometri | Prosedürel mesh üretimi | `buildHollowTubeX`, `buildHelicalRifling`, `rebuildCadGeometry` |
-| WebGL | Shader'lar ve çizim | `initWebGL`, `render3D`, `drawLitMesh`, `drawGasMesh` |
-| Overlay & Grafikler | Ölçü çizgileri, 2D grafikler | `renderCadOverlay`, `renderCharts`, `drawDualPlot` |
-| 8. UI & Ana döngü | Kaydırıcılar, CSV, `tick` | `recomputeAll`, `tick` |
+| Presets and state | Profile defaults, active parameters, and camera state | `PRESETS`, `params`, `viewState` |
+| Physics | Interior ballistics, bolt motion, heat transfer, and exterior ballistics | `runSimulation`, `computeExternalBallistics` |
+| Geometry | Procedural mesh generation | `buildHollowTubeX`, `buildHelicalRifling`, `rebuildCadGeometry` |
+| WebGL | Shaders and 3D rendering | `initWebGL`, `render3D`, `drawLitMesh`, `drawGasMesh` |
+| Overlays and charts | Annotations and 2D plots | `renderCadOverlay`, `renderCharts`, `drawDualPlot` |
+| Interface and animation | Parameter changes and playback | `recomputeAll`, `tick` |
 
-**Stil kuralları:**
-- Vanilla JS, `'use strict'`, `const`/`let` (asla `var`). Mevcut 2 boşluk girintisini koru.
-- Fizik sabitlerini sihirli sayı olarak gömme; `runSimulation` başındaki sabit bloğuna anlamlı bir adla ve **birim yorumuyla** ekle (`const cpSteel = 480.3; // J/(kg·K)`).
-- Yeni bir ODE varsa mevcut RK4 desenini kullan (k1–k4). Zaman adımını yorumda belirt.
-- Fizik motoru DOM'a dokunmaz: `runSimulation` saf bir fonksiyon gibi davranmalı (girdi `params`, çıktı `frames` + `summary`).
-- Kullanıcıya görünen metinler **Türkçe + İngilizce**; dinamik metin `T(tr, en)`, sabit metin `I18N_STATIC` ile çevrilir. Kod tanımlayıcıları İngilizce olabilir.
-- Mevcut yorumları ve açıklamaları silme; değiştirdiğin kodun yorumunu güncelle.
+- Use plain JavaScript in strict mode, two-space indentation, and `const` or `let`. Avoid `var`.
+- Give physical constants descriptive names and document their units in comments. Group them with the related constants in `runSimulation`.
+- For new ordinary differential equations, follow the existing fourth-order Runge–Kutta pattern (k1–k4) and document the time step.
+- Keep the physics engine independent of the DOM. For the same inputs, `runSimulation` should return the same frames and summary.
+- Provide all interface text in English and Turkish. Use `T(tr, en)` for dynamic strings and `I18N_STATIC` for static labels. Code identifiers may be in English.
+- Preserve explanatory comments and update them when the corresponding behavior changes.
 
----
+## 4. Verification checklist
 
-## 4. Doğrulama Kontrol Listesi
+### Browser and interface
 
-PR açmadan önce aşağıdakileri kontrol et:
+- [ ] Open `index.html` directly via `file://` in Chrome and Firefox. Check the console for errors and the network panel for external requests.
+- [ ] Check all four profiles with `Fire`. Cover single shots, three-shot bursts, and six-shot sequences in both open- and closed-bolt modes.
+- [ ] Confirm that each simulated shot ejects a separate case and that the cycle rate appears during multi-shot playback.
+- [ ] Check the charts at the slider limits for rendering errors and non-finite values.
 
-- [ ] `index.html` dosyası Chrome **ve** Firefox'ta doğrudan (`file://`) açılıyor, konsolda hata yok.
-- [ ] **Otomatik Doğrulama:** Üst menüdeki `Test (T1–T10)` butonuna basıldığında tüm testler yeşil (**✓ TÜM KABUL TESTLERİ BAŞARILI (10/10 PASS)**) veriyor (veya DevTools konsolunda `runAllTests().allPass === true`).
-- [ ] 4 hazır profilin hepsi `Ateşle` ile çalışıyor; Tekli / 3'lü / Seri (6) ve Closed / Open modlarının hepsi deneniyor.
-- [ ] **T1:** L arttıkça v<sub>0</sub> artıyor ve Parametre Tarama grafiğinde azalan marjinal getiri görünüyor.
-- [ ] **T2:** KPI panelindeki iş–enerji hatası %1'in altında.
-- [ ] **T3:** Fren verimi arttıkça toplam geri tepme itkisi ve tepe gövde kuvveti düşüyor, sürgü strokunu tamamlıyor.
-- [ ] **T4:** Open-Bolt tepe kuvveti Closed-Bolt'tan düşük; 5.56mm, N<sub>pre</sub>=110 için Closed-Bolt cook-off uyarısı veriyor, Open-Bolt vermiyor.
-- [ ] **T5:** Çoklu atışta her atış ayrı kovan fırlatıyor, RPM görünüyor.
-- [ ] **T6:** Tüm kaydırıcılar uç değerlerdeyken (min/max) `NaN`/`Infinity` yok, grafikler bozulmuyor.
-- [ ] **T10:** Sonuçlar sayfasındaki `Menzil kartı (CSV)` butonu 0–800 m arası 50 m aralıklı 17 satırlık CSV indiriyor; 100/300/500 m satırları dış balistik tablosuyla aynı, `NaN` yok (9mm'de satırlar merminin ulaştığı yerde biter).
-- [ ] CSV dışa aktarımı açılıyor ve sütun başlıkları değişmedi (`t_ms, shot, phase, pressure_MPa, proj_pos_mm, proj_vel_ms, bolt_pos_mm, recoil_force_N, chamber_temp_C`).
-- [ ] Değişiklik README'deki doğrulama tablosundaki sayıları etkiliyorsa tablo güncellendi.
+### Acceptance tests
 
-> [!TIP]
-> Sayısal değerleri tarayıcı dışında hızlıca kontrol etmek için `PRESETS` ve fizik motoru fonksiyonlarını geçici bir `.js` dosyasına kopyalayıp `node` ile çalıştırabilirsin. Bu dosyaları repoya ekleme.
+On the Results page, select `Test (T1–T10)` in both English and Turkish. Alternatively, run `window.runAllTests()` in the browser console for each language. Check that `allPass` is true and review the individual results against the [acceptance criteria](README.md#acceptance-tests).
 
----
+| Test | What to review |
+|---|---|
+| T1 | Velocity increases at the four sampled lengths. The initial slope exceeds the final slope. |
+| T2 | The relative work–energy difference stays below 1%. |
+| T3 | Impulse, peak force, and stroke meet the comparison criteria. |
+| T4 | The open- and closed-bolt scenarios meet the delay, temperature, and ignition criteria. |
+| T5 | The simulation records six shot events and a cycle rate within the expected range. |
+| T6 | Selected outputs pass the numerical checks for both extreme parameter combinations. |
+| T7 | Reference air densities, humidity effects, supersonic range, and crosswind drift meet the expected conditions. |
+| T8 | The maximum absolute vertical error at the four zero distances stays below 0.5 mm. |
+| T9 | Spin drift and Coriolis effects follow the expected trends. |
+| T10 | Range card values, row counts, and CSV structure agree with the reference scenario. |
 
-## 5. Commit ve Pull Request
+### Exports and documentation
 
-**Commit mesajları** kısa, emir kipinde ve Türkçe olsun (Conventional Commits öneki serbest):
+- [ ] On the Results page, select `Range card (CSV)` for the reference infantry rifle profile. Expect a header and 17 data rows from 0 to 800 m at 50 m intervals. Compare the 100, 300, and 500 m rows with the exterior ballistics table. Shorter trajectories end at the last available sample.
+- [ ] Open the time series exported with `CSV` and verify the column names and order against the header below.
+- [ ] Update the [example results](README.md#example-simulation-results) if the reported values change.
 
-```text
-feat: dış balistiğe yan rüzgâr sapması ekle
-fix: T3 tepe kuvvetinin frenle değişmemesini düzelt
-docs: README'ye atmosfer modelini ekle
+```csv
+t_ms,shot,phase,pressure_MPa,proj_pos_mm,proj_vel_ms,bolt_pos_mm,recoil_force_N,chamber_temp_C
 ```
 
-**PR açıklaması:** Yeni PR açtığında [şablon](.github/pull_request_template.md) otomatik gelir; bölümlerini doldur.
+For an optional numerical check outside the browser, you can copy the presets and physics functions into a temporary JavaScript file and run it with Node.js. Keep temporary scripts out of the repository.
 
----
+## 5. Commits and pull requests
 
-## 6. Sürüm ve Görseller
+Write short commit messages in Turkish using the imperative mood. Conventional Commits prefixes such as `feat`, `fix`, and `docs` are optional.
 
-- Sürüm numarası değiştiğinde (ör. `v4` → `v5`) şu yerlerin **hepsini** güncelle:
-  - `index.html`: `<title>`, `translateStatic` içindeki iki dilli `document.title` ve başlıktaki `<span class="ver">`
-  - `README.md`: başlık, rozet, bölüm başlıkları
-  - CSV dosya adı öneki (`ballistiscope_v4_...`)
-- Ekran görüntüleri `docs/` klasörüne konur: JPG, 2560×1600, adlandırma `live_<konu>.jpg`. README'de göreli yolla (`docs/...`) bağlanır; büyük/küçük harf duyarlılığına dikkat et.
+When GitHub opens the pull request template, fill in each applicable section. Report the checks you actually ran and note any remaining limitations.
 
----
+## 6. Versions and screenshots
 
-## 7. Soru ve İletişim
+When changing the version number, update the following locations together.
 
-Takıldığın bir yer olursa bir Issue aç ya da PR'da yorum bırak. Fizik modeliyle ilgili tartışmalarda kaynak (kitap, makale, standart) göstermek her zaman işi hızlandırır. 🚀
+- The HTML `<title>`, both translations of `document.title` in `translateStatic`, and the `<span class="ver">` in the application header
+- The title and any version references in [README.md](README.md)
+- Both CSV filename prefixes, currently `ballistiscope_v4_` and `ballistiscope_v4_range_card_`
+
+Capture the four README screenshots in English at the same 1440 × 900 viewport. Save them as JPEG files in [`docs/`](docs/) and preserve the existing filenames and capitalization.
+
+| File | View |
+|---|---|
+| [hero_cutaway.jpg](docs/hero_cutaway.jpg) | Cutaway with telemetry |
+| [live_muzzle_blast.jpg](docs/live_muzzle_blast.jpg) | Muzzle flash with pressure and velocity traces |
+| [live_thermal.jpg](docs/live_thermal.jpg) | Thermal cutaway |
+| [live_gallery.jpg](docs/live_gallery.jpg) | Exterior view in the 3D Gallery |
+
+Use relative paths when embedding screenshots in the README.
+
+## 7. Questions
+
+Open an [issue](https://github.com/tilkiii/ballistiscope/issues) or comment on the relevant pull request. For questions about the physics model, include a reference to the book, paper, or standard you are discussing.
