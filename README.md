@@ -49,6 +49,14 @@ The thermal view maps simulated temperatures to a schematic color distribution. 
 
 On the Results page, `CSV` exports the time series. `Range card (CSV)` exports samples at 50 m intervals from 0 to 800 m. If the simulated trajectory ends earlier, the file stops at the last available sample.
 
+## Reliability and stoppages
+
+Open **Results → Stoppages** to inspect the sampled bolt motion for each simulated shot. Times start at its first recorded frame. Ignition and muzzle exit are model events. Ejection is an animation cue with a fallback time. The stored event does not record its origin, so a match with the fallback is marked uncertain. The short-stroke flag uses maximum travel over the whole run and cannot certify individual cycles.
+
+The Types panel uses schematic illustrations. The simulator does not predict feeding, ignition, extraction or ejection failures. See [FM 3-22.9, Chapter 3](https://www.moore.army.mil/infantry/DoctrineSupplement/ATP3-21.8/PDFs/fm3_22x9.pdf#page=79) for terminology.
+
+Study data uses the U.S. Army’s 2007 Extreme Dust Test III [test design](https://www.army.mil/article-amp/6627/army_tests_carbines_for_the_third_time_in_extreme_dust) and [M4 event counts](https://www.army.mil/article/6649/m_4_carbine_has_high_soldier_confidence_despite_test). The 882 reported events over 60,000 rounds give 1.47 events per 100 rounds. The illustrative [Wilson interval](https://itl.nist.gov/div898/handbook/prc/section2/prc241.htm) treats events as distinct affected rounds and assumes independent trials at constant probability. Repeated observations on ten weapons may be correlated. No estimate is assigned to any simulator profile.
+
 ## Model scope and limitations
 
 The calculations use SI units. The interface also displays lengths in mm, pressures in MPa, and temperatures in °C. The presets support comparisons between model scenarios. Some coefficients are calibrated or assumed. These results cannot establish the performance or safety limits of a real system.

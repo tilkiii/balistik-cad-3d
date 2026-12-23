@@ -125,7 +125,6 @@
   .brand { display: flex; align-items: center; gap: 11px; min-width: 0; }
   .brand-mark { flex: none; width: 54px; height: 50px; color: var(--straw); }
   .brand h1 { margin: 0; letter-spacing: .01em; white-space: nowrap; font-size: 22px; font-stretch: normal; line-height: 1.2; font-weight: 600; }
-  .brand .ver { font-weight: 400; font-size: 13px; margin-left: 6px; font: 13px var(--font-mono); margin: 0 0 0 4px; color: var(--straw); }
   .brand-tag { margin: 0; color: var(--text-muted); white-space: nowrap; display: block; font-size: 12px; margin-top: 2px; }
 
   .route-nav { display: flex; align-items: center; gap: 10px; }
@@ -893,6 +892,37 @@
   #methodNotes h3 { color:var(--straw); font-size:16px; margin:18px 0 5px; }
   #methodNotes p { color:var(--text-muted); font-size:15px; line-height:1.5; margin:0; }
   @media (max-width:600px) { .thermal-view .legend-grad.thermal { width:18vw; } }
+  #btnReview { color:var(--straw); border-color:currentColor; }
+  #review { width:min(790px,95vw); max-height:90dvh; padding:0; margin:auto; overflow:auto;
+    background:var(--steel-900); color:var(--text); border:1px solid var(--steel-700); border-radius:var(--radius-lg); }
+  #review::backdrop { background:var(--overlay); }
+  #review header { position:sticky; top:0; background:var(--steel-850); padding:14px 18px; z-index:1; }
+  #review form,.review-row { display:flex; align-items:center; justify-content:space-between; gap:8px; }
+  #review h2 { margin:0; font-size:21px; }
+  #review nav { display:flex; gap:6px; margin-top:12px; }
+  #review nav button { flex:1; padding:9px 3px; }
+  #review button { min-height:40px; color:var(--text-muted); }
+  #review button[aria-pressed=true] { background:var(--straw); color:var(--steel-950); }
+  #review :focus-visible,#btnReview:focus-visible { outline:2px solid var(--temper-blue); outline-offset:2px; }
+  #reviewBody { padding:18px; font-size:15px; line-height:1.45; }
+  #reviewBody p { margin:6px 0; color:var(--text-muted); }
+  #reviewBody strong { color:var(--straw); }
+  #reviewBody select { width:auto; max-width:55%; padding:8px; }
+  .review-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; margin:14px 0; }
+  .review-grid article,.review-plot { background:var(--steel-950); border:1px solid var(--steel-700); border-radius:9px; padding:12px; }
+  .review-grid b { display:block; font-size:18px; }
+  .review-plot { color:var(--temper-blue); margin:14px 0; }
+  .review-plot svg { width:100%; height:130px; display:block; margin:10px 0; }
+  .review-type svg { width:100%; height:82px; color:var(--temper-blue); }
+  @media(max-width:620px) {
+    #btnReview { flex-basis:100%; }
+    #review header,#reviewBody { padding:12px; }
+    #review h2 { font-size:18px; }
+    #review nav button { font-size:13px; }
+    .review-grid { grid-template-columns:1fr; gap:6px; }
+    .review-grid article:not(.review-type) { display:flex; justify-content:space-between; align-items:center; gap:8px; }
+    .review-type svg { float:left; width:34%; margin-right:10px; }
+  }
 </style>
 </head>
 <body class="boot">
@@ -906,7 +936,7 @@
         <path d="M424 445Q422 360 485 362Q538 359 569 455L559 481Q639 447 692 404Q717 384 779 399Q794 413 757 415Q789 466 719 449L577 548Q490 515 468 464Q527 536 580 562L648 499Q629 575 687 661Q725 726 718 818L694 766Q685 887 744 1053Q751 1071 780 1073Q816 1079 815 1110L798 1111Q796 1090 784 1085Q794 1097 793 1111H778Q777 1094 759 1085Q772 1096 770 1112Q710 1118 697 1096Q678 1004 622 937L635 958L618 899Q655 838 587 765L613 680Q557 786 468 889Q425 985 421 1079Q451 1086 454 1120H437Q436 1100 420 1091Q431 1105 431 1123H406Q405 1100 391 1094Q400 1114 396 1123Q339 1125 365 1087L419 919L396 947L409 906L394 914Q454 847 459 756L447 777L493 680L446 690Q565 582 443 453L438 427ZM568 440L619 407L652 426L580 455ZM672 493L721 462L770 469L784 448L805 495L755 523ZM856 426L921 392Q931 364 944 399Q955 354 966 391Q987 360 986 395Q979 417 928 426L869 475Z"/>
       </svg>
       <div>
-        <h1>BallistiScope <span class="ver">v4</span></h1>
+        <h1>BallistiScope</h1>
         <p class="brand-tag">Namlu içinden hedefe kadar balistik simülasyon</p>
       </div>
     </div>
@@ -1315,6 +1345,7 @@
           <div id="resultLimit" class="range-alert" role="status"></div>
       </div>
       <div class="page-actions">
+      <button id="btnReview" type="button" aria-haspopup="dialog"></button>
       <button id="btnRunTests" class="btn-verify" type="button" title="T1–T10 Kabul Testlerini Koştur">Test (T1–T10)</button>
       <button id="btnCsv" type="button" title="Simülasyon zaman serisini CSV olarak indir">CSV</button>
       <button id="btnRangeCard" type="button" title="Menzil kartını (0–800 m, 50 m aralıkla) CSV olarak indir">Menzil kartı (CSV)</button>
@@ -1448,6 +1479,14 @@
     </div>
   </main>
 </div>
+
+<dialog id="review" aria-labelledby="reviewTitle">
+  <header>
+    <form method="dialog"><h2 id="reviewTitle"></h2><button id="reviewClose" autofocus></button></form>
+    <nav><button type="button"></button><button type="button"></button><button type="button"></button></nav>
+  </header>
+  <div id="reviewBody"></div>
+</dialog>
 
 <dialog id="methods" aria-labelledby="methodsTitle">
   <form method="dialog">
@@ -5633,6 +5672,111 @@
     }
   }
 
+  // Read-only review of stored frames. No additional solver or simulated failures.
+  const review = byId('review'), reviewBody = byId('reviewBody');
+  const reviewButtons = [...review.querySelectorAll('nav button')];
+  const reviewNumber = (x, digits = 2) => x.toFixed(digits).replace('.', T(',', '.'));
+  const reviewCards = items => '<div class="review-grid">' + items.map(([name, value]) =>
+    '<article>' + name + '<b>' + value + '</b></article>').join('') + '</div>';
+
+  function reviewCycle() {
+    const events = simResult.shotEvents;
+    reviewBody.innerHTML = '<div class="review-row"><label for="reviewShot">' +
+      T('Simülasyon · Atış', 'Simulation · Shot') + '</label><select id="reviewShot">' +
+      events.map(e => '<option>' + e.shotIdx + ' / ' + events.length + '</option>').join('') +
+      '</select></div><div id="reviewTrace" aria-live="polite"></div>';
+    function drawTrace() {
+      const e = events[byId('reviewShot').selectedIndex];
+      const frames = simResult.frames.filter(f => f.shotNum === e.shotIdx);
+      const start = frames[0].tMs, end = frames[frames.length - 1].tMs;
+      const peak = frames.reduce((v, f) => Math.max(v, f.xb_mm), 0);
+      const scale = Math.max(peak, simResult.params.stroke);
+      const x = t => (600 * (t - start) / (end - start || 1)).toFixed(2);
+      const points = frames.map(f => x(f.tMs) + ',' + (128 - 125 * f.xb_mm / scale).toFixed(2)).join(' ');
+      const ms = t => reviewNumber(t - start) + ' ms';
+      const marker = t => '<path d="M' + x(t) + ' 0v130" stroke="var(--straw)" stroke-dasharray="4 5"/>';
+      // The stored event has no provenance flag. An exact match cannot distinguish a coincidence.
+      const ambiguous = e.tEjectMs === e.tIgnMs + 8.5;
+      byId('reviewTrace').innerHTML = '<div class="review-plot"><div class="review-row">' +
+        T('Sürgü konumu', 'Bolt position') + '<b>' + T('En yüksek konum ', 'Sampled peak ') +
+        reviewNumber(peak, 1) + ' mm</b></div><svg aria-hidden="true" viewBox="0 0 600 130" preserveAspectRatio="none">' +
+        '<path d="M0 3H600M0 65H600M0 128H600" stroke="var(--steel-700)"/>' +
+        marker(e.tIgnMs) + marker(e.tExitMs) + '<polyline fill="none" stroke="currentColor" stroke-width="2" vector-effect="non-scaling-stroke" points="' +
+        points + '"/></svg><div class="review-row"><span>0 ms</span><span>' + ms(end) + '</span></div></div>' +
+        reviewCards([[T('Ateşleme', 'Ignition'), ms(e.tIgnMs)], [T('Namlu çıkışı', 'Muzzle exit'), ms(e.tExitMs)],
+          [T('Tahliye animasyonu', 'Ejection animation'), ms(e.tEjectMs)]]) +
+        '<p>' + T('Zamanlar bu atışın ilk karesinden başlar. Kesikli çizgiler ateşlemeyi ve namlu çıkışını gösterir.',
+          'Times start at the first frame of this shot. Dashed lines mark ignition and muzzle exit.') + '</p><p><strong>' +
+        (ambiguous ? T('Zaman yedek değerle aynı. Kaynağı belirsiz.', 'Time matches the fallback. Origin uncertain.') :
+          T('Tahliye zamanı modelden alınır.', 'Ejection timing comes from the model.')) + '</strong> ' +
+        T('Animasyon, kovanın gerçekten atıldığını doğrulamaz.', 'The animation cannot verify successful ejection.') + '</p><p>' +
+        T('Tüm seri için kısa strok göstergesi', 'Short-stroke flag for the entire run') + ' · <strong>' +
+        (simResult.summary.shortStroke ? T('Etkin', 'Set') : T('Etkin değil', 'Clear')) + '</strong>. ' +
+        T('Serideki en büyük hareket kullanılır. Tek tek çevrimlerin başarı durumu bilinmiyor.',
+          'This uses the maximum travel across the run. Individual cycle outcomes are unknown.') + '</p>';
+    }
+    byId('reviewShot').onchange = drawTrace;
+    drawTrace();
+  }
+
+  function reviewTypes() {
+    const types = [
+      [T('Besleme hatası', 'Failure to feed'), T('Fişek yatağa ulaşmaz.', 'The round does not reach the chamber.'), 'translate(21 55) rotate(-20)'],
+      [T('Ateşleme hatası', 'Misfire'), T('Beklenen ateşleme gerçekleşmez.', 'Expected ignition does not occur.'), 'translate(75 32)'],
+      [T('Çıkarma hatası', 'Failure to extract'), T('Boş kovan yatakta kalır.', 'The spent case remains in the chamber.'), 'translate(67 32)'],
+      [T('Tahliye hatası', 'Failure to eject'), T('Çıkan kovan mekanizmada kalır.', 'The extracted case remains in the action.'), 'translate(42 46) rotate(-66)'],
+      [T('Çift besleme', 'Double feed'), T('İki fişek aynı yolu paylaşır.', 'Two rounds compete for the feed path.'), 'translate(28 24) rotate(10)'],
+      [T('Kısa strok', 'Short stroke'), T('Modeldeki hareket eşiğine ulaşılamaz.', 'Travel falls short of the model threshold.'), 'translate(42 32)']
+    ];
+    // Oblique schematic symbols. Blue housing, amber moving element.
+    const round = (pose, spent) => '<g transform="' + pose + '" fill="var(--straw)"><rect width="29" height="12" rx="3"/>' +
+      '<path d="M4 0v12M1 4h27" stroke="var(--steel-900)" opacity=".6"/>' +
+      (spent ? '' : '<path d="M30 1q20 5 0 10Z"/>') + '</g>';
+    reviewBody.innerHTML = '<p>' + T('Şematik örnekler · Yalnızca kısa strok için bir model göstergesi var.',
+      'Schematic examples · Only short stroke has a model flag.') + '</p><div class="review-grid">' +
+      types.map(([title, desc, pose], i) => '<article class="review-type"><svg viewBox="0 0 150 80" aria-hidden="true">' +
+        '<path d="M8 55h116l17-11H25Z" fill="currentColor" opacity=".25"/><path d="M8 55h116v9H8Z" fill="currentColor" opacity=".45"/>' +
+        '<path d="M75 20h49v35H75ZM75 20l17-11h49l-17 11M124 55l17-11V9" fill="currentColor" fill-opacity=".13" stroke="currentColor"/>' +
+        (i===5 ? '<path d="M16 37h50m-7-7 7 7-7 7M19 23v28" stroke="var(--straw)" stroke-width="3" fill="none"/>' :
+          round(pose, i===2 || i===3)) + (i===4 ? round('translate(28 45) rotate(-10)', false) : '') +
+        '</svg><b>' + title + '</b><p>' + desc + '</p></article>').join('') + '</div><p>' +
+      T('Terimler için bkz. ABD Kara Kuvvetleri, FM 3-22.9, Bölüm 3.', 'Terminology reference · U.S. Army FM 3-22.9, Chapter 3.') + '</p>';
+  }
+
+  function reviewStudy() {
+    // Historical observations only. Wilson interval conditional on independent binary trials.
+    const n = 60000, count = 863 + 19, p = count / n, z = 1.95996398454;
+    const factor = 1 + z*z/n, center = (p + z*z/(2*n))/factor;
+    const half = z*Math.sqrt(p*(1-p)/n + z*z/(4*n*n))/factor;
+    const percent = v => T('%', '') + reviewNumber(v*100) + T('', '%');
+    reviewBody.innerHTML = '<strong>Extreme Dust Test III · M4 · 2007</strong><p>' +
+      T('Tarihsel deney verisidir. Seçili simülasyon profiline uygulanmaz.',
+        'Historical observations. These figures do not apply to the selected simulation profile.') + '</p>' +
+      reviewCards([[T('Atış', 'Rounds'), '60 000'], [T('Tutukluk', 'Stoppages'), count], [T('Olay / atış', 'Events / round'), percent(p)]]) +
+      '<p>' + T('ABD Kara Kuvvetleri, 10 silahta sınıf 1 ve 2 için toplam 863, sınıf 3 için 19 olay bildirdi.',
+        'The U.S. Army reported 863 class 1 and 2 events combined and 19 class 3 events across 10 weapons.') +
+      '</p><div class="review-plot"><b>' + T('Örnek %95 Wilson aralığı', 'Illustrative 95% Wilson interval') +
+      ' · ' + percent(center-half) + ' – ' + percent(center+half) + '</b><p>' +
+      T('Hesap, her olayı ayrı bir atışa bağlar ve bağımsız, eş olasılıklı denemeler varsayar. Aynı silahla tekrarlanan atışlar ilişkili olabilir. Toplu sayılar bu etkiyi ölçmeye yetmez.',
+        'The calculation assumes one distinct round per event and independent trials with equal probability. Repeated shots in one weapon may be correlated. Aggregate counts cannot quantify that effect.') +
+      '</p></div><p>U.S. Army · Extreme Dust Test III (2007), 6627 / 6649<br>NIST/SEMATECH · § 7.2.4.1</p>';
+  }
+
+  function setReviewPage(i) {
+    reviewButtons.forEach((button, j) => button.setAttribute('aria-pressed', String(i === j)));
+    [reviewCycle, reviewTypes, reviewStudy][i]();
+    review.scrollTop = 0;
+  }
+  reviewButtons.forEach((button, i) => button.onclick = () => setReviewPage(i));
+  byId('btnReview').onclick = () => {
+    byId('reviewTitle').textContent = T('Güvenilirlik ve tutukluklar', 'Reliability & stoppages');
+    byId('reviewClose').textContent = T('Kapat', 'Close');
+    const labels = [T('Çevrim', 'Cycle'), T('Türler', 'Types'), T('Deney verisi', 'Study data')];
+    reviewButtons.forEach((button, i) => button.textContent = labels[i]);
+    setReviewPage(0);
+    review.showModal();
+  };
+
   const evidenceButtons = Array.from(document.querySelectorAll('.kpi-card'), (card, i) => {
     const button = document.createElement('button');
     button.type = 'button';
@@ -5696,7 +5840,9 @@
     byId('methods').scrollTop = 0;
   }
 
+
   function updateKPIs() {
+    byId('btnReview').textContent = T('Tutukluklar', 'Stoppages');
     updateEvidence();
     const s = simResult.summary;
     document.getElementById('kpiV0').textContent = `${s.v0.toFixed(0)} m/s`;
@@ -5724,7 +5870,7 @@
     if (s.shortStroke) {
       badge.textContent = T('Kısa Strok', 'Short Stroke');
       badge.className = 'status-badge status-warn';
-      detail.textContent = T(`Sürgü max ${s.maxBoltMm.toFixed(0)}/${params.stroke} mm — Yay sert veya gaz basıncı düşük`, `Bolt max ${s.maxBoltMm.toFixed(0)}/${params.stroke} mm — spring too stiff or gas pressure too low`);
+      detail.textContent = T(`En uzun strok ${s.maxBoltMm.toFixed(0)}/${params.stroke} mm — Neden belirlenmedi`, `Peak travel ${s.maxBoltMm.toFixed(0)}/${params.stroke} mm — cause undetermined`);
     } else if (s.cookoffRisk) {
       badge.textContent = T('Model eşiğine ulaşıldı', 'Model threshold reached');
       badge.className = 'status-badge status-danger';
@@ -5734,7 +5880,7 @@
       badge.className = 'status-badge status-warn';
       detail.textContent = T(`Yatak ${s.T_chamberEnd.toFixed(0)}°C · Eşik (${s.cookWaitS.toFixed(0)} s bekleme): ${s.T_cookoffC.toFixed(0)}°C`, `Chamber ${s.T_chamberEnd.toFixed(0)}°C · Threshold (${s.cookWaitS.toFixed(0)} s dwell): ${s.T_cookoffC.toFixed(0)}°C`);
     } else {
-      badge.textContent = params.mode === 'open' ? T('Açık sürgü', 'Open bolt') : T('Tam Çevrim', 'Full Cycle');
+      badge.textContent = params.mode === 'open' ? T('Açık sürgü', 'Open bolt') : T('Strok eşiğine ulaşıldı', 'Stroke threshold met');
       badge.className = 'status-badge status-ok';
       detail.textContent = T(`Yatak ${s.T_chamberEnd.toFixed(1)}°C · Strok ${s.maxBoltMm.toFixed(0)} mm`, `Chamber ${s.T_chamberEnd.toFixed(1)}°C · Stroke ${s.maxBoltMm.toFixed(0)} mm`);
     }
