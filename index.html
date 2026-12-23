@@ -873,6 +873,26 @@
     .weapon-card { grid-template-columns:68px 1fr; }
   }
 
+  .evidence {
+    display:block; width:fit-content; padding:4px 0; margin-top:4px;
+    border:0; background:transparent; color:var(--temper-blue); font-size:13px;
+    text-align:left; white-space:normal; text-decoration:underline; text-underline-offset:3px;
+  }
+  .evidence:focus-visible, #methodsClose:focus-visible { outline:2px solid var(--straw); }
+  .range-alert:not(:empty) { color:var(--warn); font-size:13px; margin-top:5px; line-height:1.4; }
+  #methods {
+    width:min(560px,92vw); max-height:85vh; padding:0; margin:auto; overflow:auto;
+    color:var(--text); background:var(--steel-900); border:1px solid var(--steel-700);
+    border-radius:var(--radius-lg);
+  }
+  #methods::backdrop { background:var(--overlay); }
+  #methods form { display:flex; align-items:center; justify-content:space-between; gap:10px;
+    padding:14px 20px; position:sticky; top:0; background:var(--steel-850); }
+  #methods h2 { margin:0; font-size:21px; }
+  #methodNotes { padding:0 20px 20px; }
+  #methodNotes h3 { color:var(--straw); font-size:16px; margin:18px 0 5px; }
+  #methodNotes p { color:var(--text-muted); font-size:15px; line-height:1.5; margin:0; }
+  @media (max-width:600px) { .thermal-view .legend-grad.thermal { width:18vw; } }
 </style>
 </head>
 <body class="boot">
@@ -1093,6 +1113,7 @@
         </div>
         </section>
         <section class="param-panel" id="pn-env" role="tabpanel">
+          <div id="weatherLimit" class="range-alert" role="status"></div>
           <p class="panel-intro">Hava, rüzgâr ve sıfırlama. Merminin hedefe giden yolunu etkiler.</p>
 
 
@@ -1291,6 +1312,7 @@
       <div>
         <h2 id="resultsTitle">Sonuçlar</h2>
         <p id="resultsProfile"></p>
+          <div id="resultLimit" class="range-alert" role="status"></div>
       </div>
       <div class="page-actions">
       <button id="btnRunTests" class="btn-verify" type="button" title="T1–T10 Kabul Testlerini Koştur">Test (T1–T10)</button>
@@ -1426,6 +1448,14 @@
     </div>
   </main>
 </div>
+
+<dialog id="methods" aria-labelledby="methodsTitle">
+  <form method="dialog">
+    <h2 id="methodsTitle"></h2>
+    <button id="methodsClose" autofocus></button>
+  </form>
+  <div id="methodNotes"></div>
+</dialog>
 
 <div id="testModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
   <div class="modal-card">
@@ -5593,7 +5623,7 @@
     const maxEl = document.getElementById('legendMax');
     document.querySelector('.viewport-wrap').classList.toggle('thermal-view',viewState.thermal);
     if (viewState.thermal) {
-      title.textContent = T('Termal · ', 'Thermal · ') + thermalMin + ' °C';
+      title.textContent = T('Şematik ısı · ', 'Schematic heat · ') + thermalMin + ' °C';
       grad.className = 'legend-grad thermal';
       maxEl.textContent = thermalMax + ' °C';
     } else {
@@ -5603,7 +5633,71 @@
     }
   }
 
+  const evidenceButtons = Array.from(document.querySelectorAll('.kpi-card'), (card, i) => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'evidence';
+    button.setAttribute('aria-haspopup', 'dialog');
+    button.addEventListener('click', () => showMethods(i));
+    (card.classList.contains('wide') ? card.firstElementChild : card).append(button);
+    return button;
+  });
+
+  function updateEvidence() {
+    const pressure = simResult.externalBallistics.Pbaro / 100;
+    const outside = params.Tamb < 15 || params.Tamb > 27 || pressure < 600 || pressure > 1100;
+    const warning = outside ? T(
+      'CIPM-2007 · Nem düzeltmesi önerilen aralığın dışında (15–27 °C, 600–1100 hPa).',
+      'CIPM-2007 · Humidity correction outside the recommended range (15–27 °C, 600–1100 hPa).'
+    ) : '';
+    for (const id of ['weatherLimit', 'resultLimit']) {
+      if (byId(id).textContent !== warning) byId(id).textContent = warning;
+    }
+    const labels = [
+      T('Profil kalibrasyonu', 'Profile calibration'), T('Hesap yöntemi', 'Calculation'),
+      T('Gaz modeli', 'Gas model'), T('Varsayımlar', 'Assumptions'), T('Isıl model', 'Thermal model')
+    ];
+    evidenceButtons.forEach((btn, i) => { btn.textContent = labels[i] + ' ↗'; });
+  }
+
+  function showMethods(i) {
+    const eb = simResult.externalBallistics;
+    const notes = [
+      T('Profilin yanma hızı katsayısı seçilen tepe basıncına göre kalibre edildi. Bu basınçla uyum bağımsız doğrulama sağlamaz.',
+        'The preset burn rate was calibrated to a selected peak pressure. Agreement with that pressure provides no independent validation.'),
+      T('Enerji, kütle ve hesaplanan çıkış hızından elde edilir. İş–enerji farkı iki hesaplamanın tutarlılığını gösterir.',
+        'Energy is calculated from mass and simulated muzzle velocity. The work–energy difference checks internal consistency.'),
+      T('Gaz boşalması için ortam basıncı 101 325 Pa olarak sabit tutulur. İrtifa ayarı dış balistikteki basıncı değiştirir.',
+        'The gas discharge model assumes a fixed ambient pressure of 101,325 Pa. Altitude changes the pressure in the exterior model.'),
+      T('Yay, sönüm ve tampon katsayıları temsili değerlerdir. İlk çevrim süresi yetersizse yazılım doğal periyottan bir süre tahmin eder.',
+        'Spring, damping and buffer parameters are illustrative. If the first cycle is too short to use, the model estimates its duration from the natural period.'),
+      T('Dağılım şematiktir. Çeliğin özgül ısısı 293 K değerinde sabit tutulur (Defence Science Journal 74, Tablo 1). Gösterge bir güvenlik sınırı değildir.',
+        'The heat map is schematic. Steel specific heat stays fixed at its 293 K value (Defence Science Journal 74, Table 1). This indicator cannot establish a safety limit.')
+    ];
+    const body = byId('methodNotes');
+    body.replaceChildren();
+    function section(title, text) {
+      const heading = document.createElement('h3'), p = document.createElement('p');
+      heading.textContent = title;
+      p.textContent = text;
+      body.append(heading, p);
+    }
+    byId('methodsTitle').textContent = T('Yöntem ve sınırlar', 'Methods and limits');
+    byId('methodsClose').textContent = T('Kapat', 'Close');
+    section(evidenceButtons[i].closest('.kpi-card').querySelector('.kpi-label').textContent, notes[i]);
+    section('CIPM-2007 · ' + params.Tamb + ' °C · ' + (eb.Pbaro / 100).toFixed(1) + ' hPa',
+      (byId('resultLimit').textContent || T('Nem düzeltmesi önerilen aralıkta (15–27 °C, 600–1100 hPa).',
+        'Humidity correction within the recommended range (15–27 °C, 600–1100 hPa).')) +
+      T(' Picard ve ark. (2008), Ek A.3.', ' Picard et al. (2008), Appendix A.3.'));
+    section(T('Sürüklenme', 'Drag') + ' · ' + eb.dragModel + ' · i = ' + eb.formFactor,
+      T('Referans tabloları py-ballisticcalc kaynaklıdır. Bu profilin form faktörü bağımsız ölçümle doğrulanmadı.',
+        'Reference tables come from py-ballisticcalc. Independent measurements have not validated the form factor for this profile.'));
+    byId('methods').showModal();
+    byId('methods').scrollTop = 0;
+  }
+
   function updateKPIs() {
+    updateEvidence();
     const s = simResult.summary;
     document.getElementById('kpiV0').textContent = `${s.v0.toFixed(0)} m/s`;
     document.getElementById('kpiMach').textContent = `Mach ${s.mach.toFixed(2)} · Δt=${s.inBoreMs.toFixed(2)} ms`;
@@ -5632,15 +5726,15 @@
       badge.className = 'status-badge status-warn';
       detail.textContent = T(`Sürgü max ${s.maxBoltMm.toFixed(0)}/${params.stroke} mm — Yay sert veya gaz basıncı düşük`, `Bolt max ${s.maxBoltMm.toFixed(0)}/${params.stroke} mm — spring too stiff or gas pressure too low`);
     } else if (s.cookoffRisk) {
-      badge.textContent = T('COOK-OFF RİSKİ!', 'COOK-OFF RISK!');
+      badge.textContent = T('Model eşiğine ulaşıldı', 'Model threshold reached');
       badge.className = 'status-badge status-danger';
-      detail.textContent = T(`Kapalı yatak ${s.T_chamberEnd.toFixed(0)}°C > ${s.T_cookoffC.toFixed(0)}°C · fişek ~${s.cookoffTimeS.toFixed(0)} s'de tutuşur! Open-Bolt'a geçin`, `Closed chamber ${s.T_chamberEnd.toFixed(0)}°C > ${s.T_cookoffC.toFixed(0)}°C · round ignites in ~${s.cookoffTimeS.toFixed(0)} s! Switch to Open-Bolt`);
+      detail.textContent = T('Yatak', 'Chamber') + ' ' + s.T_chamberEnd.toFixed(1) + ' °C · ' + T('Model eşiği', 'Model threshold') + ' ' + s.T_cookoffC.toFixed(1) + ' °C';
     } else if (s.cookoffWarn) {
       badge.textContent = T('Yüksek Isı', 'High Heat');
       badge.className = 'status-badge status-warn';
       detail.textContent = T(`Yatak ${s.T_chamberEnd.toFixed(0)}°C · Eşik (${s.cookWaitS.toFixed(0)} s bekleme): ${s.T_cookoffC.toFixed(0)}°C`, `Chamber ${s.T_chamberEnd.toFixed(0)}°C · Threshold (${s.cookWaitS.toFixed(0)} s dwell): ${s.T_cookoffC.toFixed(0)}°C`);
     } else {
-      badge.textContent = params.mode === 'open' ? T('Açık · Soğuk', 'Open · Cool') : T('Tam Çevrim', 'Full Cycle');
+      badge.textContent = params.mode === 'open' ? T('Açık sürgü', 'Open bolt') : T('Tam Çevrim', 'Full Cycle');
       badge.className = 'status-badge status-ok';
       detail.textContent = T(`Yatak ${s.T_chamberEnd.toFixed(1)}°C · Strok ${s.maxBoltMm.toFixed(0)} mm`, `Chamber ${s.T_chamberEnd.toFixed(1)}°C · Stroke ${s.maxBoltMm.toFixed(0)} mm`);
     }

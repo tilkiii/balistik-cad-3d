@@ -16,6 +16,8 @@ To run BallistiScope offline, download [`index.html`](index.html) and open it in
 | Results | Plot pressure and velocity against time or position. The other tabs cover recoil, open- and closed-bolt comparisons, exterior ballistics, and a parameter sweep. |
 | 3D Gallery | Rotate the model and use `Show internals` to switch between exterior and cutaway views. |
 
+Select the method label on any Results card to see the assumptions behind that quantity, the atmospheric validity range and the current drag model.
+
 The settings panel shows muzzle velocity, energy, and peak pressure. Select `?` for a short explanation of a parameter. A dot marks each modified setting and its tab. Choose `Reset profile` to restore the selected profile’s defaults.
 
 On a phone, drag with one finger to rotate, pinch to zoom, and swipe outside the 3D view to scroll the page. Tap `Live values` to expand the readings. To inspect a plot, move the pointer or your finger over the curve, or focus the chart and use the left and right arrow keys.
@@ -94,7 +96,7 @@ P_{\mathrm{breech}} = P \frac{1+\frac{C}{2m_p}}{1+\frac{C}{3m_p}}
 
 In the model, motion begins when the base pressure exceeds 30 MPa. The interior ballistics solver uses an RK4 time step of 0.25 μs.
 
-The closed-vessel data come from Kirshenbaum et al. (1983, ARLCD-TR-83005). The single-base M6 class uses F = 927 J/g, η = 1.071 cm³/g, and γ = 1.260. The double-base JA2 class uses F = 1140 J/g, η = 0.996 cm³/g, and γ = 1.225. Each profile’s u<sub>100</sub> is calibrated to a selected peak pressure. Agreement with that pressure therefore provides no independent validation. The loading density Δ represents a class of propellants. The model does not specify a real cartridge load.
+The original implementation attributes the closed-vessel parameters to Kirshenbaum et al. (1983, ARLCD-TR-83005). The exact material designation and transcription for the M6 class remain unconfirmed. The single-base M6 class uses F = 927 J/g, η = 1.071 cm³/g, and γ = 1.260. The double-base JA2 class uses F = 1140 J/g, η = 0.996 cm³/g, and γ = 1.225. Each profile’s u<sub>100</sub> is calibrated to a selected peak pressure. Agreement with that pressure therefore provides no independent validation. The loading density Δ represents a class of propellants. The model does not specify a real cartridge load.
 
 ### Barrel heating
 
@@ -108,7 +110,7 @@ Q &= \frac{0.135\, F C}{\gamma-1}
 \end{aligned}
 ```
 
-The model uses the Churchill–Chu natural convection correlation for a horizontal cylinder to calculate h(T). It assumes an emissivity ε<sub>r</sub> = 0.8 for oxidized steel. The steel density ρ = 7801 kg/m³, specific heat c<sub>p</sub> = 480.3 J/(kg·K), and internal natural convection coefficient h<sub>in</sub> = 11.35 W/(m²·K) come from Mărmureanu et al. (2024, *Defence Science Journal* 74(1)). The internal convection term applies only in open-bolt mode. The model approximates localized heating near the throat using the following relation.
+The model uses the Churchill–Chu natural convection correlation for a horizontal cylinder to calculate h(T). It assumes an emissivity ε<sub>r</sub> = 0.8 for oxidized steel. The [barrel heating study](https://doi.org/10.14429/dsj.74.18460) gives a steel density of 7801 kg/m³ and temperature-dependent heat capacity (Table 1). The simulator holds specific heat fixed at the 293 K value of 480.3 J/(kg·K). The study assumes internal convection of 11.35 W/(m²·K). Applying this term only in open-bolt mode is a simulator assumption. The model approximates localized heating near the throat using the following relation.
 
 ```math
 T_{\mathrm{chamber}} = T_\infty + 1.65\,(T - T_\infty)
@@ -126,7 +128,7 @@ k(T) &= A T^m \exp\left(-\frac{E}{RT}\right)
 \end{aligned}
 ```
 
-The representative nitrocellulose kinetics use ln A = 35, m = −2, and E/R = 15400 K. Hobbs et al. (Sandia SAND2022-13247C) reported these parameters for nitrocellulose in an HMX formulation. The model uses Q = F/(γ−1) and c<sub>p</sub> = 1200 J/(kg·K) and assumes a cartridge–chamber thermal time constant τ<sub>k</sub> = 15 s. It treats a cartridge temperature T<sub>f</sub> that exceeds the chamber temperature by 50 K as ignition. The reported critical temperature is the lowest modeled chamber temperature that meets this criterion within the selected dwell time.
+The representative nitrocellulose kinetics use ln A = 35, m = −2, and E/R = 15400 K. Hobbs et al. (Sandia SAND2022-13247C) reported these parameters for nitrocellulose in an HMX formulation. The model uses Q = F/(γ−1) and c<sub>p</sub> = 1200 J/(kg·K) and assumes a cartridge–chamber thermal time constant τ<sub>k</sub> = 15 s. The numerical search stops when the modeled cartridge temperature exceeds either the chamber temperature by 50 K or an absolute temperature of 900 K. It uses 0.1 s Euler steps over the selected dwell time for the threshold search and up to 3600 s for the separate time estimate. The displayed threshold estimates the lowest chamber temperature meeting a stopping condition within the selected dwell time. Neither condition defines a measured ignition point or a safe operating limit.
 
 ### Muzzle brake and recoil
 
@@ -142,7 +144,9 @@ I_{\mathrm{total}} &= m_p v_0 + I_{\mathrm{gas}}
 m_b \ddot{x}_b + c\dot{x}_b + k x_b + F_{\mathrm{pre}} = F_{\mathrm{drive}}(t) - F_{\mathrm{stop}}
 ```
 
-The gas contribution to recoil combines the in-bore gas momentum ½ C v<sub>0</sub> with the post-exit impulse I<sub>muzzle</sub> from the choked-flow approximation (R = F/T<sub>v</sub>). The brake acts only on the latter term in this model.
+The gas contribution to recoil combines the in-bore gas momentum ½ C v<sub>0</sub> with the post-exit impulse I<sub>muzzle</sub> from the choked-flow approximation (R = F/T<sub>v</sub>). The brake acts only on the latter term in this model. Discharge assumes a fixed ambient pressure of 101,325 Pa even when altitude changes the exterior atmosphere.
+
+The cycle rate uses the first simulated cycle when its duration exceeds 10 ms. Otherwise the fallback duration is the larger of 52 ms and 72% of the natural period. This estimate has no independent calibration.
 
 ### Atmosphere and three-dimensional exterior ballistics
 
@@ -162,7 +166,7 @@ The model applies the humidity correction from [Picard et al. (2008), CIPM-2007]
 \rho = \rho_{\mathrm{dry}}\,\frac{\rho_{\mathrm{CIPM}}(\mathrm{RH})}{\rho_{\mathrm{CIPM}}(0)}
 ```
 
-The recommended range for CIPM-2007 is 15–27 °C and 600–1100 hPa. The simulator accepts temperatures from −20 to +50 °C, so part of that range requires extrapolation. Pressure depends on altitude and excludes day-to-day weather variations.
+The recommended range for the [CIPM-2007 equation, Appendix A.3](https://www.nist.gov/system/files/documents/calibrations/CIPM-2007.pdf) is 15–27 °C and 600–1100 hPa. The simulator accepts temperatures from −20 to +50 °C, so part of that range requires extrapolation. Pressure depends on altitude and excludes day-to-day weather variations. The Environment panel and Results page flag extrapolation. For a dry sea-level reference, [NASA/TP-2006-213486, Table 4](https://ntrs.nasa.gov/api/citations/20060053240/downloads/20060053240.pdf#page=32) lists 288.15 K, 101,325 Pa and 1.2250 kg/m³. Temperature is an input and sea-level pressure is prescribed, so only density provides a calculated comparison here.
 
 ```math
 \begin{aligned}
@@ -172,16 +176,18 @@ C_d(M) &= i\,C_{d,\mathrm{G7/G1}}(M)
 \end{aligned}
 ```
 
-The G7 (84 points) and G1 (79 points) reference tables originate from BRL data and come from `drag_tables.py` in the open-source py-ballisticcalc project. The table below lists the sources and sampling methods for the profile form factors.
+The G7 (84 points) and G1 (79 points) reference tables match [py-ballisticcalc’s drag tables](https://github.com/o-murphy/py-ballisticcalc/blob/master/py_ballisticcalc/drag_tables.py) (Git blob `6c7e2c07bde30bb47188a7cc971016028eaf009d`). Mach number, drag coefficient and form factor are dimensionless. The G7 factors are model estimates derived from reported data. The original per-point calculations have not been reproduced. The table below lists the sources and sampling methods for the profile form factors.
 
 | Profile | Model | i | Source and sample selection |
 |---|---|---:|---|
-| 5.56 mm (4.0 g) | G7 | 1.21 | Silton & Howell, ARL-TR-5182 (2010), M855, Table 8 (C<sub>X0</sub>, M 1.18–2.62) |
+| 5.56 mm (4.0 g) | G7 | 1.21 | Silton & Howell, [ARL-TR-5182](https://www.govinfo.gov/content/pkg/GOVPUB-D101-PURL-gpo12992/pdf/GOVPUB-D101-PURL-gpo12992.pdf) (2010), M855, Table 8 (C<sub>X0</sub>, M 1.18–2.62) |
 | 7.62 mm (9.7 g) | G7 | 1.28 | AD0815788, M80 projectile, Table II (C<sub>D</sub>, M 1.30–2.77, median) |
 | 7.62 mm (11.3 g) | G7 | 1.16 | McCoy, BRL-MR-3733 (1988), M118, Table 2 (lower envelope, M 1.40–2.18) |
-| 9 mm (8.0 g) | G1 | 0.94 | Unverified representative value. No public measurement was identified. |
+| 9 mm (8.0 g) | G1 | 0.94 | Representative assumption. No matching independent measurement verifies this factor. |
 
-Yaw may contribute to drag in the M118 measurements and affect the estimated form factor.
+For 9 mm projectiles, [Courtney et al., Tables 3 and A3](https://arxiv.org/pdf/1608.06500#page=8) report Doppler measurements and compare measured ballistic coefficients with published manufacturer values. A manufacturer specification and a separate flight measurement have different evidentiary roles. Neither establishes a G1 form factor of 0.94 for this generic profile. Projectile identity, reference drag curve and velocity interval must match.
+
+The M80 and M118 table references above are retained from the original documentation pending direct verification. Yaw may contribute to drag in the M118 measurements and affect the estimated form factor.
 
 ### Spin drift and Coriolis acceleration
 
