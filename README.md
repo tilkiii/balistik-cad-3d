@@ -225,6 +225,23 @@ Each row uses the initial settings of the corresponding profile. Values are roun
 
 To reproduce a row, select its profile on the Simulation page, choose `Reset profile`, and compare the three readings in the settings panel.
 
+## Numerical convergence
+
+This check measures how much the results change with a smaller solver time step. It covers error from the numerical method only and does not measure agreement with experiments. All inputs are the default profile settings.
+
+The table shows the difference between the default interior ballistics time step (0.25 μs) and a reference run at 0.03125 μs.
+
+| Profile | Peak pressure | Muzzle velocity | Energy |
+|---|---:|---:|---:|
+| Compact | 0.0122% | 0.0013% | 0.0026% |
+| Infantry rifle | 0.0024% | 0.0005% | 0.0011% |
+| Support machine gun | 0.0007% | 0.0001% | 0.0002% |
+| Long-barrel precision | 0.0071% | 0.0011% | 0.0021% |
+
+Across all tested steps from 0.0625 μs to 1 μs, the difference stayed below 0.05% for peak pressure and below 0.01% for velocity and energy. It does not shrink steadily because events such as the start of motion fall on a discrete time step.
+
+The exterior ballistics solver uses a 2.5 ms time step. The range card interpolates linearly between the two steps on either side of each distance. Compared with a reference run at 0.078 ms, the drop and drift at 100, 300, and 800 m changed by less than 0.05 cm and the velocity by less than 0.01 m/s for all four profiles.
+
 ## Acceptance tests
 
 Choose `Test (T1–T10)` on the Results page to run all ten scenarios. You can also inspect the results in the browser console.
@@ -247,7 +264,7 @@ console.table(report.results)
 | T7 | The test checks two reference air densities, the effects of humidity, supersonic range, and changes in drift with crosswind. |
 | T8 | The largest absolute vertical error across four zero distances is below 0.5 mm. |
 | T9 | The test checks the direction and growth of spin drift and how the Coriolis effect varies with latitude and direction. |
-| T10 | The reference profile produces 17 range card rows. Selected distances match the results table. The test also checks trends in velocity, energy, and flight time, along with CSV structure. |
+| T10 | The reference profile produces 17 range card rows. Selected distances match the results table, and each drop value corresponds to the exact distance. The test also checks trends in velocity, energy, and flight time, along with CSV structure. |
 
 See the [contributing guide](CONTRIBUTING.md) for the code structure and instructions for testing changes.
 

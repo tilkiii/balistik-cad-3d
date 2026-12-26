@@ -2036,7 +2036,7 @@
     const tableMarks = [...new Set(rawMarks)].sort((a, b) => a - b);
     const tableRows = [];
     let nextMarkIdx = 0;
-    // Menzil kartı: 0–800 m arası her 50 m (tableRows ile aynı yöntem: işaret geçildiği RK4 adımında kaydedilir)
+    // Menzil kartı: 0–800 m arası her 50 m (tableRows ile aynı yöntem: işareti çevreleyen iki RK4 adımı arasında doğrusal ara değer)
     const cardMarks = Array.from({ length: 17 }, (_, i) => i * 50);
     const cardRows = [];
     let nextCardIdx = 0;
@@ -2045,6 +2045,15 @@
     let x = 0, y = 0, z = 0, t = 0;
     let vx = v0 * Math.cos(theta), vy = v0 * Math.sin(theta), vz = 0;
     const dt = 0.0025;
+    let prev = null;
+
+    // Durumu tam R mesafesinde verir (önceki ve şimdiki adım arasında doğrusal ara değer)
+    function stateAtRange(R) {
+      const cur = [x, y, z, vx, vy, vz, t];
+      const f = prev && x > prev[0] ? (R - prev[0]) / (x - prev[0]) : 1;
+      const s = prev ? cur.map((c, i) => prev[i] + f * (c - prev[i])) : cur;
+      return { y: s[1], z: s[2], v: Math.hypot(s[3], s[4], s[5]), t: s[6] };
+    }
 
     for (let step = 0; step < 3000 && x <= 805 && vx > 25; step++) {
       const v = Math.hypot(vx, vy, vz);
@@ -2053,31 +2062,34 @@
         samples.push({ x, yCm: y * 100, zCm: (z + spinDriftM(t)) * 100, v, Ek: 0.5 * mp * v * v, t });
       }
       if (nextMarkIdx < tableMarks.length && x >= tableMarks[nextMarkIdx]) {
+        const m = stateAtRange(tableMarks[nextMarkIdx]);
         tableRows.push({
           rangeM: tableMarks[nextMarkIdx],
-          v,
-          dropCm: y * 100,
-          driftCm: (z + spinDriftM(t)) * 100,
-          spinCm: spinDriftM(t) * 100,
-          Ek: 0.5 * mp * v * v,
-          tMs: t * 1000
+          v: m.v,
+          dropCm: m.y * 100,
+          driftCm: (m.z + spinDriftM(m.t)) * 100,
+          spinCm: spinDriftM(m.t) * 100,
+          Ek: 0.5 * mp * m.v * m.v,
+          tMs: m.t * 1000
         });
         nextMarkIdx++;
       }
       if (nextCardIdx < cardMarks.length && x >= cardMarks[nextCardIdx]) {
+        const m = stateAtRange(cardMarks[nextCardIdx]);
         cardRows.push({
           rangeM: cardMarks[nextCardIdx],
-          tMs: t * 1000,
-          v,
-          mach: v / aSound,
-          Ek: 0.5 * mp * v * v,
-          dropCm: y * 100,
-          driftCm: (z + spinDriftM(t)) * 100,
-          spinCm: spinDriftM(t) * 100
+          tMs: m.t * 1000,
+          v: m.v,
+          mach: m.v / aSound,
+          Ek: 0.5 * mp * m.v * m.v,
+          dropCm: m.y * 100,
+          driftCm: (m.z + spinDriftM(m.t)) * 100,
+          spinCm: spinDriftM(m.t) * 100
         });
         nextCardIdx++;
       }
 
+      prev = [x, y, z, vx, vy, vz, t];
       [x, y, z, vx, vy, vz] = rk4Step([x, y, z, vx, vy, vz], dt);
       t += dt;
     }
@@ -6339,15 +6351,23 @@
       const a = card.find(r => r.rangeM === R), b = ebCard.tableRows.find(r => r.rangeM === R);
       return a && b && ['tMs', 'v', 'Ek', 'dropCm', 'driftCm', 'spinCm'].every(k => a[k] === b[k]);
     });
+    // Satır değerleri tam işaret mesafesine ait olmalı: yörünge örneklerinden ara değerle karşılaştır
+    const t10MaxDy = Math.max(...card.slice(1).map(r => {
+      const i = ebCard.samples.findIndex(q => q.x >= r.rangeM);
+      if (i < 1) return Infinity;
+      const a = ebCard.samples[i - 1], b = ebCard.samples[i];
+      return Math.abs(r.dropCm - (a.yCm + ((r.rangeM - a.x) / (b.x - a.x)) * (b.yCm - a.yCm)));
+    }));
+    const t10Exact = t10MaxDy < 0.05;
     const csvLines = buildRangeCardCsv(ebCard).trim().split('\n');
     const t10Csv = csvLines.length === 18 && csvLines[0] === RANGE_CARD_HEADER;
     const r800 = card[card.length - 1];
     results.push({
       id: 'T10',
       name: T('Menzil Kartı (CSV)', 'Range Card (CSV)'),
-      crit: T('0–800 m 17 satır, tümü sonlu; v ve E_k kesin azalır, t kesin artar; 100/300/500 m tablo satırlarıyla birebir aynı; CSV 1 başlık + 17 satır', '17 rows over 0–800 m, all finite; v and E_k strictly decrease, t strictly increases; 100/300/500 m identical to table rows; CSV 1 header + 17 rows'),
-      val: `${card.length} ${T('satır', 'rows')} | 800 m: v=${r800.v.toFixed(0)} m/s, t=${r800.tMs.toFixed(0)} ms, M=${r800.mach.toFixed(2)} | ${T('tablo eşleşmesi', 'table match')}: ${t10Same ? '✓' : '✗'} | CSV: ${csvLines.length} ${T('satır', 'lines')}`,
-      pass: t10Count && t10Finite && t10Mono && t10Same && t10Csv
+      crit: T('0–800 m 17 satır, tümü sonlu; v ve E_k kesin azalır, t kesin artar; 100/300/500 m tablo satırlarıyla birebir aynı; düşüş tam mesafede (|Δy| < 0.05 cm); CSV 1 başlık + 17 satır', '17 rows over 0–800 m, all finite; v and E_k strictly decrease, t strictly increases; 100/300/500 m identical to table rows; drop taken at the exact distance (|Δy| < 0.05 cm); CSV 1 header + 17 rows'),
+      val: `${card.length} ${T('satır', 'rows')} | 800 m: v=${r800.v.toFixed(0)} m/s, t=${r800.tMs.toFixed(0)} ms, M=${r800.mach.toFixed(2)} | ${T('tablo eşleşmesi', 'table match')}: ${t10Same ? '✓' : '✗'} | |Δy|=${t10MaxDy.toFixed(3)} cm | CSV: ${csvLines.length} ${T('satır', 'lines')}`,
+      pass: t10Count && t10Finite && t10Mono && t10Same && t10Exact && t10Csv
     });
 
     const elapsedMs = (performance.now() - tStart).toFixed(1);
